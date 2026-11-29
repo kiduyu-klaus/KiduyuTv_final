@@ -3,6 +3,7 @@ package com.kiduyuk.klausk.kiduyutv.ui.screens.home.mobile
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pointerInput
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -35,7 +37,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -54,6 +58,8 @@ import com.kiduyuk.klausk.kiduyutv.data.model.TvShow
 import com.kiduyuk.klausk.kiduyutv.data.model.WatchHistoryItem
 import com.kiduyuk.klausk.kiduyutv.data.repository.MyListManager
 import com.kiduyuk.klausk.kiduyutv.ui.components.SectionNativeAd
+import com.kiduyuk.klausk.kiduyutv.ui.components.HeroCarouselItem
+import com.kiduyuk.klausk.kiduyutv.ui.components.buildHeroCarouselItems
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileBottomNavigation
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileMovieCard
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileNetworkCard
@@ -132,21 +138,10 @@ fun MobileHomeScreen(
     // My List state
     val myList by MyListManager.myList.collectAsState()
 
-    val selectedItemId = uiState.selectedItem?.let {
-        when (it) {
-            is Movie -> it.id
-            is TvShow -> it.id
-            is WatchHistoryItem -> it.id
-            else -> null
-        }
-    } ?: 0
-    val selectedItemType = when (uiState.selectedItem) {
-        is Movie -> "movie"
-        is TvShow -> "tv"
-        is WatchHistoryItem -> if ((uiState.selectedItem as WatchHistoryItem).isTv) "tv" else "movie"
-        else -> ""
+    val isInMyList: (HeroCarouselItem) -> Boolean = { heroItem ->
+        val type = if (heroItem.isTv) "tv" else "movie"
+        myList.any { item -> item.id == heroItem.id && item.type == type }
     }
-    val isSelectedItemInMyList = myList.any { item -> item.id == selectedItemId && item.type == selectedItemType }
 
     Scaffold(
         topBar = {
@@ -173,8 +168,36 @@ fun MobileHomeScreen(
                         MobileHeroSection(
                             movie = selectedMovie,
                             tvShow = selectedTvShow,
-                            onPlayClick = {
-                                val selectedItem = uiState.selectedItem
+                            carouselItems = buildHeroCarouselItems(
+                                movies = uiState.trendingMovies,
+                                tvShows = uiState.trendingTvShows
+                            ),
+                            onPlayClick = { heroItem ->
+                                val selectedItem: Any = if (heroItem.isTv) {
+                                    TvShow(
+                                        id = heroItem.id,
+                                        name = heroItem.title,
+                                        overview = heroItem.overview,
+                                        posterPath = heroItem.posterPath,
+                                        backdropPath = heroItem.backdropPath,
+                                        voteAverage = heroItem.voteAverage,
+                                        firstAirDate = heroItem.year,
+                                        genreIds = emptyList(),
+                                        popularity = 0.0
+                                    )
+                                } else {
+                                    Movie(
+                                        id = heroItem.id,
+                                        title = heroItem.title,
+                                        overview = heroItem.overview,
+                                        posterPath = heroItem.posterPath,
+                                        backdropPath = heroItem.backdropPath,
+                                        voteAverage = heroItem.voteAverage,
+                                        releaseDate = heroItem.year,
+                                        genreIds = emptyList(),
+                                        popularity = 0.0
+                                    )
+                                }
                                 val defaultProvider = SettingsManager(context).getDefaultProvider()
                                 when (selectedItem) {
                                     is Movie -> {
@@ -259,104 +282,34 @@ fun MobileHomeScreen(
                                             )
                                         }
                                     }
-                                    is WatchHistoryItem -> {
-                                        val seasonNumber = selectedItem.seasonNumber ?: 1
-                                        val episodeNumber = selectedItem.episodeNumber ?: 1
-                                        val directUrl = if (defaultProvider != SettingsManager.AUTO) {
-                                            StreamLinksViewModel.resolveProviderUrl(
-                                                providerName = defaultProvider,
-                                                tmdbId = selectedItem.id,
-                                                isTv = selectedItem.isTv,
-                                                season = if (selectedItem.isTv) seasonNumber else null,
-                                                episode = if (selectedItem.isTv) episodeNumber else null,
-                                                timestamp = selectedItem.playbackPosition,
-                                                isTvDevice = false
-                                            )
-                                        } else null
-                                        if (directUrl != null) {
-                                            val intent = Intent(context, PlayerActivity::class.java).apply {
-                                                putExtra("STREAM_URL", directUrl)
-                                                putExtra("TMDB_ID", selectedItem.id)
-                                                putExtra("IS_TV", selectedItem.isTv)
-                                                putExtra("TITLE", selectedItem.title)
-                                                putExtra("OVERVIEW", selectedItem.overview)
-                                                putExtra("POSTER_PATH", selectedItem.posterPath)
-                                                putExtra("BACKDROP_PATH", selectedItem.backdropPath)
-                                                putExtra("VOTE_AVERAGE", selectedItem.voteAverage)
-                                                putExtra("RELEASE_DATE", selectedItem.releaseDate)
-                                                if (selectedItem.isTv) {
-                                                    putExtra("SEASON_NUMBER", seasonNumber)
-                                                    putExtra("EPISODE_NUMBER", episodeNumber)
-                                                }
-                                            }
-                                            context.startActivity(intent)
-                                        } else {
-                                            navController.navigate(
-                                                Screen.MobileStreamLinks.createRoute(
-                                                    tmdbId = selectedItem.id,
-                                                    isTv = selectedItem.isTv,
-                                                    title = selectedItem.title,
-                                                    overview = selectedItem.overview,
-                                                    posterPath = selectedItem.posterPath,
-                                                    backdropPath = selectedItem.backdropPath,
-                                                    voteAverage = selectedItem.voteAverage,
-                                                    releaseDate = selectedItem.releaseDate,
-                                                    season = selectedItem.seasonNumber,
-                                                    episode = selectedItem.episodeNumber
-                                                )
-                                            )
-                                        }
-                                    }
                                 }
                             },
-                            onInfoClick = {
-                                val selectedItem = uiState.selectedItem
-                                when (selectedItem) {
-                                    is Movie -> onMovieClick(selectedItem.id)
-                                    is TvShow -> onTvShowClick(selectedItem.id)
-                                    is WatchHistoryItem -> {
-                                        if (selectedItem.isTv) onTvShowClick(selectedItem.id)
-                                        else onMovieClick(selectedItem.id)
-                                    }
-                                }
+                            onInfoClick = { heroItem ->
+                                if (heroItem.isTv) onTvShowClick(heroItem.id) else onMovieClick(heroItem.id)
                             },
-                            onAddToListClick = {
-                                val selectedItem = uiState.selectedItem
+                            onAddToListClick = { heroItem ->
                                 val contextRef = context
-                                when (selectedItem) {
-                                    is Movie -> {
+                                if (heroItem.isTv) {
                                         val item = MyListItem(
-                                            id = selectedItem.id,
-                                            title = selectedItem.title ?: "",
-                                            posterPath = selectedItem.posterPath,
-                                            type = "movie",
-                                            voteAverage = selectedItem.voteAverage
-                                        )
-                                        MyListManager.toggleItem(item, contextRef)
-                                    }
-                                    is TvShow -> {
-                                        val item = MyListItem(
-                                            id = selectedItem.id,
-                                            title = selectedItem.name ?: "",
-                                            posterPath = selectedItem.posterPath,
+                                            id = heroItem.id,
+                                            title = heroItem.title,
+                                            posterPath = heroItem.posterPath,
                                             type = "tv",
-                                            voteAverage = selectedItem.voteAverage
+                                            voteAverage = heroItem.voteAverage
                                         )
                                         MyListManager.toggleItem(item, contextRef)
-                                    }
-                                    is WatchHistoryItem -> {
+                                } else {
                                         val item = MyListItem(
-                                            id = selectedItem.id,
-                                            title = selectedItem.title,
-                                            posterPath = selectedItem.posterPath,
-                                            type = if (selectedItem.isTv) "tv" else "movie",
-                                            voteAverage = selectedItem.voteAverage
+                                            id = heroItem.id,
+                                            title = heroItem.title,
+                                            posterPath = heroItem.posterPath,
+                                            type = "movie",
+                                            voteAverage = heroItem.voteAverage
                                         )
                                         MyListManager.toggleItem(item, contextRef)
-                                    }
                                 }
                             },
-                            isInMyList = isSelectedItemInMyList
+                            isInMyList = isInMyList
                         )
                     }
 
@@ -525,30 +478,82 @@ fun MobileHomeScreen(
 fun MobileHeroSection(
     movie: Movie?,
     tvShow: TvShow?,
-    onPlayClick: () -> Unit,
-    onInfoClick: () -> Unit,
-    onAddToListClick: () -> Unit,
-    isInMyList: Boolean,
+    carouselItems: List<HeroCarouselItem> = emptyList(),
+    onPlayClick: (HeroCarouselItem) -> Unit,
+    onInfoClick: (HeroCarouselItem) -> Unit,
+    onAddToListClick: (HeroCarouselItem) -> Unit,
+    isInMyList: (HeroCarouselItem) -> Boolean,
     modifier: Modifier = Modifier
 ) {
     val configuration = LocalConfiguration.current
     val heroHeight = (configuration.screenHeightDp * 0.45f).dp
-
-    val isMovie = movie != null
-    val backdropPath = if (isMovie) {
-        movie?.backdropPath ?: movie?.posterPath
-    } else {
-        tvShow?.backdropPath ?: tvShow?.posterPath
+    val fallbackItem = remember(movie, tvShow) {
+        when {
+            movie != null -> HeroCarouselItem(
+                id = movie.id,
+                title = movie.title.orEmpty(),
+                overview = movie.overview.orEmpty(),
+                posterPath = movie.posterPath,
+                backdropPath = movie.backdropPath,
+                voteAverage = movie.voteAverage,
+                year = movie.releaseDate?.take(4).orEmpty(),
+                isTv = false
+            )
+            tvShow != null -> HeroCarouselItem(
+                id = tvShow.id,
+                title = tvShow.name.orEmpty(),
+                overview = tvShow.overview.orEmpty(),
+                posterPath = tvShow.posterPath,
+                backdropPath = tvShow.backdropPath,
+                voteAverage = tvShow.voteAverage,
+                year = tvShow.firstAirDate?.take(4).orEmpty(),
+                isTv = true
+            )
+            else -> null
+        }
     }
-    val title = (if (isMovie) movie?.title else tvShow?.name) ?: ""
-    val backdropUrl = if (!backdropPath.isNullOrEmpty()) {
-        "${TmdbApiService.IMAGE_BASE_URL}${TmdbApiService.BACKDROP_SIZE}$backdropPath"
-    } else null
+    val items = remember(carouselItems, fallbackItem) {
+        carouselItems.ifEmpty { listOfNotNull(fallbackItem) }
+    }
+    var currentIndex by remember(items) { mutableIntStateOf(0) }
+    LaunchedEffect(items) {
+        currentIndex = 0
+        if (items.size > 1) {
+            while (true) {
+                kotlinx.coroutines.delay(6_000)
+                currentIndex = (currentIndex + 1) % items.size
+            }
+        }
+    }
+    val currentItem = items.getOrNull(currentIndex) ?: fallbackItem ?: return
+    val backdropPath = currentItem.backdropPath ?: currentItem.posterPath
+    val backdropUrl = backdropPath?.let {
+        "${TmdbApiService.IMAGE_BASE_URL}${TmdbApiService.BACKDROP_SIZE}$it"
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(heroHeight)
+            .pointerInput(items.size) {
+                var totalDrag = 0f
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        if (items.size > 1 && kotlin.math.abs(totalDrag) > 48f) {
+                            currentIndex = if (totalDrag < 0) {
+                                (currentIndex + 1) % items.size
+                            } else {
+                                (currentIndex - 1 + items.size) % items.size
+                            }
+                        }
+                        totalDrag = 0f
+                    },
+                    onDragCancel = { totalDrag = 0f },
+                    onHorizontalDrag = { _, dragAmount ->
+                        totalDrag += dragAmount
+                    }
+                )
+            }
     ) {
         // Background Image
         if (!backdropPath.isNullOrEmpty()) {
@@ -585,7 +590,7 @@ fun MobileHeroSection(
             verticalArrangement = Arrangement.Bottom
         ) {
             Text(
-                text = title,
+                text = currentItem.title,
                 style = MaterialTheme.typography.headlineMedium,
                 color = TextPrimary,
                 maxLines = 2
@@ -599,13 +604,13 @@ fun MobileHeroSection(
             ) {
                 // My List Button
                 OutlinedButton(
-                    onClick = onAddToListClick,
+                    onClick = { onAddToListClick(currentItem) },
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = TextPrimary
                     )
                 ) {
                     Icon(
-                        imageVector = if (isInMyList) Icons.Default.Check else Icons.Default.Add,
+                        imageVector = if (isInMyList(currentItem)) Icons.Default.Check else Icons.Default.Add,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -614,7 +619,7 @@ fun MobileHeroSection(
                 }
                 // Play Button
                 Button(
-                    onClick = onPlayClick,
+                    onClick = { onPlayClick(currentItem) },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = PrimaryRed
                     )
@@ -630,7 +635,7 @@ fun MobileHeroSection(
 
                 // Info Button
                 OutlinedButton(
-                    onClick = onInfoClick,
+                    onClick = { onInfoClick(currentItem) },
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = TextPrimary
                     )
@@ -642,6 +647,27 @@ fun MobileHeroSection(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("Info", style = MaterialTheme.typography.labelMedium)
+                }
+            }
+
+            if (items.size > 1) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    items.forEachIndexed { index, _ ->
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .size(if (index == currentIndex) 24.dp else 8.dp)
+                                .background(
+                                    if (index == currentIndex) TextPrimary else TextPrimary.copy(alpha = 0.55f),
+                                    androidx.compose.foundation.shape.RoundedCornerShape(50)
+                                )
+                        )
+                    }
                 }
             }
         }

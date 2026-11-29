@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.pointerInput
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
@@ -30,13 +33,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,51 +58,149 @@ import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.DarkRed
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextPrimary
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextSecondary
+import kotlinx.coroutines.delay
+
+data class HeroCarouselItem(
+    val id: Int,
+    val title: String,
+    val overview: String,
+    val posterPath: String?,
+    val backdropPath: String?,
+    val voteAverage: Double,
+    val year: String,
+    val isTv: Boolean
+)
+
+fun buildHeroCarouselItems(
+    movies: List<Movie>,
+    tvShows: List<TvShow>,
+    maxItems: Int = 10
+): List<HeroCarouselItem> {
+    return (movies.map { movie ->
+        HeroCarouselItem(
+            id = movie.id,
+            title = movie.title.orEmpty(),
+            overview = movie.overview.orEmpty(),
+            posterPath = movie.posterPath,
+            backdropPath = movie.backdropPath,
+            voteAverage = movie.voteAverage,
+            year = movie.releaseDate?.take(4).orEmpty(),
+            isTv = false
+        )
+    } + tvShows.map { tvShow ->
+        HeroCarouselItem(
+            id = tvShow.id,
+            title = tvShow.name.orEmpty(),
+            overview = tvShow.overview.orEmpty(),
+            posterPath = tvShow.posterPath,
+            backdropPath = tvShow.backdropPath,
+            voteAverage = tvShow.voteAverage,
+            year = tvShow.firstAirDate?.take(4).orEmpty(),
+            isTv = true
+        )
+    }).filter { it.title.isNotBlank() }
+        .distinctBy { it.isTv to it.id }
+        .take(maxItems)
+}
 
 @Composable
 fun HeroSection(
     movie: Movie?,
     tvShow: TvShow?,
     modifier: Modifier = Modifier,
-    onInfoClick: () -> Unit = {},
-    onPlayClick: () -> Unit = {}
+    carouselItems: List<HeroCarouselItem> = emptyList(),
+    onInfoClick: (HeroCarouselItem) -> Unit = {},
+    onPlayClick: (HeroCarouselItem) -> Unit = {}
 ) {
-    // Logging for image loading debugging
-    Log.i("HeroSection", "HeroSection composed: movie=${movie?.title}, tvShow=${tvShow?.name}")
-
     val configuration = LocalConfiguration.current
     val heroHeight = (configuration.screenHeightDp * 0.55f).dp
-
-    val isMovie = movie != null
-
-    // Fallback: Use posterPath if backdropPath is missing
-    val backdropPath = if (isMovie) {
-        movie?.backdropPath ?: movie?.posterPath
-    } else {
-        tvShow?.backdropPath ?: tvShow?.posterPath
+    val fallbackItem = remember(movie, tvShow) {
+        when {
+            movie != null -> HeroCarouselItem(
+                id = movie.id,
+                title = movie.title.orEmpty(),
+                overview = movie.overview.orEmpty(),
+                posterPath = movie.posterPath,
+                backdropPath = movie.backdropPath,
+                voteAverage = movie.voteAverage,
+                year = movie.releaseDate?.take(4).orEmpty(),
+                isTv = false
+            )
+            tvShow != null -> HeroCarouselItem(
+                id = tvShow.id,
+                title = tvShow.name.orEmpty(),
+                overview = tvShow.overview.orEmpty(),
+                posterPath = tvShow.posterPath,
+                backdropPath = tvShow.backdropPath,
+                voteAverage = tvShow.voteAverage,
+                year = tvShow.firstAirDate?.take(4).orEmpty(),
+                isTv = true
+            )
+            else -> null
+        }
     }
-    val title = (if (isMovie) movie?.title else tvShow?.name) ?: ""
-    val overview = (if (isMovie) movie?.overview else tvShow?.overview) ?: ""
-    val rating = (if (isMovie) movie?.voteAverage else tvShow?.voteAverage) ?: 0.0
-    val year = (if (isMovie) movie?.releaseDate else tvShow?.firstAirDate)?.take(4) ?: ""
-
-    // Build the full backdrop image URL for logging
-    val backdropUrl = if (!backdropPath.isNullOrEmpty()) {
-        "${TmdbApiService.IMAGE_BASE_URL}${TmdbApiService.BACKDROP_SIZE}$backdropPath"
-    } else {
-        null
+    val items = remember(carouselItems, fallbackItem) {
+        carouselItems.ifEmpty { listOfNotNull(fallbackItem) }
     }
-    Log.i("HeroSection", "backdropPath=${backdropPath}, backdropUrl=${backdropUrl}")
+    var currentIndex by remember(items) { mutableIntStateOf(0) }
+    LaunchedEffect(items) {
+        currentIndex = 0
+        if (items.size > 1) {
+            while (true) {
+                delay(6_000)
+                currentIndex = (currentIndex + 1) % items.size
+            }
+        }
+    }
+    val currentItem = items.getOrNull(currentIndex) ?: fallbackItem ?: return
+    val backdropPath = currentItem.backdropPath ?: currentItem.posterPath
+    val backdropUrl = backdropPath?.let {
+        "${TmdbApiService.IMAGE_BASE_URL}${TmdbApiService.BACKDROP_SIZE}$it"
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(heroHeight)
+            .pointerInput(items.size) {
+                var totalDrag = 0f
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        if (items.size > 1 && kotlin.math.abs(totalDrag) > 48f) {
+                            currentIndex = if (totalDrag < 0) {
+                                (currentIndex + 1) % items.size
+                            } else {
+                                (currentIndex - 1 + items.size) % items.size
+                            }
+                        }
+                        totalDrag = 0f
+                    },
+                    onDragCancel = { totalDrag = 0f },
+                    onHorizontalDrag = { _, dragAmount ->
+                        totalDrag += dragAmount
+                    }
+                )
+            }
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                if (items.size < 2 || event.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) {
+                    false
+                } else when (event.key) {
+                    androidx.compose.ui.input.key.Key.DirectionLeft -> {
+                        currentIndex = (currentIndex - 1 + items.size) % items.size
+                        true
+                    }
+                    androidx.compose.ui.input.key.Key.DirectionRight -> {
+                        currentIndex = (currentIndex + 1) % items.size
+                        true
+                    }
+                    else -> false
+                }
+            }
     ) {
 
         // 🔹 Background Image (safe for preview)
         if (!backdropPath.isNullOrEmpty()) {
-            Log.i("HeroSection", "Rendering backdrop AsyncImage: ${title}")
             AsyncImage(
                 model = backdropUrl,
                 contentDescription = null,
@@ -103,19 +208,9 @@ fun HeroSection(
                 modifier = Modifier
                     .fillMaxSize()
                     .blur(10.dp),
-                onError = { errorState ->
-                    Log.e("HeroSection", "Backdrop AsyncImage error for ${title}: ${errorState.result}")
-                },
-                onLoading = {
-                    Log.i("HeroSection", "Backdrop AsyncImage loading for ${title}")
-                },
-                onSuccess = { metadata ->
-                    Log.i("HeroSection", "Backdrop AsyncImage loaded successfully for ${title} from: ${metadata.result.dataSource}")
-                }
+                onError = { Log.w("HeroSection", "Unable to load hero image for ${currentItem.title}") }
             )
         } else {
-            // Fallback background (for preview / errors)
-            Log.w("HeroSection", "No backdropPath for ${title}, showing fallback background")
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -149,7 +244,7 @@ fun HeroSection(
         ) {
 
             Text(
-                text = title,
+                text = currentItem.title,
                 style = MaterialTheme.typography.headlineLarge, // 🔽 smaller than displayLarge
                 color = TextPrimary,
                 maxLines = 2,
@@ -176,7 +271,7 @@ fun HeroSection(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = String.format("%.1f", rating),
+                        text = String.format("%.1f", currentItem.voteAverage),
                         color = TextPrimary,
                         fontSize = 13.sp
                     )
@@ -185,7 +280,7 @@ fun HeroSection(
                 Text("-", color = TextSecondary)
 
                 Text(
-                    text = year,
+                    text = currentItem.year,
                     color = TextSecondary,
                     fontSize = 13.sp
                 )
@@ -194,7 +289,7 @@ fun HeroSection(
             Spacer(modifier = Modifier.height(7.dp))
 
             Text(
-                text = overview,
+                text = currentItem.overview,
                 color = TextSecondary,
                 maxLines = 3, // 🔽 reduce lines to fit
                 overflow = TextOverflow.Ellipsis,
@@ -213,7 +308,7 @@ fun HeroSection(
                 val playFocused by playInteraction.collectIsFocusedAsState()
 
                 Button(
-                    onClick = onPlayClick,
+                    onClick = { onPlayClick(currentItem) },
                     interactionSource = playInteraction,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (playFocused) DarkRed else Color.Transparent
@@ -233,7 +328,7 @@ fun HeroSection(
                 val infoFocused by infoInteraction.collectIsFocusedAsState()
 
                 OutlinedButton(
-                    onClick = onInfoClick,
+                    onClick = { onInfoClick(currentItem) },
                     interactionSource = infoInteraction,
                     border = BorderStroke(1.dp, if (infoFocused) DarkRed else TextPrimary),
                     shape = RoundedCornerShape(4.dp),
@@ -247,6 +342,27 @@ fun HeroSection(
                     Icon(Icons.Default.Info, null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Info", fontSize = 10.sp)
+                }
+            }
+
+            if (items.size > 1) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    items.forEachIndexed { index, _ ->
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .size(if (index == currentIndex) 24.dp else 8.dp)
+                                .background(
+                                    if (index == currentIndex) TextPrimary else TextSecondary,
+                                    RoundedCornerShape(50)
+                                )
+                        )
+                    }
                 }
             }
         }

@@ -33,7 +33,9 @@ import com.kiduyuk.klausk.kiduyutv.data.model.Movie
 import com.kiduyuk.klausk.kiduyutv.data.model.TvShow
 import com.kiduyuk.klausk.kiduyutv.data.model.WatchHistoryItem
 import com.kiduyuk.klausk.kiduyutv.ui.components.ContentRow
+import com.kiduyuk.klausk.kiduyutv.ui.components.HeroCarouselItem
 import com.kiduyuk.klausk.kiduyutv.ui.components.HeroSection
+import com.kiduyuk.klausk.kiduyutv.ui.components.buildHeroCarouselItems
 import com.kiduyuk.klausk.kiduyutv.ui.components.MovieCard
 import com.kiduyuk.klausk.kiduyutv.ui.components.NetworkRow
 import com.kiduyuk.klausk.kiduyutv.ui.components.SectionNativeAd
@@ -137,63 +139,18 @@ fun HomeScreen(
                 onSelectItem = { viewModel.onItemSelected(it) },
                 onSetLastClickedItemId = { viewModel.onItemClicked(it ?: 0) },
                 lastClickedItemId = uiState.lastClickedItemId,
-                onHeroInfoClick = {
-                    selectedMovie?.let { onMovieClick(it.id) }
-                        ?: selectedTvShow?.let { onTvShowClick(it.id) }
+                onHeroInfoClick = { item ->
+                    if (item.isTv) onTvShowClick(item.id) else onMovieClick(item.id)
                 },
-                onHeroPlayClick = {
-                    selectedMovie?.let { movie ->
-                        movie.title?.let {
+                onHeroPlayClick = { item ->
+                    if (item.isTv) {
+                        val title = item.title
+                        if (title.isNotBlank()) {
                             val defaultProvider = SettingsManager(context).getDefaultProvider()
                             val directUrl = if (defaultProvider != SettingsManager.AUTO) {
                                 StreamLinksViewModel.resolveProviderUrl(
                                     providerName = defaultProvider,
-                                    tmdbId = movie.id,
-                                    isTv = false,
-                                    season = null,
-                                    episode = null,
-                                    timestamp = 0L,
-                                    isTvDevice = true
-                                )
-                            } else null
-
-                            if (directUrl != null) {
-                                val intent = Intent(context, PlayerActivity::class.java).apply {
-                                    putExtra("STREAM_URL", directUrl)
-                                    putExtra("TMDB_ID", movie.id)
-                                    putExtra("IS_TV", false)
-                                    putExtra("TITLE", it)
-                                    putExtra("OVERVIEW", movie.overview)
-                                    putExtra("POSTER_PATH", movie.posterPath)
-                                    putExtra("BACKDROP_PATH", movie.backdropPath)
-                                    putExtra("VOTE_AVERAGE", movie.voteAverage)
-                                    putExtra("RELEASE_DATE", movie.releaseDate)
-                                }
-                                context.startActivity(intent)
-                            } else {
-                                onNavigate(
-                                    Screen.StreamLinks.createRoute(
-                                        tmdbId = movie.id,
-                                        isTv = false,
-                                        title = it,
-                                        overview = movie.overview,
-                                        posterPath = movie.posterPath,
-                                        backdropPath = movie.backdropPath,
-                                        voteAverage = movie.voteAverage,
-                                        releaseDate = movie.releaseDate,
-                                        timestamp = 0L
-                                    )
-                                )
-                            }
-                        }
-                    }
-                    selectedTvShow?.let { tvShow ->
-                        tvShow.name?.let {
-                            val defaultProvider = SettingsManager(context).getDefaultProvider()
-                            val directUrl = if (defaultProvider != SettingsManager.AUTO) {
-                                StreamLinksViewModel.resolveProviderUrl(
-                                    providerName = defaultProvider,
-                                    tmdbId = tvShow.id,
+                                    tmdbId = item.id,
                                     isTv = true,
                                     season = 1,
                                     episode = 1,
@@ -205,14 +162,14 @@ fun HomeScreen(
                             if (directUrl != null) {
                                 val intent = Intent(context, PlayerActivity::class.java).apply {
                                     putExtra("STREAM_URL", directUrl)
-                                    putExtra("TMDB_ID", tvShow.id)
+                                    putExtra("TMDB_ID", item.id)
                                     putExtra("IS_TV", true)
-                                    putExtra("TITLE", it)
-                                    putExtra("OVERVIEW", tvShow.overview)
-                                    putExtra("POSTER_PATH", tvShow.posterPath)
-                                    putExtra("BACKDROP_PATH", tvShow.backdropPath)
-                                    putExtra("VOTE_AVERAGE", tvShow.voteAverage)
-                                    putExtra("RELEASE_DATE", tvShow.firstAirDate)
+                                    putExtra("TITLE", title)
+                                    putExtra("OVERVIEW", item.overview)
+                                    putExtra("POSTER_PATH", item.posterPath)
+                                    putExtra("BACKDROP_PATH", item.backdropPath)
+                                    putExtra("VOTE_AVERAGE", item.voteAverage)
+                                    putExtra("RELEASE_DATE", item.year)
                                     putExtra("SEASON_NUMBER", 1)
                                     putExtra("EPISODE_NUMBER", 1)
                                 }
@@ -220,14 +177,59 @@ fun HomeScreen(
                             } else {
                                 onNavigate(
                                     Screen.StreamLinks.createRoute(
-                                        tmdbId = tvShow.id,
+                                        tmdbId = item.id,
                                         isTv = true,
-                                        title = it,
-                                        overview = tvShow.overview,
-                                        posterPath = tvShow.posterPath,
-                                        backdropPath = tvShow.backdropPath,
-                                        voteAverage = tvShow.voteAverage,
-                                        releaseDate = tvShow.firstAirDate,
+                                        title = title,
+                                        overview = item.overview,
+                                        posterPath = item.posterPath,
+                                        backdropPath = item.backdropPath,
+                                        voteAverage = item.voteAverage,
+                                        releaseDate = item.year,
+                                        timestamp = 0L
+                                    )
+                                )
+                            }
+                        }
+                    } else {
+                        val title = item.title
+                        if (title.isNotBlank()) {
+                            val defaultProvider = SettingsManager(context).getDefaultProvider()
+                            val directUrl = if (defaultProvider != SettingsManager.AUTO) {
+                                StreamLinksViewModel.resolveProviderUrl(
+                                    providerName = defaultProvider,
+                                    tmdbId = item.id,
+                                    isTv = false,
+                                    season = null,
+                                    episode = null,
+                                    timestamp = 0L,
+                                    isTvDevice = true
+                                )
+                            } else null
+
+                            if (directUrl != null) {
+                                val intent = Intent(context, PlayerActivity::class.java).apply {
+                                    putExtra("STREAM_URL", directUrl)
+                                    putExtra("TMDB_ID", item.id)
+                                    putExtra("IS_TV", false)
+                                    putExtra("TITLE", title)
+                                    putExtra("OVERVIEW", item.overview)
+                                    putExtra("POSTER_PATH", item.posterPath)
+                                    putExtra("BACKDROP_PATH", item.backdropPath)
+                                    putExtra("VOTE_AVERAGE", item.voteAverage)
+                                    putExtra("RELEASE_DATE", item.year)
+                                }
+                                context.startActivity(intent)
+                            } else {
+                                onNavigate(
+                                    Screen.StreamLinks.createRoute(
+                                        tmdbId = item.id,
+                                        isTv = false,
+                                        title = title,
+                                        overview = item.overview,
+                                        posterPath = item.posterPath,
+                                        backdropPath = item.backdropPath,
+                                        voteAverage = item.voteAverage,
+                                        releaseDate = item.year,
                                         timestamp = 0L
                                     )
                                 )
@@ -271,8 +273,8 @@ private fun HomeContent(
     onSelectItem: (Any?) -> Unit,
     onSetLastClickedItemId: (Int?) -> Unit = {},
     lastClickedItemId: Int? = null,
-    onHeroInfoClick: () -> Unit = {},
-    onHeroPlayClick: () -> Unit = {}
+    onHeroInfoClick: (HeroCarouselItem) -> Unit = {},
+    onHeroPlayClick: (HeroCarouselItem) -> Unit = {}
 ) {
     val firstItemFocusRequester = remember { FocusRequester() }
 
@@ -291,6 +293,10 @@ private fun HomeContent(
             HeroSection(
                 movie = selectedMovie,
                 tvShow = selectedTvShow,
+                carouselItems = buildHeroCarouselItems(
+                    movies = uiState.trendingMovies,
+                    tvShows = uiState.trendingTvShows
+                ),
                 onInfoClick = onHeroInfoClick,
                 onPlayClick = onHeroPlayClick
             )
