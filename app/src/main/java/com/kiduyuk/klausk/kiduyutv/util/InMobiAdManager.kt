@@ -86,8 +86,8 @@ object InMobiAdManager {
     fun retryInitIfEligible(context: Context) = preloadAds(context)
 
     private fun initialize(context: Context) {
-        if (accountId.isBlank() || accountId.toLongOrNull()?.let { it <= 0L } != false) {
-            Log.e(TAG, "Invalid InMobi App Key: expected a positive numeric value from app_config/ads_configuration/inmobi/account_id")
+        if (!accountId.matches(Regex("^[0-9a-fA-F]{32}$"))) {
+            Log.e(TAG, "Invalid InMobi Account ID: expected a 32-character hexadecimal value from app_config/ads_configuration/inmobi/account_id")
             return
         }
         if (!initializationStarted.compareAndSet(false, true)) return
