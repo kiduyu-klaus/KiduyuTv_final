@@ -2,7 +2,6 @@
 
 import android.app.Activity
 import android.content.Context
-import android.content.pm.PackageManager
 import android.util.Log
 import android.view.ViewGroup
 import com.wortise.ads.AdError
@@ -34,20 +33,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 object WortiseAdManager {
 
     private const val TAG = "WortiseAdManager"
-    // Wortise is temporarily disabled. Keep the integration code and placement
-    // values intact so it can be re-enabled without reintroducing SDK setup.
-    private const val WORTISE_ENABLED = false
-    private const val AD_UNIT_APP_OPEN = "5845bc27-cc4f-4a4d-b765-92a0ce8e8322"
-    private const val AD_UNIT_BANNER = "47c5c956-d872-4246-aee5-78f87d4a94f4"
-    private const val AD_UNIT_INTERSTITIAL = "6fae5513-bc81-4186-b0a1-69204056b6de"
-    private const val AD_UNIT_NATIVE = "2a0f156a-57eb-47d5-a258-94023037c4e0"
-    private const val AD_UNIT_REWARDED = "d07aa9c3-77af-46f5-a22e-61a8f923bb2e"
-    /**
-     * Manifest meta-data key holding the Wortise App ID. Mirrors the entry in
-     * AndroidManifest.xml:
-     * <meta-data android:name="com.wortise.WORTISE_APP_ID" .../>
-     */
-    private const val WORTISE_APP_ID_META = "com.wortise.WORTISE_APP_ID"
+    private val config: AdsConfiguration.WortiseConfig?
+        get() = AdsConfiguration.current?.wortise
 
     @Volatile
     var isInitialised = false
@@ -86,21 +73,6 @@ object WortiseAdManager {
     private fun isTvDevice(context: Context): Boolean = UpdateUtil.isTvDevice(context)
 
     /**
-     * Reads the Wortise App ID from the manifest <meta-data> tag.
-     * Returns null if the manifest does not contain the entry.
-     */
-    private fun readWortiseAppId(context: Context): String? = try {
-        val ai = context.packageManager.getApplicationInfo(
-            context.packageName,
-            PackageManager.GET_META_DATA
-        )
-        ai.metaData?.getString(WORTISE_APP_ID_META)
-    } catch (e: Exception) {
-        Log.w(TAG, "Failed to read Wortise App ID from manifest", e)
-        null
-    }
-
-    /**
      * Initialises the Wortise SDK and pre-loads ad units. Call once from
      * after the app's primary UMP flow has completed.
      *
@@ -110,8 +82,9 @@ object WortiseAdManager {
      * internal coroutines. That call is performed first here.
      */
     fun preloadAds(context: Context) {
-        if (!WORTISE_ENABLED) {
-            Log.i(TAG, "Wortise is disabled; skipping SDK initialization")
+        val configured = config
+        if (configured == null || !configured.enabled) {
+            Log.i(TAG, "Wortise is disabled or unavailable in ads_configuration")
             return
         }
         if (!shouldShowAds(context)) {
@@ -125,8 +98,8 @@ object WortiseAdManager {
                 return
             }
 
-            val appId = readWortiseAppId(context)
-            if (appId.isNullOrBlank()) {
+            val appId = configured.appId
+            if (appId.isBlank()) {
                 Log.e(TAG, "Wortise App ID is missing; ad initialization aborted")
                 return
             }
@@ -208,7 +181,7 @@ object WortiseAdManager {
         }
     }
 
-    fun nativeAdUnitId(): String = AD_UNIT_NATIVE
+    fun nativeAdUnitId(): String = config?.nativePlacement.orEmpty()
 
     // ── Banner ────────────────────────────────────────────────────────────
 
@@ -233,7 +206,7 @@ object WortiseAdManager {
             container.removeAllViews()
 
             val bannerAd = BannerAd(activity).apply {
-                adUnitId = AD_UNIT_BANNER
+                adUnitId = config?.bannerPlacement.orEmpty()
                 adSize = AdSize.HEIGHT_50
                 listener = object : BannerAd.Listener {
                     override fun onBannerLoaded(ad: BannerAd) {
@@ -350,7 +323,7 @@ object WortiseAdManager {
             !interstitialLoadInProgress.compareAndSet(false, true)
         ) return
         try {
-            interstitialAd = InterstitialAd(context, AD_UNIT_INTERSTITIAL).apply {
+            interstitialAd = InterstitialAd(context, config?.interstitialPlacement.orEmpty()).apply {
                 listener = createInterstitialListener(context as? Activity, null)
                 loadAd()
             }
@@ -465,7 +438,7 @@ object WortiseAdManager {
             !rewardedLoadInProgress.compareAndSet(false, true)
         ) return
         try {
-            rewardedAd = RewardedAd(context, AD_UNIT_REWARDED).apply {
+            rewardedAd = RewardedAd(context, config?.rewardedPlacement.orEmpty()).apply {
                 listener = createRewardedListener(null, null)
                 loadAd()
             }
@@ -569,7 +542,7 @@ object WortiseAdManager {
             !appOpenLoadInProgress.compareAndSet(false, true)
         ) return
         try {
-            appOpenAd = AppOpenAd(context, AD_UNIT_APP_OPEN).apply {
+            appOpenAd = AppOpenAd(context, config?.appOpenPlacement.orEmpty()).apply {
                 autoReload = true
                 listener = createAppOpenListener(null)
                 loadAd()

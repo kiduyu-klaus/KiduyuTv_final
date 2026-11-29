@@ -102,6 +102,11 @@ object AdManager {
      * user indefinitely.
      */
     fun initAndAwait(context: Context, onReady: () -> Unit) {
+        if (!AdUnitIds.isEnabled()) {
+            Log.i(TAG, "AdMob is disabled or ads_configuration is unavailable")
+            onReady()
+            return
+        }
         if (!shouldShowAds(context)) {
             // Park the request rather than abandoning it. Consent can still resolve
             // later — the privacy options form, a restored network, or the next
@@ -131,6 +136,24 @@ object AdManager {
         if (!shouldStartInitialization) {
             return
         }
+
+        // Google Mobile Ads reads its application ID from manifest metadata.
+        // Update that metadata from Firebase before the first SDK call so the
+        // application ID is no longer compiled into the Android project.
+        val appId = AdUnitIds.appId(UpdateUtil.isTvDevice(context))
+        if (appId.isBlank()) {
+            Log.w(TAG, "AdMob app ID is missing from ads_configuration")
+            synchronized(this) {
+                isMobileAdsInitializeCalled.set(false)
+                pendingInitCallbacks.remove(onReady)
+            }
+            onReady()
+            return
+        }
+        context.applicationInfo.metaData?.putString(
+            "com.google.android.gms.ads.APPLICATION_ID",
+            appId
+        )
 
         Log.d(TAG, "Google Mobile Ads SDK Version: ${MobileAds.getVersion()}")
         if (BuildConfig.DEBUG) {

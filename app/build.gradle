@@ -19,34 +19,6 @@ def streamApiToken = providers.gradleProperty("STREAM_API_TOKEN")
         .orElse(providers.environmentVariable("STREAM_API_TOKEN"))
         .getOrElse("")
 def escapedStreamApiToken = streamApiToken.replace("\\", "\\\\").replace("\"", "\\\"")
-def inmobiAccountId = providers.gradleProperty("INMOBI_ACCOUNT_ID")
-        .orElse(providers.environmentVariable("INMOBI_ACCOUNT_ID"))
-        .getOrElse("")
-def escapedInmobiAccountId = inmobiAccountId.replace("\\", "\\\\").replace("\"", "\\\"")
-def startIoAppId = "207814611"
-def startIoTestAds = providers.gradleProperty("START_IO_TEST_ADS")
-        .orElse(providers.environmentVariable("START_IO_TEST_ADS"))
-        .getOrElse("false")
-def unityAdsGameId = providers.gradleProperty("UNITY_ADS_GAME_ID")
-        .orElse(providers.environmentVariable("UNITY_ADS_GAME_ID"))
-        .getOrElse("6186149")
-def unityAdsTestMode = providers.gradleProperty("UNITY_ADS_TEST_MODE")
-        .orElse(providers.environmentVariable("UNITY_ADS_TEST_MODE"))
-        .getOrElse("false")
-def escapedUnityAdsGameId = unityAdsGameId.replace("\\", "\\\\").replace("\"", "\\\"")
-def unityInterstitialPlacementId = providers.gradleProperty("UNITY_ADS_INTERSTITIAL_ID")
-        .orElse(providers.environmentVariable("UNITY_ADS_INTERSTITIAL_ID"))
-        .getOrElse("Interstitial_Android")
-def unityRewardedPlacementId = providers.gradleProperty("UNITY_ADS_REWARDED_ID")
-        .orElse(providers.environmentVariable("UNITY_ADS_REWARDED_ID"))
-        .getOrElse("Rewarded_Android")
-def unityBannerPlacementId = providers.gradleProperty("UNITY_ADS_BANNER_ID")
-        .orElse(providers.environmentVariable("UNITY_ADS_BANNER_ID"))
-        .getOrElse("Banner_Android")
-def escapedUnityInterstitialPlacementId = unityInterstitialPlacementId.replace("\\", "\\\\").replace("\"", "\\\"")
-def escapedUnityRewardedPlacementId = unityRewardedPlacementId.replace("\\", "\\\\").replace("\"", "\\\"")
-def escapedUnityBannerPlacementId = unityBannerPlacementId.replace("\\", "\\\\").replace("\"", "\\\"")
-def wortiseAppId = "e3b208f6-4b47-45d1-8842-5eb647581cb5"
 def roomVersion = '2.8.5'
 def nativeAbis = ['arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64']
 
@@ -70,17 +42,6 @@ android {
         buildConfigField "String", "SUBDL_API_KEY", "\"${escapedSubdlApiKey}\""
         buildConfigField "String", "OPENSUBTITLES_API_KEY", "\"${escapedOpenSubtitlesApiKey}\""
         buildConfigField "String", "STREAM_API_TOKEN", "\"${escapedStreamApiToken}\""
-        buildConfigField "String", "INMOBI_ACCOUNT_ID", "\"${escapedInmobiAccountId}\""
-        buildConfigField "String", "START_IO_APP_ID", "\"${startIoAppId}\""
-        buildConfigField "boolean", "START_IO_TEST_ADS", "${startIoTestAds.toBoolean()}"
-        buildConfigField "String", "UNITY_ADS_GAME_ID", "\"${escapedUnityAdsGameId}\""
-        buildConfigField "boolean", "UNITY_ADS_TEST_MODE", "${unityAdsTestMode.toBoolean()}"
-        buildConfigField "String", "UNITY_ADS_INTERSTITIAL_ID", "\"${escapedUnityInterstitialPlacementId}\""
-        buildConfigField "String", "UNITY_ADS_REWARDED_ID", "\"${escapedUnityRewardedPlacementId}\""
-        buildConfigField "String", "UNITY_ADS_BANNER_ID", "\"${escapedUnityBannerPlacementId}\""
-        manifestPlaceholders = [
-            wortiseAppId: wortiseAppId
-        ]
     }
 
     // Produce one APK per supported device ABI.
@@ -109,31 +70,21 @@ android {
             applicationIdSuffix ".phone"
             versionNameSuffix "-phone"
             resValue "string", "app_name", "KiduyuTV"
-            manifestPlaceholders = [
-                wortiseAppId: wortiseAppId,
-                admobAppId: "ca-app-pub-3803477439180910~5828761260"
-            ]
         }
         tv {
             dimension "formfactor"
             applicationIdSuffix ".tv"
             versionNameSuffix "-tv"
             resValue "string", "app_name", "KiduyuTV"
-            manifestPlaceholders = [
-                wortiseAppId: wortiseAppId,
-                admobAppId: "ca-app-pub-3803477439180910~5828761260"
-            ]
         }
     }
 
     buildTypes {
         debug {
-            buildConfigField "boolean", "UNITY_ADS_TEST_MODE", "false"
         }
 
         release {
             signingConfig signingConfigs.release
-            buildConfigField "boolean", "UNITY_ADS_TEST_MODE", "false"
 
             // ✅ ENABLE R8
             minifyEnabled true

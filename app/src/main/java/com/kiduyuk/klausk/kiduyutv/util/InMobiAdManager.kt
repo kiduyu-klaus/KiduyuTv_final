@@ -15,7 +15,6 @@ import com.inmobi.ads.listeners.InterstitialAdEventListener
 import com.inmobi.ads.listeners.NativeAdEventListener
 import com.inmobi.sdk.InMobiSdk
 import com.inmobi.sdk.SdkInitializationListener
-import com.kiduyuk.klausk.kiduyutv.BuildConfig
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
@@ -23,12 +22,20 @@ import java.util.concurrent.atomic.AtomicLong
 object InMobiAdManager {
     private const val TAG = "InMobiAdManager"
     private val accountId: String
-        get() = BuildConfig.INMOBI_ACCOUNT_ID.trim()
+        get() = AdsConfiguration.current?.inMobi?.accountId.orEmpty()
 
-    const val INTERSTITIAL_PLACEMENT = 10000893847L
-    const val BANNER_PLACEMENT = 10000893848L
-    const val REWARDED_PLACEMENT = 10000893849L
-    const val NATIVE_PLACEMENT = 10000893850L
+    /** Firebase-configured InMobi interstitial placement. */
+    val INTERSTITIAL_PLACEMENT: Long
+        get() = AdsConfiguration.current?.inMobi?.interstitialPlacement ?: 0L
+    /** Firebase-configured InMobi banner placement. */
+    val BANNER_PLACEMENT: Long
+        get() = AdsConfiguration.current?.inMobi?.bannerPlacement ?: 0L
+    /** Firebase-configured InMobi rewarded placement. */
+    val REWARDED_PLACEMENT: Long
+        get() = AdsConfiguration.current?.inMobi?.rewardedPlacement ?: 0L
+    /** Firebase-configured InMobi native placement. */
+    val NATIVE_PLACEMENT: Long
+        get() = AdsConfiguration.current?.inMobi?.nativePlacement ?: 0L
     private const val BANNER_REFRESH_SECONDS = 60
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -63,6 +70,14 @@ object InMobiAdManager {
                 Log.i(TAG, "Consent does not permit InMobi requests")
                 return@runOnMain
             }
+            val config = AdsConfiguration.current?.inMobi
+            if (config == null || !config.enabled || accountId.isBlank() ||
+                INTERSTITIAL_PLACEMENT <= 0L || REWARDED_PLACEMENT <= 0L ||
+                BANNER_PLACEMENT <= 0L || NATIVE_PLACEMENT <= 0L
+            ) {
+                Log.w(TAG, "InMobi configuration is unavailable or incomplete")
+                return@runOnMain
+            }
             appContext = context.applicationContext
             if (!isInitialised) initialize(context.applicationContext) else preloadFullscreenAds()
         }
@@ -72,7 +87,7 @@ object InMobiAdManager {
 
     private fun initialize(context: Context) {
         if (accountId.length !in 32..36) {
-            Log.e(TAG, "Invalid InMobi account ID: expected 32-36 characters; configure INMOBI_ACCOUNT_ID")
+            Log.e(TAG, "Invalid InMobi account ID: expected 32-36 characters; configure app_config/ads_configuration/inmobi/account_id")
             return
         }
         if (!initializationStarted.compareAndSet(false, true)) return

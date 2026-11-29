@@ -7,7 +7,6 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.ViewGroup
-import com.kiduyuk.klausk.kiduyutv.BuildConfig
 import com.unity3d.ads.AdExpiredListener
 import com.unity3d.ads.BannerAd
 import com.unity3d.ads.BannerConfiguration
@@ -46,15 +45,15 @@ object UnityAdManager {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private val gameId: String
-        get() = BuildConfig.UNITY_ADS_GAME_ID
+        get() = AdsConfiguration.current?.unityAds?.gameId.orEmpty()
     private val testMode: Boolean
-        get() = BuildConfig.UNITY_ADS_TEST_MODE
+        get() = AdsConfiguration.current?.unityAds?.testMode == true
     private val rewardedPlacementId: String
-        get() = BuildConfig.UNITY_ADS_REWARDED_ID
+        get() = AdsConfiguration.current?.unityAds?.rewardedPlacement.orEmpty()
     private val interstitialPlacementId: String
-        get() = BuildConfig.UNITY_ADS_INTERSTITIAL_ID
+        get() = AdsConfiguration.current?.unityAds?.interstitialPlacement.orEmpty()
     private val bannerPlacementId: String
-        get() = BuildConfig.UNITY_ADS_BANNER_ID
+        get() = AdsConfiguration.current?.unityAds?.bannerPlacement.orEmpty()
 
     private val initializationInProgress = AtomicBoolean(false)
     private val interstitialLoadInProgress = AtomicBoolean(false)
@@ -90,6 +89,14 @@ object UnityAdManager {
     fun preloadAds(context: Context) {
         if (!shouldShowAds(context)) {
             Log.i(TAG, "Ads disabled - skipping Unity preload")
+            return
+        }
+        val config = AdsConfiguration.current?.unityAds
+        if (config == null || !config.enabled || gameId.isBlank() ||
+            rewardedPlacementId.isBlank() || interstitialPlacementId.isBlank() ||
+            bannerPlacementId.isBlank()
+        ) {
+            Log.w(TAG, "Unity Ads configuration is unavailable or incomplete")
             return
         }
         try {

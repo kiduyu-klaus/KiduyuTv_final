@@ -8,7 +8,6 @@ import android.os.Looper
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
-import com.kiduyuk.klausk.kiduyutv.BuildConfig
 import com.startapp.sdk.ads.banner.BannerCreator
 import com.startapp.sdk.ads.banner.BannerFormat
 import com.startapp.sdk.ads.banner.BannerListener
@@ -49,11 +48,16 @@ object StartAppAdManager {
             Log.i(TAG, "Ads not eligible yet - deferring Start.io initialization")
             return
         }
+        val config = AdsConfiguration.current?.startIo
+        if (config == null || !config.enabled || config.appId.isBlank()) {
+            Log.w(TAG, "Start.io configuration is unavailable or disabled")
+            return
+        }
         initializationStarted = true
         try {
             // The official demo enables this only during development/testing.
-            if (BuildConfig.START_IO_TEST_ADS) StartAppSDK.setTestAdsEnabled(true)
-            StartAppSDK.initParams(context.applicationContext, BuildConfig.START_IO_APP_ID)
+            if (config.testAds) StartAppSDK.setTestAdsEnabled(true)
+            StartAppSDK.initParams(context.applicationContext, config.appId)
                 .setReturnAdsEnabled(false)
                 .setCallback {
                     runOnMain {
