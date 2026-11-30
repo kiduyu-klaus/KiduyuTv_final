@@ -1,199 +1,54 @@
 ##############################################
-# 📢 GOOGLE ADS / ADMOB
+# Runtime reflection and serialized app models
 ##############################################
 
-# InMobi 11.5.1 ships these consumer rules; keep them explicit here as well
-# because this app enables R8 and uses listener/native APIs reflectively.
--keep class com.inmobi.** { *; }
--dontwarn com.inmobi.**
-
-# Google Mobile Ads SDK
--keep class com.google.android.gms.ads.** { *; }
--keep class com.google.ads.** { *; }
-
-# User Messaging Platform (UMP / GDPR consent)
--keep class com.google.android.ump.** { *; }
-
-# AdMob mediation adapters (if added later)
--keep class com.google.android.gms.ads.mediation.** { *; }
-
-##############################################
-# 🔐 GOOGLE TINK / GOOGLE API CLIENT
-##############################################
-
-# Keep Tink cryptography classes
--keep class com.google.crypto.tink.** { *; }
--keepclassmembers class com.google.crypto.tink.** { *; }
-
-# Keep Google API Client (required by Tink's KeysDownloader)
--keep class com.google.api.client.** { *; }
--keep class com.google.api.client.http.** { *; }
--keep class com.google.api.client.http.javanet.** { *; }
--keepclassmembers class com.google.api.client.** { *; }
-
-# Keep Joda Time (used by Google API Client)
--keep class org.joda.time.** { *; }
--keep class org.joda.money.** { *; }
--keepclassmembers class org.joda.time.** { *; }
-
--dontwarn com.google.api.client.**
--dontwarn org.joda.time.**
-
-
-##############################################
-# 🔒 GENERAL SAFE RULES
-##############################################
-
-# Keep Kotlin metadata
+-keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
 -keep class kotlin.Metadata { *; }
 
-# Keep constructors (reflection safety)
+# Gson and Retrofit inspect model signatures/annotations at runtime. Keep only
+# the application's serialized models and API interfaces rather than every
+# Gson, Retrofit, or OkHttp implementation class.
+-keep class com.kiduyuk.klausk.kiduyutv.data.model.** { *; }
+-keep class com.kiduyuk.klausk.kiduyutv.data.api.** { *; }
+-keep class com.kiduyuk.klausk.kiduyutv.data.remote.** { *; }
 -keepclassmembers class * {
-    public <init>(...);
+    @com.google.gson.annotations.SerializedName <fields>;
 }
 
-# Don't warn common issues
--dontwarn javax.annotation.**
--dontwarn kotlin.Unit
+##############################################
+# Android components and generated database code
+##############################################
+
 -keep class androidx.core.app.CoreComponentFactory { *; }
-
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep @androidx.room.Entity class * { *; }
+-keep @androidx.room.Dao class * { *; }
 
 ##############################################
-# 🌐 WEBVIEW (CRITICAL FOR STREAMING)
+# WebView bridges
 ##############################################
 
-# Keep JavaScript interface methods
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
 
-# Prevent WebView warnings
--dontwarn android.webkit.**
-
-
 ##############################################
-# 🎨 JETPACK COMPOSE
+# Optional classes referenced by SDKs
 ##############################################
 
--keep class androidx.compose.** { *; }
--dontwarn androidx.compose.**
-
-
-##############################################
-# 📡 RETROFIT / OKHTTP
-##############################################
-
--keepattributes Signature
--keepattributes Exceptions,InnerClasses,Signature,Deprecated,SourceFile,LineNumberTable,*Annotation*,EnclosingMethod
-
--keep class retrofit2.** { *; }
--keep class okhttp3.** { *; }
-
--dontwarn retrofit2.**
--dontwarn okhttp3.**
-
-
-##############################################
-# 🧠 GSON / JSON PARSING
-##############################################
-
--keep class com.google.gson.** { *; }
-
--keep class * {
-    @com.google.gson.annotations.SerializedName <fields>;
-}
-
-
-##############################################
-# 🗄 ROOM DATABASE (if used)
-##############################################
-
--keep class androidx.room.** { *; }
--keep @androidx.room.* class * { *; }
-
-
-##############################################
-# 🎥 EXOPLAYER (ONLY IF YOU USE IT)
-##############################################
-
--keep class com.google.android.exoplayer2.** { *; }
--dontwarn com.google.android.exoplayer2.**
-
-
-##############################################
-# ⚙️ MODEL CLASSES (IMPORTANT)
-##############################################
-
-# Keep your app models (adjust package if needed)
--keep class com.kiduyuk.klausk.kiduyutv.model.** { *; }
-
-
-##############################################
-# ⚙️ JNA / LAZYSODIUM (FIX FOR UnsatisfiedLinkError)
-##############################################
-
--keep class com.sun.jna.** { *; }
--keepclassmembers class * extends com.sun.jna.Library { public *; }
--keep class com.goterl.lazysodium.** { *; }
--keep class com.github.joshjdevl.libsodiumjni.** { *; }
--dontwarn com.sun.jna.**
-
-##############################################
-# 📢 STARTAPP / START.IO
-##############################################
-
--keep class com.startapp.** { *; }
--keep class com.truenet.** { *; }
--keep class com.startapp.sdk.adsbase.** { *; }
--keep class com.startapp.sdk.ads.banner.** { *; }
--keep class com.startapp.sdk.ads.nativead.** { *; }
--keep class com.startapp.sdk.ads.video.** { *; }
--keepattributes *Annotation*
--keepclassmembers class ** {
-    @com.startapp.sdk.adsbase.annotations.* <fields>;
-    @com.startapp.sdk.adsbase.annotations.* <methods>;
-}
--keep class com.startapp.sdk.adsbase.mediation.** { *; }
--dontwarn android.webkit.JavascriptInterface
+# These libraries probe optional integrations, annotations, or platform
+# classes at runtime. Suppress warnings for absent optional classes without
+# keeping their entire implementations, so R8 can remove unused code.
+-dontwarn com.facebook.**
+-dontwarn com.inmobi.**
 -dontwarn com.startapp.**
+-dontwarn com.unity3d.**
+-dontwarn com.wortise.**
+-dontwarn com.google.api.client.**
+-dontwarn com.google.crypto.tink.**
+-dontwarn org.joda.time.**
+-dontwarn org.joda.money.**
 -dontwarn org.jetbrains.annotations.**
-
-##############################################
-# 📢 UNITY ADS
-##############################################
-
--keep class com.unity3d.ads.** { *; }
--keep class com.unity3d.services.** { *; }
--keep class com.unity3d.mediation.** { *; }
--keep class com.unity3d.services.banners.** { *; }
--keep class com.unity3d.services.banners.view.** { *; }
--keepattributes *Annotation*
--keepattributes Signature
--keepattributes InnerClasses
--keepattributes EnclosingMethod
--keepattributes Exceptions
-
-##############################################
-# 📢 WORTISE
-##############################################
-
--keep class com.wortise.** { *; }
--keep class com.wortise.ads.** { *; }
--keep class com.wortise.ads.banner.** { *; }
--keep class com.wortise.ads.interstitial.** { *; }
--keep class com.wortise.ads.rewarded.** { *; }
--keep class com.wortise.ads.nativead.** { *; }
--keep class com.wortise.ads.appopen.** { *; }
--keep class com.wortise.ads.mediation.** { *; }
--keepattributes *Annotation*
--keepattributes Signature
--keepattributes InnerClasses
--keepattributes EnclosingMethod
--keepattributes Exceptions
-
-##############################################
-# 🚫 OPTIONAL OPTIMIZATION CONTROL
-##############################################
-
-# Prevent overly aggressive optimization (safer for streaming apps)
--optimizations !code/simplification/arithmetic
+-dontwarn javax.annotation.**
+-dontwarn javax.inject.**
+-dontwarn sun.misc.**
