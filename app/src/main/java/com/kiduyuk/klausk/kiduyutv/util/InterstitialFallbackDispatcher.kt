@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 object InterstitialFallbackDispatcher {
     private const val TAG = "InterstitialFallbackDispatcher"
     private const val ADMOB_WAIT_MS = 1_500L
+    private const val UNITY_WAIT_MS = 1_500L
     private val mainHandler = Handler(Looper.getMainLooper())
 
     enum class Placement {
@@ -67,13 +68,6 @@ object InterstitialFallbackDispatcher {
             return
         }
 
-        // Start Unity's interstitial load before checking or entering the other
-        // fallback networks. If it is already ready, the Unity branch below
-        // shows it immediately; otherwise the existing fallback chain proceeds.
-        if (AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS)) {
-            UnityAdManager.preloadAds(activity)
-        }
-
         fun showAdMobOrFinish() {
             if (!fallbackStarted.compareAndSet(false, true)) return
 
@@ -115,7 +109,6 @@ object InterstitialFallbackDispatcher {
                     if (!activity.isFinishing && AdEligibility.canRequestAds(activity)) {
                         Log.i(TAG, "Interstitial fallback: no AdMob inventory after bounded wait")
                         AdEventReporter.report(placement.name, "interstitial", "none", "not_ready")
-                        UnityAdManager.preloadAds(activity)
                     } else {
                         AdEventReporter.report(
                             placement.name,
@@ -149,6 +142,10 @@ object InterstitialFallbackDispatcher {
         }
 
         fun showStartIoOrFallback() {
+            if (activity.isFinishing || !AdEligibility.canRequestAds(activity)) {
+                complete()
+                return
+            }
             if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.START_IO)) {
                 showInMobiOrFallback()
                 return
@@ -162,15 +159,22 @@ object InterstitialFallbackDispatcher {
             )
         }
 
-        if (AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS) &&
-            UnityAdManager.isInterstitialReady
-        ) {
-            Log.i(TAG, "Interstitial fallback: Unity")
-            AdEventReporter.report(placement.name, "interstitial", "unity", "show_requested")
-            UnityAdManager.showInterstitial(
-                activity = activity,
-                onDismissed = complete,
-                onUnavailable = { mainHandler.post { showStartIoOrFallback() } }
+        if (AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS)) {
+            AdInventoryWaiter.awaitReady(
+                timeoutMs = UNITY_WAIT_MS,
+                isReady = { UnityAdManager.isInterstitialReady },
+                requestLoad = { UnityAdManager.preloadAds(activity) },
+                shouldContinue = { !activity.isFinishing && AdEligibility.canRequestAds(activity) },
+                onReady = {
+                    Log.i(TAG, "Interstitial primary provider: Unity")
+                    AdEventReporter.report(placement.name, "interstitial", "unity", "show_requested")
+                    UnityAdManager.showInterstitial(
+                        activity = activity,
+                        onDismissed = complete,
+                        onUnavailable = { mainHandler.post { showStartIoOrFallback() } }
+                    )
+                },
+                onTimeout = { showStartIoOrFallback() }
             )
         } else {
             showStartIoOrFallback()

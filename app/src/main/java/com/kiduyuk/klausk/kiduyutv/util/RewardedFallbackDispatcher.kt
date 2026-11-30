@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 object RewardedFallbackDispatcher {
     private const val TAG = "RewardedFallbackDispatcher"
     private const val ADMOB_WAIT_MS = 1_500L
+    private const val UNITY_WAIT_MS = 1_500L
     private val mainHandler = Handler(Looper.getMainLooper())
 
     fun show(
@@ -182,15 +183,22 @@ object RewardedFallbackDispatcher {
             )
         }
 
-        if (AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS) &&
-            UnityAdManager.isRewardedReady
-        ) {
-            Log.i(TAG, "$format fallback: Unity")
-            UnityAdManager.showRewarded(
-                activity = activity,
-                onRewarded = deliverReward,
-                onDismissed = finish,
-                onUnavailable = { mainHandler.post { showStartIoOrFallback() } }
+        if (AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS)) {
+            AdInventoryWaiter.awaitReady(
+                timeoutMs = UNITY_WAIT_MS,
+                isReady = { UnityAdManager.isRewardedReady },
+                requestLoad = { UnityAdManager.preloadAds(activity) },
+                shouldContinue = { !activity.isFinishing && AdEligibility.canRequestAds(activity) },
+                onReady = {
+                    Log.i(TAG, "$format primary provider: Unity")
+                    UnityAdManager.showRewarded(
+                        activity = activity,
+                        onRewarded = deliverReward,
+                        onDismissed = finish,
+                        onUnavailable = { mainHandler.post { showStartIoOrFallback() } }
+                    )
+                },
+                onTimeout = { showStartIoOrFallback() }
             )
         } else {
             showStartIoOrFallback()

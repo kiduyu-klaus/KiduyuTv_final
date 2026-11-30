@@ -16,8 +16,8 @@ import java.util.concurrent.atomic.AtomicInteger
 object BannerFallbackDispatcher {
     private const val TAG = "BannerFallbackDispatcher"
     private const val PROVIDER_TIMEOUT_MS = 5_000L
-    private const val ADMOB_STAGE = 0
-    private const val UNITY_STAGE = 1
+    private const val UNITY_STAGE = 0
+    private const val ADMOB_STAGE = 1
     private const val START_IO_STAGE = 2
     private const val INMOBI_STAGE = 3
     private const val COMPLETE_STAGE = 4
@@ -31,13 +31,13 @@ object BannerFallbackDispatcher {
         adMobView: AdView,
         onFinished: () -> Unit = {}
     ) {
-        val stage = AtomicInteger(ADMOB_STAGE)
+        val stage = AtomicInteger(UNITY_STAGE)
         synchronized(activeRequests) {
             activeRequests.put(container, stage)?.set(COMPLETE_STAGE)
         }
         val completionNotified = AtomicBoolean(false)
-        var loadUnityAfterAdMob: (() -> Unit)? = null
-        var loadStartIoAfterUnity: (() -> Unit)? = null
+        var loadAdMobAfterUnity: (() -> Unit)? = null
+        var loadStartIoAfterAdMob: (() -> Unit)? = null
         var loadInMobiAfterStartIo: (() -> Unit)? = null
 
         fun isCurrent(expected: Int): Boolean = synchronized(activeRequests) {
@@ -68,7 +68,7 @@ object BannerFallbackDispatcher {
         fun loadAdMob() {
             if (!isCurrent(ADMOB_STAGE) || stopIfIneligible(ADMOB_STAGE)) return
             if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.ADMOB)) {
-                if (move(ADMOB_STAGE, UNITY_STAGE)) loadUnityAfterAdMob?.invoke()
+                if (move(ADMOB_STAGE, START_IO_STAGE)) loadStartIoAfterAdMob?.invoke()
                 return
             }
             Log.i(TAG, "Banner fallback: AdMob")
@@ -85,9 +85,9 @@ object BannerFallbackDispatcher {
                         if (!isCurrent(ADMOB_STAGE)) return@onMain
                         Log.w(TAG, "AdMob banner unavailable: ${error.message}")
                         AdManager.logMetaMediationFailure("banner", error)
-                        if (move(ADMOB_STAGE, UNITY_STAGE)) {
+                        if (move(ADMOB_STAGE, START_IO_STAGE)) {
                             container.removeAllViews()
-                            loadUnityAfterAdMob?.invoke()
+                            loadStartIoAfterAdMob?.invoke()
                         }
                     }
                 }
@@ -106,10 +106,10 @@ object BannerFallbackDispatcher {
             }
             mainHandler.postDelayed({
                 if (isCurrent(ADMOB_STAGE)) {
-                    Log.w(TAG, "AdMob banner timed out; trying Unity")
-                    if (move(ADMOB_STAGE, UNITY_STAGE)) {
+                    Log.w(TAG, "AdMob banner timed out; trying Start.io")
+                    if (move(ADMOB_STAGE, START_IO_STAGE)) {
                         container.removeAllViews()
-                        loadUnityAfterAdMob?.invoke()
+                        loadStartIoAfterAdMob?.invoke()
                     }
                 }
             }, PROVIDER_TIMEOUT_MS)
@@ -183,16 +183,16 @@ object BannerFallbackDispatcher {
         fun loadUnity() {
             if (!isCurrent(UNITY_STAGE) || stopIfIneligible(UNITY_STAGE)) return
             if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS)) {
-                if (move(UNITY_STAGE, START_IO_STAGE)) loadStartIoAfterUnity?.invoke()
+                if (move(UNITY_STAGE, ADMOB_STAGE)) loadAdMobAfterUnity?.invoke()
                 return
             }
             Log.i(TAG, "Banner fallback: Unity")
             mainHandler.postDelayed({
-                if (move(UNITY_STAGE, START_IO_STAGE)) {
-                    Log.w(TAG, "Unity banner timed out; advancing to Start.io")
+                if (move(UNITY_STAGE, ADMOB_STAGE)) {
+                    Log.w(TAG, "Unity banner timed out; advancing to AdMob")
                     UnityAdManager.destroyBanner()
                     container.removeAllViews()
-                    loadStartIoAfterUnity?.invoke()
+                    loadAdMobAfterUnity?.invoke()
                 }
             }, PROVIDER_TIMEOUT_MS)
             UnityAdManager.loadBanner(
@@ -200,10 +200,10 @@ object BannerFallbackDispatcher {
                 container = container,
                 onFailed = {
                     onMain {
-                        if (move(UNITY_STAGE, START_IO_STAGE)) {
+                        if (move(UNITY_STAGE, ADMOB_STAGE)) {
                             UnityAdManager.destroyBanner()
                             container.removeAllViews()
-                            loadStartIoAfterUnity?.invoke()
+                            loadAdMobAfterUnity?.invoke()
                         }
                     }
                 },
@@ -219,12 +219,12 @@ object BannerFallbackDispatcher {
         }
 
         onMain {
-            if (stopIfIneligible(ADMOB_STAGE)) return@onMain
+            if (stopIfIneligible(UNITY_STAGE)) return@onMain
             container.removeAllViews()
-            loadUnityAfterAdMob = { loadUnity() }
-            loadStartIoAfterUnity = { loadStartIo() }
+            loadAdMobAfterUnity = { loadAdMob() }
+            loadStartIoAfterAdMob = { loadStartIo() }
             loadInMobiAfterStartIo = { loadInMobi() }
-            loadAdMob()
+            loadUnity()
         }
     }
 
