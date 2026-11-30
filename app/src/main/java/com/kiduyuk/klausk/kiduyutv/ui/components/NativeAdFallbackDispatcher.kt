@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -35,22 +36,30 @@ object NativeAdFallbackDispatcher {
     ) {
         val networks = allNetworks.filter { it.isEnabled() }
         if (networks.isEmpty()) {
-            Log.i(TAG, "No native ad networks are enabled")
+            Log.i(TAG, "No native ad networks are enabled; showing image fallback")
+            NativeAdImageFallback(modifier)
             return
         }
         val initialIndex = remember(networks) { nextNetwork.getAndIncrement().floorMod(networks.size) }
         var networkIndex by remember { mutableIntStateOf(initialIndex) }
         var attempt by remember { mutableIntStateOf(0) }
+        var showImageFallback by remember { mutableStateOf(false) }
         val network = networks[networkIndex]
 
         fun onLoadFailed() {
             if (attempt >= networks.lastIndex) {
-                Log.w(TAG, "All native networks failed for placement")
+                Log.w(TAG, "All native networks failed for placement; showing image fallback")
+                showImageFallback = true
                 return
             }
             attempt += 1
             networkIndex = (initialIndex + attempt).floorMod(networks.size)
             Log.i(TAG, "Native ${network.displayName} failed; trying ${networks[networkIndex].displayName}")
+        }
+
+        if (showImageFallback) {
+            NativeAdImageFallback(modifier)
+            return
         }
 
         // If a provider SDK becomes ready after this placement first composes,
