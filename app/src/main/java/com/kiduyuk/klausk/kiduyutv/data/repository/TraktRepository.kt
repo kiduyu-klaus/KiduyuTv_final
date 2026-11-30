@@ -185,6 +185,50 @@ class TraktRepository @Inject constructor(
     }
 
     /**
+     * Get the user's complete collection by requesting every Trakt page.
+     * Trakt returns fewer than [limit] items on the final page.
+     */
+    fun getAllCollection(
+        type: String = "movies",
+        limit: Int = 100
+    ): Flow<Result<List<TraktCollectionItem>>> = flow {
+        try {
+            val token = traktAuthManager.getValidAccessToken()
+            if (token == null) {
+                emit(Result.failure(Exception("Not authenticated with Trakt.tv")))
+                return@flow
+            }
+
+            val allItems = mutableListOf<TraktCollectionItem>()
+            var page = 1
+
+            while (true) {
+                val response = traktApiService.getCollection(
+                    token = "Bearer $token",
+                    type = type,
+                    page = page,
+                    limit = limit
+                )
+
+                if (!response.isSuccessful || response.body() == null) {
+                    emit(Result.failure(Exception("Failed to fetch collection page $page: ${response.code()}")))
+                    return@flow
+                }
+
+                val pageItems = response.body().orEmpty()
+                allItems += pageItems
+
+                if (pageItems.size < limit) break
+                page++
+            }
+
+            emit(Result.success(allItems))
+        } catch (e: Exception) {
+            emit(Result.failure(e))
+        }
+    }
+
+    /**
      * Get user's watchlist.
      */
     fun getWatchlist(type: String = "movies"): Flow<Result<List<TraktWatchlistItem>>> = flow {

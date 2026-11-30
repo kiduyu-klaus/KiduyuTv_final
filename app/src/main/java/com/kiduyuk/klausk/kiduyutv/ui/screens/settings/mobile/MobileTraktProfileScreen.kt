@@ -450,7 +450,7 @@ private fun MobileTraktMediaTabContent(
             
             for (type in types) {
                 val flow = when (tabType) {
-                    "collection" -> traktRepository.getCollection(type)
+                    "collection" -> traktRepository.getAllCollection(type)
                     "watchlist" -> traktRepository.getWatchlist(type)
                     else -> traktRepository.getRecommendations(type)
                 }

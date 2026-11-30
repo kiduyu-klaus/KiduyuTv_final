@@ -539,7 +539,7 @@ private fun TraktMediaTabContent(
             when (tabType) {
                 "collection" -> {
                     for (type in listOf("movies", "shows")) {
-                        traktRepository.getCollection(type).collect { result ->
+                        traktRepository.getAllCollection(type).collect { result ->
                             result.onSuccess { items: List<TraktCollectionItem> ->
                                 items.forEach { item ->
                                     addMediaItem(results, processedIds, movie = item.movie, show = item.show)
