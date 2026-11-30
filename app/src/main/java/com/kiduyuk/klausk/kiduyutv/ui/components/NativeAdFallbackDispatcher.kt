@@ -85,7 +85,7 @@ object NativeAdFallbackDispatcher {
     private enum class NativeAdNetwork(val displayName: String) {
         START_IO("Start.io"),
         INMOBI("InMobi"),
-        ADMOB("AdMob")
+        ADMOB("AdMob");
 
         fun isEnabled(): Boolean = AdsConfigurationManager.isEnabled(
             when (this) {
