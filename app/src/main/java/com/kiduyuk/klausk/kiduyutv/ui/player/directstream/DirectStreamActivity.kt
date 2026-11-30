@@ -853,7 +853,13 @@ class DirectStreamActivity : AppCompatActivity() {
                 adLoadingDialog?.takeIf { it.isShowing }?.dismiss()
                 adLoadingDialog = null
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                if (success) onContinue() else showUnityAdFailureDialog(onContinue)
+                if (success) {
+                    settingsManager.recordDirectStreamAdShownSuccessfully()
+                    onContinue()
+                } else {
+                    settingsManager.resetDirectStreamAdPromptAfterFailure()
+                    showUnityAdFailureDialog(onContinue)
+                }
             }
         }
 
@@ -928,7 +934,7 @@ class DirectStreamActivity : AppCompatActivity() {
         )
     }
 
-    private fun showUnityAdFailureDialog(onRetry: () -> Unit) {
+    private fun showUnityAdFailureDialog(onContinue: () -> Unit) {
         if (isFinishing || isDestroyed) return
         adFailureDialog?.takeIf { it.isShowing }?.dismiss()
         val dialog = MaterialAlertDialogBuilder(this)
@@ -938,11 +944,12 @@ class DirectStreamActivity : AppCompatActivity() {
             .setPositiveButton("Try again") { currentDialog, _ ->
                 if (adFailureDialog === currentDialog) adFailureDialog = null
                 currentDialog.dismiss()
-                showStreamAdPrompt(onRetry)
+                showStreamAdPrompt(onContinue)
             }
-            .setNegativeButton(android.R.string.cancel) { currentDialog, _ ->
+            .setNegativeButton("Continue") { currentDialog, _ ->
                 if (adFailureDialog === currentDialog) adFailureDialog = null
                 currentDialog.dismiss()
+                onContinue()
             }
             .create()
         adFailureDialog = dialog

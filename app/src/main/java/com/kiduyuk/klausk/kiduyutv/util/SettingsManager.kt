@@ -67,6 +67,18 @@ class SettingsManager(context: Context) {
         return openingInCycle == 0
     }
 
+    /** Resets the cadence so a failed ad attempt prompts again on the next opening. */
+    @Synchronized
+    fun resetDirectStreamAdPromptAfterFailure() {
+        preferences.edit().putInt(KEY_DIRECT_STREAM_OPEN_CYCLE, 0).apply()
+    }
+
+    /** Starts a fresh three-opening cadence after a Unity ad has displayed successfully. */
+    @Synchronized
+    fun recordDirectStreamAdShownSuccessfully() {
+        preferences.edit().putInt(KEY_DIRECT_STREAM_OPEN_CYCLE, 1).apply()
+    }
+
     /** Reads the endpoint options this manager already has a context for. */
     private fun cachedEndpointOptions(): List<DirectStreamEndpoint> =
         getCachedDirectStreamEndpointOptions(appContext)
