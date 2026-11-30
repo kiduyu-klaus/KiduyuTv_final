@@ -24,12 +24,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -51,13 +54,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
 import com.kiduyuk.klausk.kiduyutv.data.model.Movie
 import com.kiduyuk.klausk.kiduyutv.data.model.TvShow
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.DarkRed
+import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextPrimary
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
@@ -160,10 +163,12 @@ fun HeroSection(
         "${TmdbApiService.IMAGE_BASE_URL}${TmdbApiService.BACKDROP_SIZE}$it"
     }
 
-    Box(
+    Card(
         modifier = modifier
             .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 16.dp)
             .height(heroHeight)
+            .clip(RoundedCornerShape(28.dp))
             .pointerInput(items.size) {
                 var totalDrag = 0f
                 detectHorizontalDragGestures(
@@ -198,7 +203,10 @@ fun HeroSection(
                     }
                     else -> false
                 }
-            }
+            },
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = BackgroundDark),
+        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+        shape = RoundedCornerShape(28.dp)
     ) {
 
         // 🔹 Background Image (safe for preview)
@@ -239,70 +247,61 @@ fun HeroSection(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 10.dp)
-                .padding(top = 30.dp), // 🔽 reduced padding
-
-            verticalArrangement = Arrangement.Bottom
+                .padding(horizontal = 32.dp, vertical = 28.dp),
+            verticalArrangement = Arrangement.Bottom,
+            horizontalAlignment = Alignment.Start
         ) {
 
-            Text(
-                text = currentItem.title,
-                style = MaterialTheme.typography.headlineLarge, // 🔽 smaller than displayLarge
-                color = TextPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                fontSize = 32.sp // 🔽 reduced
-            )
-
-            Spacer(modifier = Modifier.height(8.dp)) // 🔽 tighter
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Surface(
+                color = DarkRed.copy(alpha = 0.92f),
+                contentColor = TextPrimary,
+                shape = RoundedCornerShape(50)
             ) {
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Star icon — change tint
-                    Icon(
-                        imageVector = Icons.Default.Star,
-                        contentDescription = null,
-                        tint = DarkRed,          // ← was PrimaryRed
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = String.format("%.1f", currentItem.voteAverage),
-                        color = TextPrimary,
-                        fontSize = 13.sp
-                    )
-                }
-
-                Text("-", color = TextSecondary)
-
                 Text(
-                    text = currentItem.year,
-                    color = TextSecondary,
-                    fontSize = 13.sp
+                    text = if (currentItem.isTv) "TV SHOW" else "MOVIE",
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.height(7.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Text(
+                text = currentItem.title,
+                style = MaterialTheme.typography.displaySmall,
+                color = TextPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("★ ${String.format("%.1f", currentItem.voteAverage)}", color = TextPrimary, style = MaterialTheme.typography.labelLarge)
+                if (currentItem.year.isNotBlank()) {
+                    Text("•", color = TextPrimary.copy(alpha = 0.7f))
+                    Text(currentItem.year, color = TextPrimary, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
 
             Text(
                 text = currentItem.overview,
                 color = TextSecondary,
-                maxLines = 3, // 🔽 reduce lines to fit
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 600.dp),
-                fontSize = 15.sp
+                style = MaterialTheme.typography.bodyLarge
             )
 
-            Spacer(modifier = Modifier.height(7.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
 
                 // Play button — add focus
@@ -312,17 +311,16 @@ fun HeroSection(
                 Button(
                     onClick = { onPlayClick(currentItem) },
                     interactionSource = playInteraction,
+                    modifier = Modifier.widthIn(min = 132.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (playFocused) DarkRed else Color.Transparent
+                        containerColor = if (playFocused) DarkRed else PrimaryRed
                     ),
-                    border = BorderStroke(1.dp, if (playFocused) DarkRed else TextPrimary),
-                    shape = RoundedCornerShape(4.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    //modifier = Modifier.focusable(interactionSource = playInteraction)
+                    shape = RoundedCornerShape(50),
+                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp)
                 ) {
-                    Icon(Icons.Default.PlayArrow, null, tint = TextPrimary, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Play", fontSize = 10.sp, color = TextPrimary)
+                    Text("Play", style = MaterialTheme.typography.labelLarge)
                 }
 
                 // Info button — add focus
@@ -332,18 +330,18 @@ fun HeroSection(
                 OutlinedButton(
                     onClick = { onInfoClick(currentItem) },
                     interactionSource = infoInteraction,
-                    border = BorderStroke(1.dp, if (infoFocused) DarkRed else TextPrimary),
-                    shape = RoundedCornerShape(4.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    //modifier = Modifier.focusable(interactionSource = infoInteraction),
+                    modifier = Modifier.widthIn(min = 132.dp),
+                    border = BorderStroke(1.dp, if (infoFocused) PrimaryRed else TextPrimary.copy(alpha = 0.72f)),
+                    shape = RoundedCornerShape(50),
+                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = if (infoFocused) DarkRed.copy(alpha = 0.2f) else Color.Transparent,
+                        containerColor = if (infoFocused) PrimaryRed.copy(alpha = 0.18f) else Color.Transparent,
                         contentColor = TextPrimary
                     )
                 ) {
-                    Icon(Icons.Default.Info, null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Info, null, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Info", fontSize = 10.sp)
+                    Text("More info", style = MaterialTheme.typography.labelLarge)
                 }
             }
 
@@ -351,16 +349,17 @@ fun HeroSection(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 12.dp),
+                        .padding(top = 18.dp),
                     horizontalArrangement = Arrangement.Center
                 ) {
                     items.forEachIndexed { index, _ ->
                         Box(
                             modifier = Modifier
                                 .padding(horizontal = 4.dp)
-                                .size(if (index == currentIndex) 24.dp else 8.dp)
+                                .width(if (index == currentIndex) 28.dp else 8.dp)
+                                .height(8.dp)
                                 .background(
-                                    if (index == currentIndex) TextPrimary else TextSecondary,
+                                    if (index == currentIndex) PrimaryRed else TextPrimary.copy(alpha = 0.55f),
                                     RoundedCornerShape(50)
                                 )
                         )

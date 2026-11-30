@@ -2,6 +2,7 @@ package com.kiduyuk.klausk.kiduyutv.ui.screens.home.mobile
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -26,10 +27,14 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -486,7 +492,7 @@ fun MobileHeroSection(
     modifier: Modifier = Modifier
 ) {
     val configuration = LocalConfiguration.current
-    val heroHeight = (configuration.screenHeightDp * 0.45f).dp
+    val heroHeight = (configuration.screenHeightDp * 0.44f).dp.coerceIn(360.dp, 520.dp)
     val fallbackItem = remember(movie, tvShow) {
         when {
             movie != null -> HeroCarouselItem(
@@ -531,10 +537,12 @@ fun MobileHeroSection(
         "${TmdbApiService.IMAGE_BASE_URL}${TmdbApiService.BACKDROP_SIZE}$it"
     }
 
-    Box(
+    Card(
         modifier = modifier
             .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
             .height(heroHeight)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
             .pointerInput(items.size) {
                 var totalDrag = 0f
                 detectHorizontalDragGestures(
@@ -553,7 +561,10 @@ fun MobileHeroSection(
                         totalDrag += dragAmount
                     }
                 )
-            }
+            },
+        colors = CardDefaults.cardColors(containerColor = CardDark),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
     ) {
         // Background Image
         if (!backdropPath.isNullOrEmpty()) {
@@ -586,28 +597,44 @@ fun MobileHeroSection(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.Bottom
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.Bottom,
+            horizontalAlignment = Alignment.Start
         ) {
+            Surface(
+                color = PrimaryRed.copy(alpha = 0.92f),
+                contentColor = TextPrimary,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+            ) {
+                Text(
+                    text = if (currentItem.isTv) "TV SHOW" else "MOVIE",
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
             Text(
                 text = currentItem.title,
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineSmall,
                 color = TextPrimary,
-                maxLines = 2
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // My List Button
                 OutlinedButton(
                     onClick = { onAddToListClick(currentItem) },
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = TextPrimary
-                    )
+                    modifier = Modifier.weight(1f),
+                    border = BorderStroke(1.dp, TextPrimary.copy(alpha = 0.72f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                 ) {
                     Icon(
                         imageVector = if (isInMyList(currentItem)) Icons.Default.Check else Icons.Default.Add,
@@ -615,55 +642,63 @@ fun MobileHeroSection(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("My List", style = MaterialTheme.typography.labelMedium)
+                    Text("My List", style = MaterialTheme.typography.labelLarge, maxLines = 1)
                 }
-                // Play Button
                 Button(
                     onClick = { onPlayClick(currentItem) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PrimaryRed
-                    )
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryRed),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Play", style = MaterialTheme.typography.labelMedium)
+                    Text("Play", style = MaterialTheme.typography.labelLarge)
                 }
-
-                // Info Button
-                OutlinedButton(
+                FilledTonalButton(
                     onClick = { onInfoClick(currentItem) },
-                    colors = ButtonDefaults.outlinedButtonColors(
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = TextPrimary.copy(alpha = 0.16f),
                         contentColor = TextPrimary
-                    )
+                    ),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Info", style = MaterialTheme.typography.labelMedium)
+                    Text("Info", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "★ ${String.format("%.1f", currentItem.voteAverage)}",
+                    color = TextPrimary,
+                    style = MaterialTheme.typography.labelMedium
+                )
+                if (currentItem.year.isNotBlank()) {
+                    Text("•", color = TextPrimary.copy(alpha = 0.65f))
+                    Text(currentItem.year, color = TextPrimary, style = MaterialTheme.typography.labelMedium)
                 }
             }
 
             if (items.size > 1) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
                     horizontalArrangement = Arrangement.Center
                 ) {
                     items.forEachIndexed { index, _ ->
                         Box(
                             modifier = Modifier
-                                .padding(horizontal = 4.dp)
-                                .size(if (index == currentIndex) 24.dp else 8.dp)
+                                .padding(horizontal = 3.dp)
+                                .width(if (index == currentIndex) 22.dp else 6.dp)
+                                .height(6.dp)
                                 .background(
-                                    if (index == currentIndex) TextPrimary else TextPrimary.copy(alpha = 0.55f),
+                                    if (index == currentIndex) PrimaryRed else TextPrimary.copy(alpha = 0.58f),
                                     androidx.compose.foundation.shape.RoundedCornerShape(50)
                                 )
                         )
