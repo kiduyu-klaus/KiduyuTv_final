@@ -82,6 +82,7 @@ import com.kiduyuk.klausk.kiduyutv.util.FirebaseManager
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
 import com.kiduyuk.klausk.kiduyutv.util.RewardedFallbackDispatcher
+import com.kiduyuk.klausk.kiduyutv.util.UnityAdManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -820,6 +821,7 @@ class DirectStreamActivity : AppCompatActivity() {
             .setPositiveButton(android.R.string.ok) { currentDialog, _ ->
                 currentDialog.dismiss()
                 if (streamAdPromptDialog === currentDialog) streamAdPromptDialog = null
+                UnityAdManager.preloadAds(this)
                 RewardedFallbackDispatcher.showRewardedInterstitial(
                     activity = this,
                     onRewarded = {},
