@@ -25,6 +25,7 @@ import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
 import com.kiduyuk.klausk.kiduyutv.util.AdManager
+import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 import com.kiduyuk.klausk.kiduyutv.util.BannerFallbackDispatcher
 import com.kiduyuk.klausk.kiduyutv.util.AdUnitIds
 import com.kiduyuk.klausk.kiduyutv.util.InMobiAdManager
@@ -40,9 +41,10 @@ fun BannerAdView(modifier: Modifier = Modifier) {
     val density = LocalResources.current.displayMetrics.density
     val screenWidthDp = (screenWidthPx / density).toInt().takeIf { it > 0 } ?: 360
     val adManagerInitialized = AdManager.isInitialisedState.collectAsState().value
+    val adsConfigLoaded = AdsConfigurationManager.configState.collectAsState().value != null
     val canRequestAds = AdEligibility.canRequestAds(context)
 
-    if (!canRequestAds && !adManagerInitialized) {
+    if (!adsConfigLoaded || (!canRequestAds && !adManagerInitialized)) {
         Box(modifier = modifier)
         return
     }
@@ -79,8 +81,8 @@ fun BannerAdView(modifier: Modifier = Modifier) {
     )
 
     val bannerContainer = containerRef.value
-    LaunchedEffect(bannerContainer, canRequestAds, adManagerInitialized) {
-        if (activity != null && bannerContainer != null && canRequestAds) {
+    LaunchedEffect(bannerContainer, canRequestAds, adManagerInitialized, adsConfigLoaded) {
+        if (adsConfigLoaded && activity != null && bannerContainer != null && canRequestAds) {
             BannerFallbackDispatcher.load(
                 activity = activity,
                 container = bannerContainer,

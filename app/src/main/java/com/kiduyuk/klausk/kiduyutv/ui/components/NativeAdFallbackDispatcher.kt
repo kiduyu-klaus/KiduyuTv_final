@@ -1,8 +1,10 @@
 package com.kiduyuk.klausk.kiduyutv.ui.components
 
 import android.util.Log
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,6 +36,11 @@ object NativeAdFallbackDispatcher {
     fun Render(
         modifier: Modifier = Modifier
     ) {
+        val networkConfig = AdsConfigurationManager.configState.collectAsState().value
+        if (networkConfig == null) {
+            Box(modifier = modifier)
+            return
+        }
         val networks = allNetworks.filter { it.isEnabled() }
         if (networks.isEmpty()) {
             Log.i(TAG, "No native ad networks are enabled; showing image fallback")

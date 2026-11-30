@@ -7,6 +7,9 @@ import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Public, non-user-scoped ad configuration loaded from Realtime Database.
@@ -20,6 +23,8 @@ object AdsConfigurationManager {
     private const val LOAD_TIMEOUT_MS = 5_000L
 
     private val loaded = CompletableDeferred<Unit>()
+    private val _configState = MutableStateFlow<AdsNetworkConfig?>(null)
+    val configState: StateFlow<AdsNetworkConfig?> = _configState.asStateFlow()
     @Volatile private var started = false
     @Volatile private var config = AdsNetworkConfig()
     @Volatile private var listener: ValueEventListener? = null
@@ -39,12 +44,14 @@ object AdsConfigurationManager {
                         unity = snapshot.boolean("unity_ads"),
                         wortise = snapshot.boolean("wortise")
                     )
+                    _configState.value = config
                     Log.i(TAG, "Loaded enabled ad networks: $config")
                     if (!loaded.isCompleted) loaded.complete(Unit)
                 }
 
                 override fun onCancelled(error: DatabaseError) {
                     Log.w(TAG, "Unable to read $NETWORKS_PATH: ${error.message}")
+                    _configState.value = AdsNetworkConfig()
                     if (!loaded.isCompleted) loaded.complete(Unit)
                 }
             }
