@@ -566,6 +566,7 @@ fun MobileHeroSection(
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
     ) {
+        Box(modifier = Modifier.fillMaxSize()) {
         // Background Image
         if (!backdropPath.isNullOrEmpty()) {
             AsyncImage(
@@ -705,6 +706,7 @@ fun MobileHeroSection(
                     }
                 }
             }
+        }
         }
     }
 }

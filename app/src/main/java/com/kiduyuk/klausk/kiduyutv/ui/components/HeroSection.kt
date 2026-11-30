@@ -209,6 +209,8 @@ fun HeroSection(
         shape = RoundedCornerShape(28.dp)
     ) {
 
+        Box(modifier = Modifier.fillMaxSize()) {
+
         // 🔹 Background Image (safe for preview)
         if (!backdropPath.isNullOrEmpty()) {
             AsyncImage(
@@ -366,6 +368,7 @@ fun HeroSection(
                     }
                 }
             }
+        }
         }
     }
 }
