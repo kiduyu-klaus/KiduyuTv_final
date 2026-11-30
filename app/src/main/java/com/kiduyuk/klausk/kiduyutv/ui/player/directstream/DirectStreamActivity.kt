@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
@@ -81,7 +82,8 @@ import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.MegaPlaybackT
 import com.kiduyuk.klausk.kiduyutv.util.FirebaseManager
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
-import com.kiduyuk.klausk.kiduyutv.util.RewardedFallbackDispatcher
+import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
+import com.kiduyuk.klausk.kiduyutv.util.FullscreenAdPolicy
 import com.kiduyuk.klausk.kiduyutv.util.UnityAdManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -95,6 +97,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
 import org.json.JSONArray
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * TV-first native player for streams returned by the kiduyuTv_providers
@@ -131,6 +134,7 @@ class DirectStreamActivity : AppCompatActivity() {
     private var playbackErrorDialog: AlertDialog? = null
     private var streamAdPromptDialog: AlertDialog? = null
     private var adLoadingDialog: AlertDialog? = null
+    private var adFailureDialog: AlertDialog? = null
     private val playerTooltips = mutableMapOf<View, Balloon>()
     private var activePlayerTooltip: Balloon? = null
     private var cloudflareProbeJob: Job? = null
@@ -822,32 +826,136 @@ class DirectStreamActivity : AppCompatActivity() {
             .setPositiveButton(android.R.string.ok) { currentDialog, _ ->
                 currentDialog.dismiss()
                 if (streamAdPromptDialog === currentDialog) streamAdPromptDialog = null
-                adLoadingDialog = MaterialAlertDialogBuilder(this)
-                    .setTitle("Ad loading")
-                    .setMessage("Please wait while an ad is being prepared.")
-                    .setCancelable(false)
-                    .create()
-                    .also { it.show() }
-                UnityAdManager.preloadAds(this)
-                // Try a standard rewarded ad first. RewardedFallbackDispatcher
-                // automatically falls back to a standard interstitial when no
-                // rewarded inventory is available.
-                RewardedFallbackDispatcher.show(
-                    activity = this,
-                    onRewarded = {},
-                    onDismissed = {
-                        runOnUiThread {
-                            adLoadingDialog?.takeIf { it.isShowing }?.dismiss()
-                            adLoadingDialog = null
-                            if (!isFinishing && !isDestroyed) onContinue()
-                        }
-                    }
-                )
+                startUnityAdGate(onContinue)
             }
             .create()
         streamAdPromptDialog = dialog
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.requestFocus()
+        }
+        dialog.show()
+    }
+
+    private fun startUnityAdGate(onContinue: () -> Unit) {
+        if (isFinishing || isDestroyed) return
+        adFailureDialog?.takeIf { it.isShowing }?.dismiss()
+        adFailureDialog = null
+        adLoadingDialog = MaterialAlertDialogBuilder(this)
+            .setTitle("Ad loading")
+            .setMessage("Loading a Unity rewarded ad. If unavailable, we’ll try a Unity interstitial.")
+            .setCancelable(false)
+            .create()
+            .also { it.show() }
+
+        val terminal = AtomicBoolean(false)
+        fun finish(success: Boolean) {
+            if (!terminal.compareAndSet(false, true)) return
+            runOnUiThread {
+                adLoadingDialog?.takeIf { it.isShowing }?.dismiss()
+                adLoadingDialog = null
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (success) onContinue() else showUnityAdFailureDialog(onContinue)
+            }
+        }
+
+        if (!AdEligibility.canRequestSecondaryAds(this) ||
+            !FullscreenAdPolicy.canShowFullscreen(this)
+        ) {
+            finish(false)
+            return
+        }
+
+        fun waitForInventory(isReady: () -> Boolean, onReady: () -> Unit, onTimeout: () -> Unit) {
+            val deadline = SystemClock.uptimeMillis() + UNITY_AD_LOAD_TIMEOUT_MS
+            val poll = object : Runnable {
+                override fun run() {
+                    if (terminal.get()) return
+                    if (isFinishing || isDestroyed ||
+                        !AdEligibility.canRequestSecondaryAds(this@DirectStreamActivity)
+                    ) {
+                        finish(false)
+                        return
+                    }
+                    if (isReady()) {
+                        onReady()
+                    } else if (SystemClock.uptimeMillis() >= deadline) {
+                        onTimeout()
+                    } else {
+                        uiHandler.postDelayed(this, UNITY_AD_LOAD_POLL_MS)
+                    }
+                }
+            }
+            uiHandler.post(poll)
+        }
+
+        fun tryUnityInterstitial() {
+            if (terminal.get()) return
+            if (isFinishing || isDestroyed ||
+                !AdEligibility.canRequestSecondaryAds(this) ||
+                !FullscreenAdPolicy.canShowInterstitial(this)
+            ) {
+                finish(false)
+                return
+            }
+            adLoadingDialog?.setMessage("Unity rewarded ad unavailable. Loading a Unity interstitial…")
+            UnityAdManager.preloadAds(this)
+            waitForInventory(
+                isReady = { UnityAdManager.isInterstitialReady },
+                onReady = {
+                    if (!FullscreenAdPolicy.canShowInterstitial(this)) {
+                        finish(false)
+                        return@waitForInventory
+                    }
+                    UnityAdManager.showInterstitial(
+                        activity = this,
+                        onDismissed = { finish(true) },
+                        onUnavailable = { finish(false) }
+                    )
+                },
+                onTimeout = { finish(false) }
+            )
+        }
+
+        adLoadingDialog?.setMessage("Loading a Unity rewarded ad…")
+        UnityAdManager.preloadAds(this)
+        waitForInventory(
+            isReady = { UnityAdManager.isRewardedReady },
+            onReady = {
+                if (!FullscreenAdPolicy.canShowFullscreen(this)) {
+                    finish(false)
+                    return@waitForInventory
+                }
+                UnityAdManager.showRewarded(
+                    activity = this,
+                    onRewarded = {},
+                    onDismissed = { finish(true) },
+                    onUnavailable = { runOnUiThread { tryUnityInterstitial() } }
+                )
+            },
+            onTimeout = { tryUnityInterstitial() }
+        )
+    }
+
+    private fun showUnityAdFailureDialog(onRetry: () -> Unit) {
+        if (isFinishing || isDestroyed) return
+        adFailureDialog?.takeIf { it.isShowing }?.dismiss()
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle("Ad failed")
+            .setMessage("The Unity rewarded and interstitial ads could not be loaded or shown. Please try again.")
+            .setCancelable(false)
+            .setPositiveButton("Try again") { currentDialog, _ ->
+                if (adFailureDialog === currentDialog) adFailureDialog = null
+                currentDialog.dismiss()
+                showStreamAdPrompt(onRetry)
+            }
+            .setNegativeButton(android.R.string.cancel) { currentDialog, _ ->
+                if (adFailureDialog === currentDialog) adFailureDialog = null
+                currentDialog.dismiss()
+            }
+            .create()
+        adFailureDialog = dialog
+        dialog.setOnDismissListener {
+            if (adFailureDialog === dialog) adFailureDialog = null
         }
         dialog.show()
     }
@@ -3983,6 +4091,8 @@ class DirectStreamActivity : AppCompatActivity() {
         streamAdPromptDialog = null
         adLoadingDialog?.takeIf { it.isShowing }?.dismiss()
         adLoadingDialog = null
+        adFailureDialog?.takeIf { it.isShowing }?.dismiss()
+        adFailureDialog = null
         playerTooltips.values.forEach(Balloon::dismiss)
         playerTooltips.clear()
         activePlayerTooltip = null
@@ -3997,6 +4107,8 @@ class DirectStreamActivity : AppCompatActivity() {
         private const val TAG = "KiduyuLitePlayer"
         private const val PROVIDER_TAG = "KiduyuLiteProvider"
         private const val HTTP_NOT_FOUND = 404
+        private const val UNITY_AD_LOAD_TIMEOUT_MS = 5_000L
+        private const val UNITY_AD_LOAD_POLL_MS = 100L
         private const val SKIP_DURATION_POLL_INTERVAL_MS = 100L
         private const val NEXT_EPISODE_PRELOAD_WINDOW_MS = 5 * 60 * 1000L
         private const val NEXT_EPISODE_COUNTDOWN_TRIGGER_MS = 90_000L

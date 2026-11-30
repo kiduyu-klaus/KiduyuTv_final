@@ -1,6 +1,9 @@
 package com.kiduyuk.klausk.kiduyutv.ui.screens.settings.mobile
 
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -118,10 +121,12 @@ import com.kiduyuk.klausk.kiduyutv.ui.theme.SurfaceDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextPrimary
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextSecondary
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextTertiary
-import com.kiduyuk.klausk.kiduyutv.util.RewardedFallbackDispatcher
+import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
 import com.kiduyuk.klausk.kiduyutv.util.AdManager
+import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 import com.kiduyuk.klausk.kiduyutv.util.ConsentManager
+import com.kiduyuk.klausk.kiduyutv.util.FullscreenAdPolicy
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
 import com.kiduyuk.klausk.kiduyutv.util.SettingsManager
 import com.kiduyuk.klausk.kiduyutv.util.TraktAuthManager
@@ -131,6 +136,10 @@ import com.kiduyuk.klausk.kiduyutv.viewmodel.SettingsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.util.concurrent.atomic.AtomicBoolean
+
+private const val MOBILE_UNITY_AD_LOAD_TIMEOUT_MS = 5_000L
+private const val MOBILE_UNITY_AD_LOAD_POLL_MS = 100L
 
 private fun String.displayDirectStreamCategory(): String = when (lowercase()) {
     "movies" -> "Movies"
@@ -185,6 +194,8 @@ fun MobileSettingsScreen(
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     var showSignInError by remember { mutableStateOf<String?>(null) }
     var showAdLoadingDialog by remember { mutableStateOf(false) }
+    var adLoadingMessage by remember { mutableStateOf("Loading a Unity rewarded ad…") }
+    var showAdFailureDialog by remember { mutableStateOf(false) }
 
     // Auth state from AuthManager
     val isSignedIn by AuthManager.isSignedIn.collectAsState()
@@ -198,6 +209,104 @@ fun MobileSettingsScreen(
     val handleBackClick = rememberPhoneInterstitialBackClick(onBackClick)
 
     BackHandler(onBack = handleBackClick)
+
+    fun startUnityAdFlow() {
+        val adActivity = activity ?: return
+        showAdFailureDialog = false
+        adLoadingMessage = "Loading a Unity rewarded ad…"
+        showAdLoadingDialog = true
+
+        val mainHandler = Handler(Looper.getMainLooper())
+        val terminal = AtomicBoolean(false)
+        fun finish(success: Boolean) {
+            if (!terminal.compareAndSet(false, true)) return
+            mainHandler.post {
+                showAdLoadingDialog = false
+                if (success) {
+                    Toast.makeText(context, "Thank you for your support!", Toast.LENGTH_SHORT).show()
+                } else {
+                    showAdFailureDialog = true
+                }
+            }
+        }
+
+        if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS) ||
+            !AdEligibility.canRequestSecondaryAds(adActivity) ||
+            !FullscreenAdPolicy.canShowFullscreen(adActivity)
+        ) {
+            finish(false)
+            return
+        }
+
+        fun waitForInventory(isReady: () -> Boolean, onReady: () -> Unit, onTimeout: () -> Unit) {
+            val deadline = SystemClock.uptimeMillis() + MOBILE_UNITY_AD_LOAD_TIMEOUT_MS
+            val poll = object : Runnable {
+                override fun run() {
+                    if (terminal.get()) return
+                    if (adActivity.isFinishing || adActivity.isDestroyed ||
+                        !AdEligibility.canRequestSecondaryAds(adActivity)
+                    ) {
+                        finish(false)
+                        return
+                    }
+                    if (isReady()) {
+                        onReady()
+                    } else if (SystemClock.uptimeMillis() >= deadline) {
+                        onTimeout()
+                    } else {
+                        mainHandler.postDelayed(this, MOBILE_UNITY_AD_LOAD_POLL_MS)
+                    }
+                }
+            }
+            mainHandler.post(poll)
+        }
+
+        fun tryUnityInterstitial() {
+            if (terminal.get()) return
+            if (adActivity.isFinishing || adActivity.isDestroyed ||
+                !AdEligibility.canRequestSecondaryAds(adActivity) ||
+                !FullscreenAdPolicy.canShowInterstitial(adActivity)
+            ) {
+                finish(false)
+                return
+            }
+            adLoadingMessage = "Unity rewarded ad unavailable. Loading a Unity interstitial…"
+            UnityAdManager.preloadAds(adActivity)
+            waitForInventory(
+                isReady = { UnityAdManager.isInterstitialReady },
+                onReady = {
+                    if (!FullscreenAdPolicy.canShowInterstitial(adActivity)) {
+                        finish(false)
+                        return@waitForInventory
+                    }
+                    UnityAdManager.showInterstitial(
+                        activity = adActivity,
+                        onDismissed = { finish(true) },
+                        onUnavailable = { finish(false) }
+                    )
+                },
+                onTimeout = { finish(false) }
+            )
+        }
+
+        UnityAdManager.preloadAds(adActivity)
+        waitForInventory(
+            isReady = { UnityAdManager.isRewardedReady },
+            onReady = {
+                if (!FullscreenAdPolicy.canShowFullscreen(adActivity)) {
+                    finish(false)
+                    return@waitForInventory
+                }
+                UnityAdManager.showRewarded(
+                    activity = adActivity,
+                    onRewarded = {},
+                    onDismissed = { finish(true) },
+                    onUnavailable = { mainHandler.post { tryUnityInterstitial() } }
+                )
+            },
+            onTimeout = { tryUnityInterstitial() }
+        )
+    }
 
     // Google Sign-In launcher
     val googleSignInLauncher = rememberLauncherForActivityResult(
@@ -854,15 +963,7 @@ fun MobileSettingsScreen(
                         subtitle = "Support us by watching a short ad",
                         onClick = {
                             if (activity != null) {
-                                showAdLoadingDialog = true
-                                UnityAdManager.preloadAds(activity)
-                                RewardedFallbackDispatcher.show(
-                                    activity = activity,
-                                    onRewarded = {
-                                        Toast.makeText(context, "Thank you for your support!", Toast.LENGTH_SHORT).show()
-                                    },
-                                    onDismissed = { showAdLoadingDialog = false }
-                                )
+                                startUnityAdFlow()
                             }
                         }
                     )
@@ -1334,13 +1435,43 @@ fun MobileSettingsScreen(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        "Please wait while an ad is being prepared.",
+                        adLoadingMessage,
                         color = TextSecondary,
                         fontSize = 14.sp
                     )
                 }
             },
             confirmButton = {}
+        )
+    }
+    if (showAdFailureDialog) {
+        AlertDialog(
+            onDismissRequest = { showAdFailureDialog = false },
+            containerColor = CardDark,
+            title = {
+                Text(
+                    "Ad failed",
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    "The Unity rewarded and interstitial ads could not be loaded or shown. Please try again.",
+                    color = TextSecondary,
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { startUnityAdFlow() }) {
+                    Text("Try again", color = PrimaryRed)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAdFailureDialog = false }) {
+                    Text("Cancel", color = TextSecondary)
+                }
+            }
         )
     }
 }

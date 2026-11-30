@@ -4,26 +4,20 @@ import android.content.Context
 import android.util.Log
 
 /**
- * The single eligibility decision used before any advertising SDK loads or
- * displays inventory. This deliberately fails closed: an unresolved UMP
- * request is not the same thing as permission to request ads.
+ * The single consent eligibility decision used before advertising SDKs load
+ * or display inventory. Product ad preferences do not disable ad serving;
+ * unresolved or denied UMP eligibility still fails closed.
  */
 object AdEligibility {
     private const val TAG = "AdEligibility"
 
     fun canRequestAds(context: Context): Boolean {
         val allowed = try {
-            val adsDisabled = SettingsManager(context).isAdsDisabled()
-            val consentAllowsRequests = ConsentManager.canRequestAds(context)
-            val eligible = !adsDisabled && consentAllowsRequests
-            if (!eligible) {
-                Log.i(
-                    TAG,
-                    "Ad request suppressed: adsDisabled=$adsDisabled, " +
-                        "consentAllowsRequests=$consentAllowsRequests"
-                )
+            ConsentManager.canRequestAds(context).also { consentAllowsRequests ->
+                if (!consentAllowsRequests) {
+                    Log.i(TAG, "Ad request suppressed because UMP does not allow requests")
+                }
             }
-            eligible
         } catch (error: Exception) {
             Log.w(TAG, "Unable to evaluate ad eligibility", error)
             false
@@ -41,7 +35,6 @@ object AdEligibility {
      */
     fun canRequestSecondaryAds(context: Context): Boolean {
         return try {
-            if (SettingsManager(context).isAdsDisabled()) return false
             canRequestAds(context) ||
                 (UpdateUtil.isFireTvDevice(context) && ConsentManager.hasCompletedConsentFlow())
         } catch (error: Exception) {
