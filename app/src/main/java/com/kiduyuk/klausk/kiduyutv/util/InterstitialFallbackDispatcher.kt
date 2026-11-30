@@ -67,6 +67,13 @@ object InterstitialFallbackDispatcher {
             return
         }
 
+        // Start Unity's interstitial load before checking or entering the other
+        // fallback networks. If it is already ready, the Unity branch below
+        // shows it immediately; otherwise the existing fallback chain proceeds.
+        if (AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS)) {
+            UnityAdManager.preloadAds(activity)
+        }
+
         fun showAdMobOrFinish() {
             if (!fallbackStarted.compareAndSet(false, true)) return
 
