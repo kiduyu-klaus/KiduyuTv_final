@@ -188,7 +188,9 @@ interface TraktApiService {
     @GET("users/me/collection/{type}")
     suspend fun getCollection(
         @Header("Authorization") token: String,
-        @Path("type") type: String = "movies"
+        @Path("type") type: String = "movies",
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 100
     ): Response<List<TraktCollectionItem>>
 
     // ── Recommendations ──────────────────────────────────────────────────────

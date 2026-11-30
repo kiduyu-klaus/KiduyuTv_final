@@ -156,7 +156,11 @@ class TraktRepository @Inject constructor(
     /**
      * Get user's collection (movies and shows added to library).
      */
-    fun getCollection(type: String = "movies"): Flow<Result<List<TraktCollectionItem>>> = flow {
+    fun getCollection(
+        type: String = "movies",
+        page: Int = 1,
+        limit: Int = 100
+    ): Flow<Result<List<TraktCollectionItem>>> = flow {
         try {
             val token = traktAuthManager.getValidAccessToken()
             if (token == null) {
@@ -164,7 +168,12 @@ class TraktRepository @Inject constructor(
                 return@flow
             }
 
-            val response = traktApiService.getCollection("Bearer $token", type)
+            val response = traktApiService.getCollection(
+                token = "Bearer $token",
+                type = type,
+                page = page,
+                limit = limit
+            )
             if (response.isSuccessful && response.body() != null) {
                 emit(Result.success(response.body()!!))
             } else {

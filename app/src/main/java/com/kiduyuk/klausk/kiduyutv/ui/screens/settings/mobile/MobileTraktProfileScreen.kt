@@ -30,7 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.TabRowDefaults.SecondaryIndicator
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
@@ -172,10 +172,11 @@ fun MobileTraktProfileScreen(
             }
 
             // Tab Row
-            TabRow(
+            ScrollableTabRow(
                 selectedTabIndex = selectedTabIndex,
                 containerColor = BackgroundDark,
                 contentColor = PrimaryRed,
+                edgePadding = 0.dp,
                 divider = { HorizontalDivider(color = TextTertiary.copy(alpha = 0.1f)) },
                 indicator = { tabPositions ->
                     SecondaryIndicator(
