@@ -24,9 +24,9 @@ object NativeAdFallbackDispatcher {
     private const val TAG = "NativeAdFallbackDispatcher"
     private val nextNetwork = AtomicInteger(0)
     private val allNetworks = listOf(
+        NativeAdNetwork.ADMOB,
         NativeAdNetwork.START_IO,
-        NativeAdNetwork.INMOBI,
-        NativeAdNetwork.ADMOB
+        NativeAdNetwork.INMOBI
     )
 
     @Composable

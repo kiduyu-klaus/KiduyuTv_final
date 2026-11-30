@@ -19,12 +19,12 @@ object AdUnitIds {
     private const val DEFAULT_PHONE_APP_OPEN_UNIT = "ca-app-pub-3803477439180910/9694976435"
     private const val DEFAULT_PHONE_NATIVE_UNIT = "ca-app-pub-3803477439180910/5035465131"
 
-    private const val DEFAULT_TV_ADAPTIVE_BANNER = "ca-app-pub-3803477439180910/9156090198"
-    private const val DEFAULT_TV_INTERSTITIAL_UNIT = "ca-app-pub-3803477439180910/1494142468"
-    private const val DEFAULT_TV_REWARDED_UNIT = "ca-app-pub-3803477439180910/2627882854"
-    private const val DEFAULT_TV_REWARDED_INTERSTITIAL_UNIT = "ca-app-pub-3803477439180910/4969433175"
-    private const val DEFAULT_TV_APP_OPEN_UNIT = "ca-app-pub-3803477439180910/6941910262"
-    private const val DEFAULT_TV_NATIVE_UNIT = "ca-app-pub-3803477439180910/8717106494"
+    private const val DEFAULT_TV_ADAPTIVE_BANNER = "ca-app-pub-3803477439180910/9170990617"
+    private const val DEFAULT_TV_INTERSTITIAL_UNIT = "ca-app-pub-3803477439180910/5295324788"
+    private const val DEFAULT_TV_REWARDED_UNIT = "ca-app-pub-3803477439180910/3982243116"
+    private const val DEFAULT_TV_REWARDED_INTERSTITIAL_UNIT = "ca-app-pub-3803477439180910/1751398697"
+    private const val DEFAULT_TV_APP_OPEN_UNIT = "ca-app-pub-3803477439180910/9694976435"
+    private const val DEFAULT_TV_NATIVE_UNIT = "ca-app-pub-3803477439180910/5035465131"
 
     private const val DEFAULT_TEST_ADAPTIVE_BANNER = "ca-app-pub-3940256099942544/9214589741"
     private const val DEFAULT_TEST_INTERSTITIAL_UNIT = "ca-app-pub-3940256099942544/1033173712"
@@ -109,7 +109,9 @@ object AdUnitIds {
             useTestAds = useTestAds,
             phoneProduction = deviceIds(snapshot, defaultPhoneProduction, "production_ad_units/phone", "PHONE"),
             phoneTest = deviceIds(snapshot, defaultTest, "test_ad_units/phone", "TEST_PHONE"),
-            tvProduction = deviceIds(snapshot, defaultTvProduction, "production_ad_units/tv", "TV"),
+            // The supplied production IDs are shared by the phone and TV builds.
+            // Read the phone production node so an older TV node cannot override them.
+            tvProduction = deviceIds(snapshot, defaultPhoneProduction, "production_ad_units/phone", "PHONE"),
             tvTest = deviceIds(snapshot, defaultTest, "test_ad_units/tv", "TEST_TV")
         )
     }

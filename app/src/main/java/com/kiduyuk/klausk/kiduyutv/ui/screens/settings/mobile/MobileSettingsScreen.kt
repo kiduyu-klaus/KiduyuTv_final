@@ -856,7 +856,7 @@ fun MobileSettingsScreen(
                             if (activity != null) {
                                 showAdLoadingDialog = true
                                 UnityAdManager.preloadAds(activity)
-                                RewardedFallbackDispatcher.showRewardedInterstitial(
+                                RewardedFallbackDispatcher.show(
                                     activity = activity,
                                     onRewarded = {
                                         Toast.makeText(context, "Thank you for your support!", Toast.LENGTH_SHORT).show()
@@ -1326,11 +1326,19 @@ fun MobileSettingsScreen(
                 )
             },
             text = {
-                Text(
-                    "Please wait while an ad is being prepared.",
-                    color = TextSecondary,
-                    fontSize = 14.sp
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = PrimaryRed,
+                        strokeWidth = 3.dp
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        "Please wait while an ad is being prepared.",
+                        color = TextSecondary,
+                        fontSize = 14.sp
+                    )
+                }
             },
             confirmButton = {}
         )

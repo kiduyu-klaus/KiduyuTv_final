@@ -1,0 +1,1289 @@
+{
+  "app_config": {
+    "ads_configuration": {
+      "admob": {
+        "app_ids": {
+          "phone": "ca-app-pub-3803477439180910~5828761260",
+          "tv": "ca-app-pub-3803477439180910~5828761260"
+        },
+        "enabled": true,
+        "production_ad_units": {
+          "phone": {
+            "adaptive_banner": "ca-app-pub-3803477439180910/9170990617",
+            "app_open": "ca-app-pub-3803477439180910/9694976435",
+            "interstitial": "ca-app-pub-3803477439180910/5295324788",
+            "native": "ca-app-pub-3803477439180910/5035465131",
+            "rewarded": "ca-app-pub-3803477439180910/3982243116",
+            "rewarded_interstitial": "ca-app-pub-3803477439180910/1751398697"
+          },
+          "tv": {
+            "adaptive_banner": "ca-app-pub-3803477439180910/9170990617",
+            "app_open": "ca-app-pub-3803477439180910/9694976435",
+            "interstitial": "ca-app-pub-3803477439180910/5295324788",
+            "native": "ca-app-pub-3803477439180910/5035465131",
+            "rewarded": "ca-app-pub-3803477439180910/3982243116",
+            "rewarded_interstitial": "ca-app-pub-3803477439180910/1751398697"
+          }
+        },
+        "test_ad_units": {
+          "phone": {
+            "adaptive_banner": "ca-app-pub-3940256099942544/9214589741",
+            "app_open": "ca-app-pub-3940256099942544/9257395921",
+            "interstitial": "ca-app-pub-3940256099942544/1033173712",
+            "native": "ca-app-pub-3940256099942544/2247696110",
+            "rewarded": "ca-app-pub-3940256099942544/5224354917",
+            "rewarded_interstitial": "ca-app-pub-3940256099942544/5354046379"
+          },
+          "tv": {
+            "adaptive_banner": "ca-app-pub-3940256099942544/9214589741",
+            "app_open": "ca-app-pub-3940256099942544/9257395921",
+            "interstitial": "ca-app-pub-3940256099942544/1033173712",
+            "native": "ca-app-pub-3940256099942544/2247696110",
+            "rewarded": "ca-app-pub-3940256099942544/5224354917",
+            "rewarded_interstitial": "ca-app-pub-3940256099942544/5354046379"
+          }
+        },
+        "use_test_ads": false
+      },
+      "inmobi": {
+        "account_id": "28b953e652094dd4811b445f40d0276c",
+        "enabled": true,
+        "placements": {
+          "banner": 10000893848,
+          "interstitial": 10000893847,
+          "native": 10000893850,
+          "rewarded": 10000893849
+        }
+      },
+      "start_io": {
+        "app_id": "207814611",
+        "enabled": true,
+        "placements": {
+          "banner": {
+            "format": "BANNER",
+            "sdk_managed": true
+          },
+          "cover": {
+            "format": "COVER",
+            "sdk_managed": true
+          },
+          "interstitial": {
+            "format": "INTERSTITIAL",
+            "sdk_managed": true
+          },
+          "mrec": {
+            "format": "MREC",
+            "sdk_managed": true
+          },
+          "rewarded": {
+            "format": "REWARDED_VIDEO",
+            "sdk_managed": true
+          }
+        },
+        "test_ads": false
+      },
+      "unity_ads": {
+        "enabled": true,
+        "game_id": "6186149",
+        "placements": {
+          "banner": "Banner_Android",
+          "interstitial": "Interstitial_Android",
+          "rewarded": "Rewarded_Android"
+        },
+        "test_mode": false
+      },
+      "wortise": {
+        "app_id": "e3b208f6-4b47-45d1-8842-5eb647581cb5",
+        "enabled": false,
+        "placements": {
+          "app_open": "5845bc27-cc4f-4a4d-b765-92a0ce8e8322",
+          "banner": "47c5c956-d872-4246-aee5-78f87d4a94f4",
+          "interstitial": "6fae5513-bc81-4186-b0a1-69204056b6de",
+          "native": "2a0f156a-57eb-47d5-a258-94023037c4e0",
+          "rewarded": "d07aa9c3-77af-46f5-a22e-61a8f923bb2e"
+        }
+      }
+    },
+    "ads_networks": {
+      "admob": true,
+      "inmobi": false,
+      "start_io": true,
+      "unity_ads": true,
+      "wortise": true
+    },
+    "api_Configuration": {
+      "tmdb_bearer_token": "",
+      "trakt_client_id": "",
+      "trakt_client_secret": ""
+    },
+    "app_config": {
+      "ads_configuration": {
+        "inmobi": {
+          "account_id": "28b953e652094dd4811b445f40d0276c"
+        }
+      }
+    },
+    "app_packagenames": {
+      "app_type_phone": "com.kiduyuk.klausk.kiduyutv.phone",
+      "app_type_tv": "com.kiduyuk.klausk.kiduyutv.tv"
+    },
+    "app_update": {
+      "download_link_phone": "https://github.com/kiduyu-klaus/KiduyuTv_final/releases/download/v1.1.917/KiduyuTV-phone-release-1.1.917-build1293-arm64-v8a.apk",
+      "download_link_tv": "https://github.com/kiduyu-klaus/KiduyuTv_final/releases/download/v1.1.917/KiduyuTV-tv-release-1.1.917-build1293-arm64-v8a.apk",
+      "enabled": true,
+      "message": "## KiduyuTV v1.1.917\n\n**Commit:** `8fb3ec0`\n\n**Branch:** `main`\n\n---\n\nKeep ad-block DNS warning across startup\n\nCo-authored-by: Manus <dev-agent@manus.ai>",
+      "update_title": "Fix Fire TV ad eligibility compilation — v1.1.917",
+      "version": "1.1.917"
+    },
+    "endpoints": {
+      "endpoints": [
+        {
+          "name": "Main",
+          "url": "https://sflatransport.com/kiduyuTv_providers"
+        },
+        {
+          "name": "ngrok",
+          "url": "https://wealthy-buzzard-divine.ngrok-free.app/kiduyuTv_providers"
+        },
+        {
+          "name": "secondbank",
+          "url": "https://secondbanklabs.com/kiduyuTv_providers"
+        },
+        {
+          "name": "Cloudflare worker",
+          "url": "https://cloudflare-stream-worker.muigakiduyu1995.workers.dev"
+        }
+      ]
+    },
+    "feature_flags_Configuration": {
+      "cursor_hide_delay_ms": 5000,
+      "cursor_speed": 508,
+      "disable_ads_globally": false
+    },
+    "filter_lists_Configuration": {
+      "custom_filters_url": "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.oppo-realme.txt",
+      "easylist_url": "https://easylist.to/easylist/easylist.txt",
+      "easyprivacy_url": "https://easylist.to/easylist/easyprivacy.txt",
+      "enable_custom_filters": false,
+      "filter_fallback_easylist": "https://easylist-downloads.adblockplus.org/easylist.txt",
+      "filter_fallback_easyprivacy": "https://easylist-downloads.adblockplus.org/easyprivacy.txt",
+      "filter_timeout_ms": 30000,
+      "update_interval_hours": 24
+    },
+    "google_ads_Configuration": {
+      "PHONE_ADAPTIVE_BANNER": "ca-app-pub-3803477439180910/9170990617",
+      "PHONE_APP_OPEN_UNIT": "ca-app-pub-3803477439180910/9694976435",
+      "PHONE_INTERSTITIAL_UNIT": "ca-app-pub-3803477439180910/5295324788",
+      "PHONE_NATIVE_UNIT": "ca-app-pub-3803477439180910/5035465131",
+      "PHONE_REWARDED_INTERSTITIAL_UNIT": "ca-app-pub-3803477439180910/1751398697",
+      "PHONE_REWARDED_UNIT": "ca-app-pub-3803477439180910/3982243116",
+      "TEST_PHONE_ADAPTIVE_BANNER": "ca-app-pub-3940256099942544/9214589741",
+      "TEST_PHONE_APP_OPEN_UNIT": "ca-app-pub-3940256099942544/9257395921",
+      "TEST_PHONE_INTERSTITIAL_UNIT": "ca-app-pub-3940256099942544/1033173712",
+      "TEST_PHONE_NATIVE_UNIT": "ca-app-pub-3940256099942544/2247696110",
+      "TEST_PHONE_REWARDED_INTERSTITIAL_UNIT": "ca-app-pub-3940256099942544/5354046379",
+      "TEST_PHONE_REWARDED_UNIT": "ca-app-pub-3940256099942544/5224354917",
+      "TEST_TV_ADAPTIVE_BANNER": "Gj",
+      "TEST_TV_APP_OPEN_UNIT": "Gjj",
+      "TEST_TV_INTERSTITIAL_UNIT": "Gh",
+      "TEST_TV_NATIVE_UNIT": "Guj",
+      "TEST_TV_REWARDED_INTERSTITIAL_UNIT": "Yjg",
+      "TEST_TV_REWARDED_UNIT": "Gh",
+      "TV_ADAPTIVE_BANNER": "ca-app-pub-3803477439180910/9170990617",
+      "TV_APP_OPEN_UNIT": "ca-app-pub-3803477439180910/9694976435",
+      "TV_INTERSTITIAL_UNIT": "ca-app-pub-3803477439180910/5295324788",
+      "TV_NATIVE_UNIT": "ca-app-pub-3803477439180910/5035465131",
+      "TV_REWARDED_INTERSTITIAL_UNIT": "ca-app-pub-3803477439180910/1751398697",
+      "TV_REWARDED_UNIT": "ca-app-pub-3803477439180910/3982243116",
+      "enable_test_ads": false,
+      "use_test_ads": false
+    },
+    "home_dialog": {
+      "dialog_message": "Direct streams server back online, enable direct streams in settings"
+    },
+    "network_settings_Configuration": {
+      "api_cache_size_mb": 10,
+      "api_timeout_seconds": 30,
+      "cache_max_age_minutes": 5,
+      "cache_max_stale_days": 7,
+      "max_retries": 3,
+      "retry_delay_ms": 3000
+    },
+    "playlist_url": {
+      "playlist_cache_duration": 6,
+      "playlist_epg": "https://raw.githubusercontent.com/JulioCesarXY/EPG-LG-Channels/refs/heads/main/lg_epg_us.xml",
+      "playlist_url": "https://raw.githubusercontent.com/abusaeeidx/IPTV-Scraper-Zilla/main/combined-playlist.m3u",
+      "schedule_api": "https://dlhd.pk"
+    },
+    "stream_providers_Configuration": {
+      "111Movies": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": false,
+        "iframe_attributes": {
+          "frameborder": "0"
+        },
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://111movies.com/movie/%d",
+        "stream_provider_name": "111Movies",
+        "tv_url_template": "https://111movies.com/tv/%d/%d/%d",
+        "url": "https://111movies.com"
+      },
+      "Amri": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": false,
+        "movie_parameters": {
+          "autoplay": "true"
+        },
+        "movie_url_template": "https://amri.gg/movie/%d",
+        "stream_provider_name": "Amri",
+        "tv_parameters": {
+          "autoplay": "true"
+        },
+        "tv_url_template": "https://amri.gg/tv/%d/%d/%d",
+        "url": "https://amri.gg"
+      },
+      "Anyembed": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-09T15:48:00.476Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://anyembed.xyz/embed/tmdb-movie-%d",
+        "stream_provider_name": "Anyembed",
+        "tv_url_template": "https://anyembed.xyz/embed/tmdb-tv-%d-%d-%d",
+        "url": "https://anyembed.xyz"
+      },
+      "Autoembed": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": false,
+        "movie_url_template": "https://autoembed.co/movie/tmdb/%d",
+        "stream_provider_name": "Autoembed",
+        "tv_url_template": "https://autoembed.co/tv/tmdb/%d-%d-%d",
+        "url": "https://autoembed.co"
+      },
+      "CineSrc": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": false,
+        "movie_parameters": {
+          "autoplay": "true",
+          "autoskip": "true",
+          "color": "#e50914",
+          "quality": "1080"
+        },
+        "movie_url_template": "https://cinesrc.st/embed/movie/%d",
+        "stream_provider_name": "CineSrc",
+        "tv_parameters": {
+          "autonext": "true",
+          "autoplay": "true",
+          "autoskip": "true",
+          "color": "FF1493",
+          "quality": "1080"
+        },
+        "tv_url_template": "https://cinesrc.st/embed/tv/%d?s=%d&e=%d",
+        "url": "https://cinesrc.st"
+      },
+      "Cinemaos": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": false,
+        "movie_parameters": {
+          "autoplay": "true"
+        },
+        "movie_url_template": "https://cinemaos.tech/player/%d",
+        "stream_provider_name": "Cinemaos",
+        "tv_parameters": {
+          "autoplay": "true"
+        },
+        "tv_url_template": "https://cinemaos.tech/player/%d/%d/%d",
+        "url": "https://cinemaos.tech"
+      },
+      "Cinezo": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-09T14:04:33.374Z",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://player.cinezo.live/embed/movie/%d",
+        "stream_provider_name": "Cinezo",
+        "tv_url_template": "https://player.cinezo.live/embed/tv/%d/%d/%d",
+        "url": "https://www.cinezo.net/"
+      },
+      "Delta": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-21T05:45:08.307Z",
+        "enabled": false,
+        "isphone_enabled": false,
+        "istv_enabled": false,
+        "movie_parameters": {
+          "color": "e50914",
+          "overlay": "true"
+        },
+        "movie_url_template": "https://player.videasy.net/movie/%d",
+        "stream_provider_name": "Delta",
+        "tv_parameters": {
+          "color": "e50914",
+          "overlay": "true"
+        },
+        "tv_url_template": "https://player.videasy.net/tv/%d/%d/%d",
+        "url": "https://player.videasy.net"
+      },
+      "EmbedMaster": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_parameters": {
+          "autoPlay": "true"
+        },
+        "movie_url_template": "https://embedmaster.link/movie/%d",
+        "stream_provider_name": "EmbedMaster",
+        "tv_parameters": {
+          "autoNext": "true",
+          "autoPlay": "true",
+          "nextButton": "true"
+        },
+        "tv_url_template": "https://embedmaster.link/tv/%d/%d/%d",
+        "url": "https://embedmaster.link"
+      },
+      "Filesun": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-26T23:15:19.340Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://filesun.sbs/embed/movie/%d",
+        "stream_provider_name": "Filesun",
+        "tv_url_template": "https://filesun.sbs/embed/tv/%d/%d/%d",
+        "url": "https://filesun.sbs"
+      },
+      "Filmora": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-10T05:11:49.811Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://filmora.qzz.io/watch/movie/%d",
+        "stream_provider_name": "Filmora",
+        "tv_url_template": "https://filmora.qzz.io/watch/tv/%d/%d/%d",
+        "url": "https://filmora.qzz.io"
+      },
+      "Flixer": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://flixer.su/watch/movie/%d",
+        "stream_provider_name": "Flixer",
+        "tv_url_template": "https://flixer.su/watch/tv/%d/%d/%d",
+        "url": "https://flixer.su"
+      },
+      "Gaiaflix": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-10T05:11:49.811Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://gaiaflix.live/watch/%d?type=movie",
+        "stream_provider_name": "Gaiaflix",
+        "tv_url_template": "https://gaiaflix.live/watch/%d?type=tv&s=%d&e=%d",
+        "url": "https://gaiaflix.live"
+      },
+      "Goated": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-10T05:11:49.811Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://goated.cx/movie/%d/play",
+        "stream_provider_name": "Goated",
+        "tv_url_template": "https://goated.cx/tv/%d/play?season=%d&episode=%d",
+        "url": "https://goated.cx"
+      },
+      "Haze": {
+        "allow_attributes": "",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://vsembed.ru/embed/movie/%d",
+        "stream_provider_name": "Haze",
+        "tv_url_template": "https://vsembed.ru/embed/tv/%d/%d/%d",
+        "url": "https://vsembed.ru"
+      },
+      "Kappa": {
+        "allow_attributes": "",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://airflix1.com/embed/movie/%d",
+        "stream_provider_name": "Kappa",
+        "tv_url_template": "https://airflix1.com/embed/tv/%d/%d/%d",
+        "url": "https://airflix1.com"
+      },
+      "Kite": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-26T23:14:00.458Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://www.zxcstream.xyz/player/movie/%d",
+        "stream_provider_name": "Kite",
+        "tv_url_template": "https://www.zxcstream.xyz/player/tv/%d/%d/%d",
+        "url": "https://www.zxcstream.xyz"
+      },
+      "Lordflix": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": false,
+        "movie_url_template": "https://lordflix.org/watch/movie/%d",
+        "stream_provider_name": "Lordflix",
+        "tv_url_template": "https://lordflix.org/watch/tv/%d/%d/%d",
+        "url": "https://lordflix.org"
+      },
+      "Mapple": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://mapple.uk/watch/movie/%d",
+        "stream_provider_name": "Mapple",
+        "tv_url_template": "https://mapple.uk/watch/tv/%d-%d-%d",
+        "url": "https://mapple.uk"
+      },
+      "Moviebite": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-09T14:49:56.921Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://moviebite.cc/watch/movie/%d",
+        "stream_provider_name": "Moviebite",
+        "tv_url_template": "https://moviebite.cc/watch/tv/%d/season/%d/episode/%d",
+        "url": "https://moviebite.cc"
+      },
+      "Neon": {
+        "allow_attributes": "",
+        "createdAt": "2026-10-15T02:21:01.927Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://moviesapi.to/movie/%d",
+        "stream_provider_name": "Neon",
+        "tv_url_template": "https://moviesapi.to/tv/%d/%d/%d",
+        "url": "https://moviesapi.to"
+      },
+      "Nxsha": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-10T05:11:49.811Z",
+        "enabled": false,
+        "isphone_enabled": false,
+        "istv_enabled": false,
+        "movie_url_template": "https://web.nxsha.app/watch/movie/%d",
+        "stream_provider_name": "Nxsha",
+        "tv_url_template": "https://web.nxsha.app/watch/tv/%d/%d/%d",
+        "url": "https://web.nxsha.app"
+      },
+      "Peachify": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_parameters": {
+          "accent": "e50914",
+          "autoPlay": "true",
+          "cast": "hide",
+          "pip": "hide",
+          "sub": "English"
+        },
+        "movie_url_template": "https://peachify.top/embed/movie/%d",
+        "stream_provider_name": "Peachify",
+        "tv_parameters": {
+          "accent": "e50914",
+          "autoNext": "30",
+          "autoPlay": "true",
+          "cast": "hide",
+          "pip": "hide",
+          "sub": "English"
+        },
+        "tv_url_template": "https://peachify.top/embed/tv/%d/%d/%d",
+        "url": "https://peachify.top"
+      },
+      "PrimeSrc": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_parameters": {
+          "fallback": "true",
+          "serverOrder": "PrimeVid"
+        },
+        "movie_url_template": "https://primesrc.me/embed/movie?tmdb=%d",
+        "stream_provider_name": "PrimeSrc",
+        "tv_parameters": {
+          "fallback": "true",
+          "serverOrder": "PrimeVid"
+        },
+        "tv_url_template": "https://primesrc.me/embed/tv?tmdb=%d&season=%d&episode=%d",
+        "url": "https://primesrc.me"
+      },
+      "Pulse": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-26T23:04:01.746Z",
+        "enabled": false,
+        "isphone_enabled": false,
+        "istv_enabled": false,
+        "movie_url_template": "https://play.xpass.top/e/movie/%d",
+        "stream_provider_name": "Pulse",
+        "tv_url_template": "https://play.xpass.top/e/tv/%d/%d/%d",
+        "url": "https://play.xpass.top"
+      },
+      "Rivestream": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-09T19:44:33.964Z",
+        "enabled": false,
+        "isphone_enabled": false,
+        "istv_enabled": false,
+        "movie_url_template": "https://rivestream.ru/embed?type=movie&amp;id=%d",
+        "stream_provider_name": "Rivestream",
+        "tv_url_template": "https://rivestream.ru/embed?type=tv&amp;id=%d&amp;season=%d&amp;episode=%d",
+        "url": "https://rivestream.ru"
+      },
+      "Smashystream": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": false,
+        "iframe_attributes": {
+          "frameborder": "0"
+        },
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://embed.smashystream.com/playere.php?tmdb=%d",
+        "stream_provider_name": "Smashystream",
+        "tv_url_template": "https://embed.smashystream.com/playere.php?tmdb=%d&season=%d&episode=%d",
+        "url": "https://embed.smashystream.com"
+      },
+      "Stigstream": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-09T14:13:47.405Z",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://stigstream.ru/movie/watch/%d",
+        "stream_provider_name": "Stigstream",
+        "tv_url_template": "https://stigstream.ru/tv/watch/%d/%d/%d",
+        "url": "https://stigstream.ru"
+      },
+      "Streamo": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-10T05:11:49.811Z",
+        "enabled": false,
+        "isphone_enabled": false,
+        "istv_enabled": false,
+        "movie_parameters": {
+          "play": "1"
+        },
+        "movie_url_template": "https://streamo.pro/movies/%d",
+        "stream_provider_name": "Streamo",
+        "tv_url_template": "https://streamo.pro/series/%d?play=1&s=%d&e=%d",
+        "url": "https://streamo.pro"
+      },
+      "Streamvaults": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-10T05:11:49.811Z",
+        "enabled": false,
+        "isphone_enabled": false,
+        "istv_enabled": false,
+        "movie_url_template": "https://streamvaultsrc.click/embed/movie/%d",
+        "stream_provider_name": "Streamvaults",
+        "tv_url_template": "https://streamvaultsrc.click/embed/tv/%d/%d/%d",
+        "url": "https://streamvaultsrc.click"
+      },
+      "Toustream": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-09T14:54:33.096Z",
+        "enabled": false,
+        "isphone_enabled": false,
+        "istv_enabled": false,
+        "movie_url_template": "https://toustream.xyz/tou/movies/%d",
+        "stream_provider_name": "Toustream",
+        "tv_url_template": "https://toustream.xyz/watch/tv/%d/%d/%d",
+        "url": "https://toustream.xyz"
+      },
+      "VidAPI": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_parameters": {
+          "autoplay": "1",
+          "color": "e50914",
+          "overlay": "true",
+          "sub_lang": "en"
+        },
+        "movie_url_template": "https://vaplayer.ru/embed/movie/%d",
+        "stream_provider_name": "VidAPI",
+        "tv_parameters": {
+          "autoplay": "1",
+          "color": "e50914",
+          "overlay": "true",
+          "sub_lang": "en"
+        },
+        "tv_url_template": "https://vaplayer.ru/embed/tv/%d/%d/%d",
+        "url": "https://vaplayer.ru"
+      },
+      "VidCore": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_parameters": {
+          "autoPlay": "true",
+          "chromecast": "false",
+          "sub": "en",
+          "theme": "e50914"
+        },
+        "movie_url_template": "https://vidcore.net/movie/%d",
+        "stream_provider_name": "VidCore",
+        "tv_parameters": {
+          "autoNext": "true",
+          "autoPlay": "true",
+          "chromecast": "false",
+          "nextButton": "true",
+          "sub": "en",
+          "theme": "e50914"
+        },
+        "tv_url_template": "https://vidcore.net/tv/%d/%d/%d",
+        "url": "https://vidcore.net"
+      },
+      "VidFast": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_parameters": {
+          "autoPlay": "true",
+          "theme": "9B59B6"
+        },
+        "movie_url_template": "https://vidfast.vc/movie/%d",
+        "stream_provider_name": "VidFast",
+        "tv_parameters": {
+          "autoNext": "true",
+          "autoPlay": "true",
+          "nextButton": "true",
+          "theme": "9B59B6"
+        },
+        "tv_url_template": "https://vidfast.vc/tv/%d/%d/%d",
+        "url": "https://vidfast.pro"
+      },
+      "VidKing": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": false,
+        "movie_parameters": {
+          "autoPlay": "true",
+          "color": "e50914"
+        },
+        "movie_url_template": "https://www.vidking.net/embed/movie/%d",
+        "stream_provider_name": "VidKing",
+        "tv_parameters": {
+          "autoPlay": "true",
+          "color": "e50914",
+          "episodeSelector": "true",
+          "nextEpisode": "true"
+        },
+        "tv_url_template": "https://www.vidking.net/embed/tv/%d/%d/%d",
+        "url": "https://www.vidking.net"
+      },
+      "VidLink": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": true,
+        "iframe_attributes": {
+          "frameborder": "0"
+        },
+        "isphone_enabled": true,
+        "istv_enabled": false,
+        "movie_parameters": {
+          "autoPlay": "true"
+        },
+        "movie_url_template": "https://vidlink.pro/movie/%d",
+        "stream_provider_name": "VidLink",
+        "tv_parameters": {
+          "autoPlay": "true"
+        },
+        "tv_url_template": "https://vidlink.pro/tv/%d/%d/%d",
+        "url": "https://vidlink.pro"
+      },
+      "VidNest": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": true,
+        "iframe_attributes": {
+          "frameBorder": "0",
+          "scrolling": "no"
+        },
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_parameters": {
+          "bottomcaption": "true",
+          "servericon": "show",
+          "timeslider": "1"
+        },
+        "movie_url_template": "https://vidnest.fun/movie/%d",
+        "stream_provider_name": "VidNest",
+        "tv_url_template": "https://vidnest.fun/tv/%d/%d/%d",
+        "url": "https://vidnest.fun"
+      },
+      "VidPlus": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": false,
+        "isphone_enabled": false,
+        "istv_enabled": false,
+        "movie_parameters": {
+          "autoNext": "true",
+          "autoplay": "true",
+          "episodelist": "true",
+          "nextButton": "true",
+          "poster": "true",
+          "servericon": "true",
+          "title": "true"
+        },
+        "movie_url_template": "https://player.vidplus.to/embed/movie/%d",
+        "stream_provider_name": "VidPlus",
+        "tv_parameters": {
+          "autoNext": "true",
+          "autoplay": "true",
+          "poster": "true",
+          "servericon": "true",
+          "title": "true"
+        },
+        "tv_url_template": "https://player.vidplus.to/embed/tv/%d/%d/%d",
+        "url": "https://player.vidplus.to"
+      },
+      "VidSrc (WTF) v1": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://vidsrc.wtf/api/1/movie/?id=%d",
+        "stream_provider_name": "VidSrc (WTF) v1",
+        "tv_url_template": "https://vidsrc.wtf/api/1/tv/?id=%d&s=%d&e=%d",
+        "url": "https://vidsrc.wtf"
+      },
+      "VidSrc (WTF) v3": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://vidsrc.wtf/api/3/movie/?id=%d",
+        "stream_provider_name": "VidSrc (WTF) v3",
+        "tv_url_template": "https://vidsrc.wtf/api/3/tv/?id=%d&s=%d&e=%d",
+        "url": "https://vidsrc.wtf"
+      },
+      "VidSrc (WTF) v4": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://vidsrc.wtf/api/4/movie/?id=%d",
+        "stream_provider_name": "VidSrc (WTF) v4",
+        "tv_url_template": "https://vidsrc.wtf/api/4/tv/?id=%d&s=%d&e=%d",
+        "url": "https://vidsrc.wtf"
+      },
+      "VidUp": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_parameters": {
+          "autoPlay": "true",
+          "chromecast": "false",
+          "sub": "en",
+          "theme": "e50914"
+        },
+        "movie_url_template": "https://vidup.to/movie/%d",
+        "stream_provider_name": "VidUp",
+        "tv_parameters": {
+          "autoPlay": "true",
+          "chromecast": "false",
+          "sub": "en",
+          "theme": "e50914"
+        },
+        "tv_url_template": "https://vidup.to/tv/%d/%d/%d",
+        "url": "https://vidup.to"
+      },
+      "VidZee": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": false,
+        "movie_url_template": "https://player.vidzee.wtf/v2/embed/movie/%d",
+        "stream_provider_name": "VidZee",
+        "tv_url_template": "https://player.vidzee.wtf/v2/embed/tv/%d/%d/%d",
+        "url": "https://player.vidzee.wtf"
+      },
+      "Vidapi2": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-26T22:58:13.169Z",
+        "enabled": false,
+        "isphone_enabled": false,
+        "istv_enabled": false,
+        "movie_url_template": "https://vidapi.xyz/embed/movie/%d",
+        "stream_provider_name": "Vidapi2",
+        "tv_url_template": "https://vidapi.xyz/embed/tv/%d/%d/%d",
+        "url": "https://vidapi.xyz"
+      },
+      "Videasy": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": false,
+        "iframe_attributes": {
+          "allow": "encrypted-media",
+          "frameborder": "0"
+        },
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_parameters": {
+          "color": "8B5CF6",
+          "overlay": "true"
+        },
+        "movie_url_template": "https://player.videasy.to/movie/%d",
+        "stream_provider_name": "Videasy",
+        "tv_parameters": {
+          "autoplayNextEpisode": "true",
+          "color": "8B5CF6",
+          "episodeSelector": "true",
+          "nextEpisode": "true",
+          "overlay": "true"
+        },
+        "tv_url_template": "https://player.videasy.to/tv/%d/%d/%d",
+        "url": "https://player.videasy.net"
+      },
+      "Vidlove": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-09T21:38:52.785Z",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://player.vidlove.cc/embed/movie/%d",
+        "stream_provider_name": "Vidlove",
+        "tv_url_template": "https://player.vidlove.cc/embed/tv/%d/%d/%d",
+        "url": "https://vidlove.cc"
+      },
+      "Vidrock": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_parameters": {
+          "autoplay": "true"
+        },
+        "movie_url_template": "https://vidrock.ru/movie/%d",
+        "stream_provider_name": "Vidrock",
+        "tv_parameters": {
+          "autonext": "true",
+          "autoplay": "true"
+        },
+        "tv_url_template": "https://vidrock.ru/tv/%d/%d/%d",
+        "url": "https://vidrock.net"
+      },
+      "Vidsrc": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-09T19:33:31.613Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://vidsrc.mov/embed/movie/%d",
+        "stream_provider_name": "Vidsrc",
+        "tv_url_template": "https://vidsrc.mov/embed/tv/%d/%d/%d",
+        "url": "https://vidsrc.mov"
+      },
+      "Vidsrcsrb": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-14T08:01:33.408Z",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://vidsrc.sbs/embed/movie/%d",
+        "stream_provider_name": "Vidsrcsrb",
+        "tv_url_template": "https://vidsrc.sbs/embed/tv/%d/%d/%d",
+        "url": "https://vidsrc.sbs"
+      },
+      "Vidstorm": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-26T22:55:26.125Z",
+        "enabled": false,
+        "isphone_enabled": false,
+        "istv_enabled": false,
+        "movie_parameters": {
+          "autoplay": "true",
+          "download": "false",
+          "theme": "ff6b6b"
+        },
+        "movie_url_template": "https://vidstorm.ru/movie/%d",
+        "stream_provider_name": "Vidstorm",
+        "tv_parameters": {
+          "autonext": "true",
+          "autoplay": "true",
+          "download": "false",
+          "theme": "ff6b6b"
+        },
+        "tv_url_template": "https://vidstorm.ru/tv/%d/%d/%d",
+        "url": "https://vidstorm.ru"
+      },
+      "Vidsync": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_parameters": {
+          "autoPlay": "true",
+          "theme": "e50914"
+        },
+        "movie_url_template": "https://vidsync.xyz/embed/movie/%d",
+        "stream_provider_name": "Vidsync",
+        "tv_parameters": {
+          "autoNext": "true",
+          "autoPlay": "true",
+          "theme": "e50914"
+        },
+        "tv_url_template": "https://vidsync.xyz/embed/tv/%d/%d/%d",
+        "url": "https://vidsync.xyz"
+      },
+      "Vidzen": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": false,
+        "movie_parameters": {
+          "autoplay": "true"
+        },
+        "movie_url_template": "https://vidzen.fun/movie/%d",
+        "stream_provider_name": "Vidzen",
+        "tv_parameters": {
+          "autoplay": "true"
+        },
+        "tv_url_template": "https://vidzen.fun/tv/%d/%d/%d",
+        "url": "https://vidzen.fun"
+      },
+      "Vlux": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": true,
+        "isphone_enabled": true,
+        "istv_enabled": false,
+        "movie_parameters": {
+          "autoplay": "true"
+        },
+        "movie_url_template": "https://vidlux.xyz/embed/movie/%d",
+        "stream_provider_name": "Vlux",
+        "tv_parameters": {
+          "autoplay": "true"
+        },
+        "tv_url_template": "https://vidlux.xyz/embed/tv/%d/%d/%d",
+        "url": "https://vidlux.xyz"
+      },
+      "Warp": {
+        "allow_attributes": "",
+        "createdAt": "2026-10-15T02:14:05.883Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://vidfast.pro/movie/%d",
+        "stream_provider_name": "Warp",
+        "tv_url_template": "https://vidfast.pro/tv/%d/%d/%d",
+        "url": "https://vidfast.pro"
+      },
+      "Watchott": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-10T05:11:49.811Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": true,
+        "movie_url_template": "https://watchott.ru/play?id=%d&type=movie",
+        "stream_provider_name": "Watchott",
+        "tv_url_template": "https://watchott.ru/play?id=%d&type=tv&season=%d&episode=%d",
+        "url": "https://watchott.ru"
+      },
+      "Zxc": {
+        "allow_attributes": "",
+        "createdAt": "2026-07-02T23:15:12.277Z",
+        "enabled": false,
+        "isphone_enabled": true,
+        "istv_enabled": false,
+        "movie_parameters": {
+          "autoplay": "true"
+        },
+        "movie_url_template": "https://zxcstream.xyz/embed/movie/%d",
+        "stream_provider_name": "Zxc",
+        "tv_parameters": {
+          "autoplay": "true"
+        },
+        "tv_url_template": "https://zxcstream.xyz/embed/tv/%d/%d/%d",
+        "url": "https://zxcstream.xyz"
+      }
+    }
+  },
+  "users": {
+    "GxmkUAMjWbfNEvufTtwvRALHZJ13": {
+      "myChannels": {
+        "lastUpdated": 1795986870525
+      }
+    },
+    "LLA4QLrWygVzqS2NuBA1vTuRS6s1": {
+      "watchHistory": {
+        "tv": {
+          "61374": {
+            "backdropPath": "/jnwRlthXIgJB75Mt9GEl93Dczki.jpg",
+            "duration": 1447100,
+            "episodeNumber": 8,
+            "isTv": true,
+            "overview": "Ken Kaneki, a bookworm college student, meets Rize, a girl his own age with whom he shares many interests.",
+            "playbackPosition": 867006,
+            "posterPath": "/1m4RlC9BTCbyY549TOdVQ5NRPcR.jpg",
+            "progress": 59.91334392923778,
+            "releaseDate": "2014-07-04",
+            "seasonNumber": 1,
+            "title": "Tokyo Ghoul",
+            "tmdbId": 61374,
+            "updatedAt": 1795978870604,
+            "voteAverage": 8.244000434875488
+          }
+        }
+      }
+    },
+    "dIRRFr9dVHYMQNMboP9RZrrB5ww2": {
+      "savedChannels": {
+        "aHR0cHM6Ly9hNTdlOWM2OTk3NjY0OWI1ODJhOGQ3NjA0YzAwZTY5YS5tZWRpYXRhaWxvci51cy1lYXN0LTEuYW1hem9uYXdzLmNvbS92MS9tYXN0ZXIvNDRmNzNiYTRkMDNlOTYwN2RjZDliZWJkY2I4NDk0ZDg2OTY0ZjFkOC9SbGF4eFRWLWV1X0FkdmVudHVyZUVhcnRoL3BsYXlsaXN0Lm0zdTg=": {
+          "group": "Australia",
+          "key": "aHR0cHM6Ly9hNTdlOWM2OTk3NjY0OWI1ODJhOGQ3NjA0YzAwZTY5YS5tZWRpYXRhaWxvci51cy1lYXN0LTEuYW1hem9uYXdzLmNvbS92MS9tYXN0ZXIvNDRmNzNiYTRkMDNlOTYwN2RjZDliZWJkY2I4NDk0ZDg2OTY0ZjFkOC9SbGF4eFRWLWV1X0FkdmVudHVyZUVhcnRoL3BsYXlsaXN0Lm0zdTg=",
+          "logo": "https://d3b6luslimvglo.cloudfront.net/images/79/rlaxximages/channels-rescaled/icon-white/adventureearth_white.png",
+          "name": "Adventure Earth (1080p)",
+          "savedAt": 1796011756286,
+          "url": "https://a57e9c69976649b582a8d7604c00e69a.mediatailor.us-east-1.amazonaws.com/v1/master/44f73ba4d03e9607dcd9bebdcb8494d86964f1d8/RlaxxTV-eu_AdventureEarth/playlist.m3u8"
+        },
+        "aHR0cHM6Ly9hZWQ1NGZhZi53dXJsLmNvbS9tYXN0ZXIvZjM2ZDI1ZTdlNTJmMWJhOGQ3ZTU2ZWI4NTljNjM2NTYzMjE0ZjU0MS9URWN0WVhWZlJrbEdRVkJzZFhORmJtZHNhWE5vWDBoTVV3L3BsYXlsaXN0Lm0zdTg=": {
+          "group": "LGTV",
+          "key": "aHR0cHM6Ly9hZWQ1NGZhZi53dXJsLmNvbS9tYXN0ZXIvZjM2ZDI1ZTdlNTJmMWJhOGQ3ZTU2ZWI4NTljNjM2NTYzMjE0ZjU0MS9URWN0WVhWZlJrbEdRVkJzZFhORmJtZHNhWE5vWDBoTVV3L3BsYXlsaXN0Lm0zdTg=",
+          "logo": "https://dki01q1l7yn3y.cloudfront.net/thumbnails-platform-prod/assets/cs::content::channels/0-2048/1781-LG-Logo-PNG-100x100_v1.png",
+          "name": "702 FIFA+",
+          "savedAt": 1796011756279,
+          "url": "https://aed54faf.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/TEctYXVfRklGQVBsdXNFbmdsaXNoX0hMUw/playlist.m3u8"
+        },
+        "aHR0cHM6Ly9hZmNjY2E4NDBkMzI0YjJiODJiMjEwMGU1NzQzZjA2MS5tZWRpYXRhaWxvci51cy1lYXN0LTEuYW1hem9uYXdzLmNvbS92MS9tYXN0ZXIvMDRmZDkxM2JiMjc4ZDg3NzUyOThjMjZmZGNhOWQ5ODQxZjM3NjAxZi9MRy1hdV9BZHZlbnR1cmVFYXJ0aC9wbGF5bGlzdC5tM3U4": {
+          "group": "LGTV",
+          "key": "aHR0cHM6Ly9hZmNjY2E4NDBkMzI0YjJiODJiMjEwMGU1NzQzZjA2MS5tZWRpYXRhaWxvci51cy1lYXN0LTEuYW1hem9uYXdzLmNvbS92MS9tYXN0ZXIvMDRmZDkxM2JiMjc4ZDg3NzUyOThjMjZmZGNhOWQ5ODQxZjM3NjAxZi9MRy1hdV9BZHZlbnR1cmVFYXJ0aC9wbGF5bGlzdC5tM3U4",
+          "logo": "https://dki01q1l7yn3y.cloudfront.net/thumbnails-platform-prod/assets/cs::content::channels/0-2048/1299-LG-Logo-PNG-100x100_v4.png",
+          "name": "497 Adventure Earth",
+          "savedAt": 1796011756280,
+          "url": "https://afccca840d324b2b82b2100e5743f061.mediatailor.us-east-1.amazonaws.com/v1/master/04fd913bb278d8775298c26fdca9d9841f37601f/LG-au_AdventureEarth/playlist.m3u8"
+        },
+        "aHR0cHM6Ly9hbWcwMDIxNy1uZXdzbWF4LWFtZzAwMjE3YzMtbGctdXMtNDI3MC5wbGF5b3V0cy5ub3cuYW1hZ2kudHYvcGxheWxpc3QvYW1nMDAyMTctbmV3c21heG1lZGlhZmFzdC1uZXdzbWF4b3R0YWxsLWxndXMvcGxheWxpc3QubTN1OA==": {
+          "group": "LGTV-Schedule",
+          "key": "aHR0cHM6Ly9hbWcwMDIxNy1uZXdzbWF4LWFtZzAwMjE3YzMtbGctdXMtNDI3MC5wbGF5b3V0cy5ub3cuYW1hZ2kudHYvcGxheWxpc3QvYW1nMDAyMTctbmV3c21heG1lZGlhZmFzdC1uZXdzbWF4b3R0YWxsLWxndXMvcGxheWxpc3QubTN1OA==",
+          "logo": "https://d3bd0tgyk368z1.cloudfront.net/resized_images/NWSMX/resized_5b2e2b240856025b9adc7f29c1f6a4a5ca9b76b2ae45b45c230cbf68283d4c08_heroimagegenashx_400_225.png",
+          "name": "Newsmax N2",
+          "savedAt": 1796011756287,
+          "url": "https://amg00217-newsmax-amg00217c3-lg-us-4270.playouts.now.amagi.tv/playlist/amg00217-newsmaxmediafast-newsmaxottall-lgus/playlist.m3u8"
+        },
+        "aHR0cHM6Ly9jZG4tdXcyLXByb2QudHN2Mi5hbWFnaS50di9saW5lYXIvYW1nMDA0ODgtZm94ZGlnaXRhbC1saXZlbm93Ynlmb3gtbGd1cy9wbGF5bGlzdC5tM3U4": {
+          "group": "LGTV-Schedule",
+          "key": "aHR0cHM6Ly9jZG4tdXcyLXByb2QudHN2Mi5hbWFnaS50di9saW5lYXIvYW1nMDA0ODgtZm94ZGlnaXRhbC1saXZlbm93Ynlmb3gtbGd1cy9wbGF5bGlzdC5tM3U4",
+          "logo": "https://d3bd0tgyk368z1.cloudfront.net/resized_images/FOXLIVENOW/resized_0ad0a7ba3e5b534693911432e4b661dc0bd4563ff79dbe394605979c00ef331d_p20209211bh8aajpg_400_225.png",
+          "name": "LiveNOW from FOX",
+          "savedAt": 1796011756288,
+          "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg00488-foxdigital-livenowbyfox-lgus/playlist.m3u8"
+        },
+        "aHR0cHM6Ly9kN3g4ejR5dXE0MnFuLmNsb3VkZnJvbnQubmV0L2luZGV4XzcubTN1OA==": {
+          "group": "BD",
+          "key": "aHR0cHM6Ly9kN3g4ejR5dXE0MnFuLmNsb3VkZnJvbnQubmV0L2luZGV4XzcubTN1OA==",
+          "logo": "https://s3.aynaott.com/storage/671cfb22f8d0362ae01403b6e748f2e2",
+          "name": "Wion",
+          "savedAt": 1796011756283,
+          "url": "https://d7x8z4yuq42qn.cloudfront.net/index_7.m3u8"
+        },
+        "aHR0cHM6Ly9qbXAyLnVrL3BsdS01NWIyODVjZDI2NjVkZTI3NDU1M2Q2NmYubTN1OA==": {
+          "group": "PlutoTV-All",
+          "key": "aHR0cHM6Ly9qbXAyLnVrL3BsdS01NWIyODVjZDI2NjVkZTI3NDU1M2Q2NmYubTN1OA==",
+          "logo": "https://images.pluto.tv/channels/55b285cd2665de274553d66f/colorLogoPNG.png",
+          "name": "Sky News",
+          "savedAt": 1796011756289,
+          "url": "https://jmp2.uk/plu-55b285cd2665de274553d66f.m3u8"
+        },
+        "aHR0cHM6Ly9qbXAyLnVrL3BsdS01ZWYzOTc3ZTVkNzczNDAwMDc3ZGUyODQubTN1OA==": {
+          "group": "PlutoTV-All",
+          "key": "aHR0cHM6Ly9qbXAyLnVrL3BsdS01ZWYzOTc3ZTVkNzczNDAwMDc3ZGUyODQubTN1OA==",
+          "logo": "https://images.pluto.tv/channels/5ef3977e5d773400077de284/colorLogoPNG_1731835807101.png",
+          "name": "Three's Company",
+          "savedAt": 1796011756291,
+          "url": "https://jmp2.uk/plu-5ef3977e5d773400077de284.m3u8"
+        },
+        "aHR0cHM6Ly9qbXAyLnVrL3BsdS02MjhlNjg1YmEzODExMTAwMDcwNTUxYTgubTN1OA==": {
+          "group": "PlutoTV-All",
+          "key": "aHR0cHM6Ly9qbXAyLnVrL3BsdS02MjhlNjg1YmEzODExMTAwMDcwNTUxYTgubTN1OA==",
+          "logo": "https://images.pluto.tv/channels/628e685ba3811100070551a8/colorLogoPNG_1767639054863.png",
+          "name": "Hallmark Movies & More",
+          "savedAt": 1796011756290,
+          "url": "https://jmp2.uk/plu-628e685ba3811100070551a8.m3u8"
+        },
+        "aHR0cHM6Ly9saXZlLW9uZXNpZ25hbC5yb3lhbG1lZGlhLmNvLmtlL2xpdmUvVC1NeFJzRmVicTZ6eDdrMlFGTWJMdy5tM3U4": {
+          "group": "Kenya",
+          "key": "aHR0cHM6Ly9saXZlLW9uZXNpZ25hbC5yb3lhbG1lZGlhLmNvLmtlL2xpdmUvVC1NeFJzRmVicTZ6eDdrMlFGTWJMdy5tM3U4",
+          "logo": "https://i.imgur.com/5qFJtmo.png",
+          "name": "Inooro TV",
+          "savedAt": 1796011756280,
+          "url": "https://live-onesignal.royalmedia.co.ke/live/T-MxRsFebq6zx7k2QFMbLw.m3u8"
+        },
+        "aHR0cHM6Ly9saXZlLWNvbnRlbnQueHVtby5jb20vMTE3L2NvbnRlbnQvWE0wNlpHODhCUkZDNlQvMjcxNTU1NDkvbWFzdGVyLm0zdTg=": {
+          "group": "xumo_playlist",
+          "key": "aHR0cHM6Ly9saXZlLWNvbnRlbnQueHVtby5jb20vMTE3L2NvbnRlbnQvWE0wNlpHODhCUkZDNlQvMjcxNTU1NDkvbWFzdGVyLm0zdTg=",
+          "logo": "https://image.xumo.com/v1/channels/channel/99991176/168x168.png?type=color_onBlack",
+          "name": "Just for Laughs Comedy",
+          "savedAt": 1796011756278,
+          "url": "https://live-content.xumo.com/117/content/XM06ZG88BRFC6T/27155549/master.m3u8"
+        },
+        "aHR0cHM6Ly9saXZlLWNvbnRlbnQueHVtby5jb20vMTEwMy9jb250ZW50L1hNMElaU1BVN0pRTzFOLzI2NDM2NDM2L21hc3Rlci5tM3U4": {
+          "group": "xumo_playlist",
+          "key": "aHR0cHM6Ly9saXZlLWNvbnRlbnQueHVtby5jb20vMTEwMy9jb250ZW50L1hNMElaU1BVN0pRTzFOLzI2NDM2NDM2L21hc3Rlci5tM3U4",
+          "logo": "https://image.xumo.com/v1/channels/channel/99991384/168x168.png?type=color_onBlack",
+          "name": "Xumo Free Crime TV",
+          "savedAt": 1796011756292,
+          "url": "https://live-content.xumo.com/1103/content/XM0IZSPU7JQO1N/26436436/master.m3u8"
+        },
+        "aHR0cHM6Ly9saXZlLWNvbnRlbnQueHVtby5jb20vMTQ2L2NvbnRlbnQvWE0wN0tCRzdGSlcwVVgvMjIxODY4MzIvbWFzdGVyLm0zdTg=": {
+          "group": "xumo_playlist",
+          "key": "aHR0cHM6Ly9saXZlLWNvbnRlbnQueHVtby5jb20vMTQ2L2NvbnRlbnQvWE0wN0tCRzdGSlcwVVgvMjIxODY4MzIvbWFzdGVyLm0zdTg=",
+          "logo": "https://image.xumo.com/v1/channels/channel/99991204/168x168.png?type=color_onBlack",
+          "name": "Just for Laughs Gags",
+          "savedAt": 1796011756291,
+          "url": "https://live-content.xumo.com/146/content/XM07KBG7FJW0UX/22186832/master.m3u8"
+        },
+        "aHR0cHM6Ly9saXZlLWNvbnRlbnQueHVtby5jb20vMzM0Ni9jb250ZW50L1hNMFZZTUswNzRTUTYxLzI0OTc3OTMwL21hc3Rlci5tM3U4": {
+          "group": "xumo_playlist",
+          "key": "aHR0cHM6Ly9saXZlLWNvbnRlbnQueHVtby5jb20vMzM0Ni9jb250ZW50L1hNMFZZTUswNzRTUTYxLzI0OTc3OTMwL21hc3Rlci5tM3U4",
+          "logo": "https://image.xumo.com/v1/channels/channel/9999615/168x168.png?type=color_onBlack",
+          "name": "Dark Matter TV",
+          "savedAt": 1796011756285,
+          "url": "https://live-content.xumo.com/3346/content/XM0VYMK074SQ61/24977930/master.m3u8"
+        },
+        "aHR0cHM6Ly9saXZlLWNvbnRlbnQueHVtby5jb20vMzg3OC9jb250ZW50L1hNMENYU0JaWlVDWllVLzI3NTExNTE5L21hc3Rlci5tM3U4": {
+          "group": "xumo_playlist",
+          "key": "aHR0cHM6Ly9saXZlLWNvbnRlbnQueHVtby5jb20vMzg3OC9jb250ZW50L1hNMENYU0JaWlVDWllVLzI3NTExNTE5L21hc3Rlci5tM3U4",
+          "logo": "https://image.xumo.com/v1/channels/channel/99951218/168x168.png?type=color_onBlack",
+          "name": "Xumo Free Nature & Wildlife TV",
+          "savedAt": 1796011756290,
+          "url": "https://live-content.xumo.com/3878/content/XM0CXSBZZUCZYU/27511519/master.m3u8"
+        },
+        "aHR0cHM6Ly9tNi5saXZlY2RuLmlvL2FraWxpa2lkcy5jby5rZS9ha2lsaWtpZHMuc21pbC9wbGF5bGlzdC5tM3U4": {
+          "group": "Kenya",
+          "key": "aHR0cHM6Ly9tNi5saXZlY2RuLmlvL2FraWxpa2lkcy5jby5rZS9ha2lsaWtpZHMuc21pbC9wbGF5bGlzdC5tM3U4",
+          "logo": "https://i.imgur.com/xFm2co6.png",
+          "name": "Akili Kids!",
+          "savedAt": 1796011756283,
+          "url": "https://m6.livecdn.io/akilikids.co.ke/akilikids.smil/playlist.m3u8"
+        },
+        "aHR0cHM6Ly9wbGF5enR2LnBhZ2VzLmRldi9wcm9tby9tYXN0ZXIubTN1OA==": {
+          "group": "CricHD",
+          "key": "aHR0cHM6Ly9wbGF5enR2LnBhZ2VzLmRldi9wcm9tby9tYXN0ZXIubTN1OA==",
+          "logo": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgyniKyW9pUz1OKx5bgzLASwGVSuP0e7hX9FxVMTJMHxhu8X0tpucgSplBZgM8pCYrJJH0P2_dTC1-wzp4mMUU4sKnOzghGPCwWdbYOOa4jTyhpr7ydNj-UK-bc56IMsk2H3WZJ-SzSZIk0dTpyABCFR2_zjC2_c86W1pv7odFBT_Y-hyJs62g-3zCJkPGd/s1024/1000398131.png",
+          "name": "Welcome to PlayZ TV",
+          "savedAt": 1796011756286,
+          "url": "https://playztv.pages.dev/promo/master.m3u8"
+        }
+      },
+      "watchHistory": {
+        "movies": {
+          "294254": {
+            "backdropPath": "/4mcOCiR06dqQ5eoEJcG3zvonjOa.jpg",
+            "duration": 7902816,
+            "isTv": false,
+            "overview": "Thomas and his fellow Gladers face their greatest challenge yet: searching for clues about the mysterious and powerful organization known as WCKD. Their journey takes them to the Scorch, a desolate landscape filled with unimaginable obstacles. Teaming up with resistance fighters, the Gladers take on WCKD’s vastly superior forces and uncover its shocking plans for them all.",
+            "playbackPosition": 1544997,
+            "posterPath": "/mYw7ZyejqSCPFlrT2jHZOESZDU3.jpg",
+            "progress": 19.54995535768516,
+            "releaseDate": "2015-09-09",
+            "title": "Maze Runner: The Scorch Trials",
+            "tmdbId": 294254,
+            "updatedAt": 1796005466095,
+            "voteAverage": 6.7270002365112305
+          },
+          "969681": {
+            "backdropPath": "/r08LxMJCbf1SiJIWeyH9aJmdqwC.jpg",
+            "duration": 8701320,
+            "isTv": false,
+            "overview": "Fighting crime full-time as Spider-Man in a world that doesn't remember him—and the pressure of seeing his old friends move on without him—sparks a change in Peter Parker he may not have the power to control. But that transformation might also be the only thing that can stop a shocking new threat to the city and those he loves - a powerful villain no one can even see.",
+            "playbackPosition": 40185,
+            "posterPath": "/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg",
+            "progress": 0.4618264814993587,
+            "releaseDate": "2026",
+            "title": "Spider-Man: Brand New Day",
+            "tmdbId": 969681,
+            "updatedAt": 1796011910046,
+            "voteAverage": 8.5
+          },
+          "1101412": {
+            "backdropPath": "/nGau0KBOaRILSK5MqFcuTfv7GMl.jpg",
+            "duration": 0,
+            "isTv": false,
+            "overview": "On a perilous climb across Thailand's Mount Kwan, two climbers become trapped thousands of feet above the ground, where vertigo-inducing heights, sheer exposure, and impossible odds turn every moment into a fight for survival.",
+            "playbackPosition": 287933,
+            "posterPath": "/fgSm5ylwiXbIHn8UbUXDjk9RRu4.jpg",
+            "progress": 0,
+            "releaseDate": "2026-09-01",
+            "title": "Fall 2: Deadpoint",
+            "tmdbId": 1101412,
+            "updatedAt": 1795990336857,
+            "voteAverage": 7.228000164031982
+          },
+          "1300968": {
+            "backdropPath": "/aqFZcr2dxSZ2UwWSo1WC6C0rwDf.jpg",
+            "duration": 0,
+            "isTv": false,
+            "overview": "Return to the world of Panem 24 years before Katniss Everdeen volunteers in her sister's place, commencing on the morning of the reaping of the 50th Hunger Games, also known as the Second Quarter Quell.",
+            "playbackPosition": 0,
+            "posterPath": "/5ffVOGY3x3Sn3jovzvycJeizpks.jpg",
+            "progress": 0,
+            "releaseDate": "2026-11-18",
+            "title": "The Hunger Games: Sunrise on the Reaping",
+            "tmdbId": 1300968,
+            "updatedAt": 1795990220881,
+            "voteAverage": 7.699999809265137
+          }
+        }
+      }
+    }
+  }
+}
