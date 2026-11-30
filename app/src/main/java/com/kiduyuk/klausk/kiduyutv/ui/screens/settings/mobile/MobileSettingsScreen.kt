@@ -182,6 +182,7 @@ fun MobileSettingsScreen(
     var showWhatsNewDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     var showSignInError by remember { mutableStateOf<String?>(null) }
+    var showAdLoadingDialog by remember { mutableStateOf(false) }
 
     // Auth state from AuthManager
     val isSignedIn by AuthManager.isSignedIn.collectAsState()
@@ -851,13 +852,14 @@ fun MobileSettingsScreen(
                         subtitle = "Support us by watching a short ad",
                         onClick = {
                             if (activity != null) {
+                                showAdLoadingDialog = true
                                 UnityAdManager.preloadAds(activity)
                                 RewardedFallbackDispatcher.showRewardedInterstitial(
                                     activity = activity,
                                     onRewarded = {
                                         Toast.makeText(context, "Thank you for your support!", Toast.LENGTH_SHORT).show()
                                     },
-                                    onDismissed = {}
+                                    onDismissed = { showAdLoadingDialog = false }
                                 )
                             }
                         }
@@ -1306,6 +1308,28 @@ fun MobileSettingsScreen(
                     Text("Cancel", color = PrimaryRed)
                 }
             }
+        )
+    }
+
+    if (showAdLoadingDialog) {
+        AlertDialog(
+            onDismissRequest = {},
+            containerColor = CardDark,
+            title = {
+                Text(
+                    "Ad loading",
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    "Please wait while an ad is being prepared.",
+                    color = TextSecondary,
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {}
         )
     }
 }

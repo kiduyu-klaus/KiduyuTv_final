@@ -130,6 +130,7 @@ class DirectStreamActivity : AppCompatActivity() {
     private var cloudflareDialog: AlertDialog? = null
     private var playbackErrorDialog: AlertDialog? = null
     private var streamAdPromptDialog: AlertDialog? = null
+    private var adLoadingDialog: AlertDialog? = null
     private val playerTooltips = mutableMapOf<View, Balloon>()
     private var activePlayerTooltip: Balloon? = null
     private var cloudflareProbeJob: Job? = null
@@ -821,12 +822,20 @@ class DirectStreamActivity : AppCompatActivity() {
             .setPositiveButton(android.R.string.ok) { currentDialog, _ ->
                 currentDialog.dismiss()
                 if (streamAdPromptDialog === currentDialog) streamAdPromptDialog = null
+                adLoadingDialog = MaterialAlertDialogBuilder(this)
+                    .setTitle("Ad loading")
+                    .setMessage("Please wait while an ad is being prepared.")
+                    .setCancelable(false)
+                    .create()
+                    .also { it.show() }
                 UnityAdManager.preloadAds(this)
                 RewardedFallbackDispatcher.showRewardedInterstitial(
                     activity = this,
                     onRewarded = {},
                     onDismissed = {
                         runOnUiThread {
+                            adLoadingDialog?.takeIf { it.isShowing }?.dismiss()
+                            adLoadingDialog = null
                             if (!isFinishing && !isDestroyed) onContinue()
                         }
                     }
@@ -3969,6 +3978,8 @@ class DirectStreamActivity : AppCompatActivity() {
         playbackErrorDialog = null
         streamAdPromptDialog?.takeIf { it.isShowing }?.dismiss()
         streamAdPromptDialog = null
+        adLoadingDialog?.takeIf { it.isShowing }?.dismiss()
+        adLoadingDialog = null
         playerTooltips.values.forEach(Balloon::dismiss)
         playerTooltips.clear()
         activePlayerTooltip = null
