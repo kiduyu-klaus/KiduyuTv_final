@@ -3,8 +3,8 @@
     "ads_configuration": {
       "admob": {
         "app_ids": {
-          "phone": "ca-app-pub-3803477439180910~5828761260",
-          "tv": "ca-app-pub-3803477439180910~5828761260"
+          "phone": "ca-app-pub-3803477439180910~6736398964",
+          "tv": "ca-app-pub-3803477439180910~6736398964"
         },
         "enabled": true,
         "production_ad_units": {

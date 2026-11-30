@@ -111,7 +111,7 @@ android {
             resValue "string", "app_name", "KiduyuTV"
             manifestPlaceholders = [
                 wortiseAppId: wortiseAppId,
-                admobAppId: "ca-app-pub-3803477439180910~5828761260"
+                admobAppId: "ca-app-pub-3803477439180910~6736398964"
             ]
         }
         tv {
@@ -121,7 +121,7 @@ android {
             resValue "string", "app_name", "KiduyuTV"
             manifestPlaceholders = [
                 wortiseAppId: wortiseAppId,
-                admobAppId: "ca-app-pub-3803477439180910~5828761260"
+                admobAppId: "ca-app-pub-3803477439180910~6736398964"
             ]
         }
     }
