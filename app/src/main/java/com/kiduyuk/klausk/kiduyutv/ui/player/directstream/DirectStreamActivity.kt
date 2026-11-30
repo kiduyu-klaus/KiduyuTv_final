@@ -829,7 +829,10 @@ class DirectStreamActivity : AppCompatActivity() {
                     .create()
                     .also { it.show() }
                 UnityAdManager.preloadAds(this)
-                RewardedFallbackDispatcher.showRewardedInterstitial(
+                // Try a standard rewarded ad first. RewardedFallbackDispatcher
+                // automatically falls back to a standard interstitial when no
+                // rewarded inventory is available.
+                RewardedFallbackDispatcher.show(
                     activity = this,
                     onRewarded = {},
                     onDismissed = {
