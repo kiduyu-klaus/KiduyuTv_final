@@ -283,7 +283,9 @@ object AdManager {
      * completes. A publisher configuration error must be fixed in the
      * console; it is not consent to request ads.
      */
-    private fun shouldShowAds(context: Context): Boolean = AdEligibility.canRequestAds(context)
+    private fun shouldShowAds(context: Context): Boolean =
+        AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.ADMOB) &&
+            AdEligibility.canRequestAds(context)
 
     // ── Interstitial ──────────────────────────────────────────────────────
 

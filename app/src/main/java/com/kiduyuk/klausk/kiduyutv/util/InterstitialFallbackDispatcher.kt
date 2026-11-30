@@ -70,6 +70,11 @@ object InterstitialFallbackDispatcher {
         fun showAdMobOrFinish() {
             if (!fallbackStarted.compareAndSet(false, true)) return
 
+            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.ADMOB)) {
+                complete()
+                return
+            }
+
             fun showReadyAdMob() {
                 if (activity.isFinishing || !AdEligibility.canRequestAds(activity)) {
                     AdEventReporter.report(placement.name, "interstitial", "none", "suppressed_ineligible")
@@ -118,6 +123,10 @@ object InterstitialFallbackDispatcher {
         }
 
         fun showInMobiOrFallback() {
+            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.INMOBI)) {
+                showAdMobOrFinish()
+                return
+            }
             if (InMobiAdManager.isInterstitialReady) {
                 Log.i(TAG, "Interstitial fallback: InMobi")
                 AdEventReporter.report(placement.name, "interstitial", "inmobi", "show_requested")
@@ -133,6 +142,10 @@ object InterstitialFallbackDispatcher {
         }
 
         fun showStartIoOrFallback() {
+            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.START_IO)) {
+                showInMobiOrFallback()
+                return
+            }
             Log.i(TAG, "Interstitial fallback: Start.io")
             AdEventReporter.report(placement.name, "interstitial", "startio", "show_requested")
             StartAppAdManager.showInterstitial(
@@ -142,7 +155,9 @@ object InterstitialFallbackDispatcher {
             )
         }
 
-        if (UnityAdManager.isInterstitialReady) {
+        if (AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS) &&
+            UnityAdManager.isInterstitialReady
+        ) {
             Log.i(TAG, "Interstitial fallback: Unity")
             AdEventReporter.report(placement.name, "interstitial", "unity", "show_requested")
             UnityAdManager.showInterstitial(

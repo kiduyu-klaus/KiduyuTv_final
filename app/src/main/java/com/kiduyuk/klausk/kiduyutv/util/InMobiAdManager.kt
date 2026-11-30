@@ -59,7 +59,9 @@ object InMobiAdManager {
 
     fun preloadAds(context: Context) {
         runOnMain {
-            if (!AdEligibility.canRequestSecondaryAds(context)) {
+            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.INMOBI) ||
+                !AdEligibility.canRequestSecondaryAds(context)
+            ) {
                 Log.i(TAG, "Consent does not permit InMobi requests")
                 return@runOnMain
             }
@@ -244,7 +246,8 @@ object InMobiAdManager {
         onUnavailable: () -> Unit = {}
     ) {
         runOnMain {
-            if (!FullscreenAdPolicy.canShowFullscreen(activity) ||
+            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.INMOBI) ||
+                !FullscreenAdPolicy.canShowFullscreen(activity) ||
                 !isInterstitialReady || activity.isFinishing || activity.isDestroyed ||
                 pendingInterstitialDismissed != null || pendingRewardedDismissed != null
             ) {
@@ -272,7 +275,8 @@ object InMobiAdManager {
         onUnavailable: () -> Unit = {}
     ) {
         runOnMain {
-            if (!FullscreenAdPolicy.canShowFullscreen(activity) ||
+            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.INMOBI) ||
+                !FullscreenAdPolicy.canShowFullscreen(activity) ||
                 !isRewardedReady || activity.isFinishing || activity.isDestroyed ||
                 pendingInterstitialDismissed != null || pendingRewardedDismissed != null
             ) {
@@ -301,7 +305,9 @@ object InMobiAdManager {
         onFailed: () -> Unit = {}
     ) {
         runOnMain {
-            if (!AdEligibility.canRequestSecondaryAds(activity) || !isInitialised || activity.isFinishing) {
+            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.INMOBI) ||
+                !AdEligibility.canRequestSecondaryAds(activity) || !isInitialised || activity.isFinishing
+            ) {
                 onFailed()
                 return@runOnMain
             }
@@ -396,7 +402,9 @@ object InMobiAdManager {
         val request = NativeLoadRequest()
         runOnMain {
             if (request.isCancelled()) return@runOnMain
-            if (!AdEligibility.canRequestSecondaryAds(context) || !isInitialised) {
+            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.INMOBI) ||
+                !AdEligibility.canRequestSecondaryAds(context) || !isInitialised
+            ) {
                 onFailed()
                 return@runOnMain
             }

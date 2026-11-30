@@ -91,7 +91,9 @@ object RewardedFallbackDispatcher {
             // Keep rewarded inventory warm for the next explicit support request.
             if (format == "rewarded") AdManager.preloadRewarded(activity)
             else AdManager.preloadRewardedInterstitial(activity)
-            UnityAdManager.preloadAds(activity)
+            if (AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS)) {
+                UnityAdManager.preloadAds(activity)
+            }
             InterstitialFallbackDispatcher.show(
                 activity = activity,
                 placement = InterstitialFallbackDispatcher.Placement.CONTENT_TRANSITION,
@@ -100,6 +102,10 @@ object RewardedFallbackDispatcher {
         }
 
         fun showAdMobOrFallback() {
+            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.ADMOB)) {
+                showStandardFallback()
+                return
+            }
             fun showReadyAdMob() {
                 if (activity.isFinishing || !AdEligibility.canRequestAds(activity)) {
                     finish()
@@ -139,6 +145,10 @@ object RewardedFallbackDispatcher {
         }
 
         fun showInMobiOrFallback() {
+            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.INMOBI)) {
+                showAdMobOrFallback()
+                return
+            }
             if (format == "rewarded" && InMobiAdManager.isRewardedReady) {
                 Log.i(TAG, "$format fallback: InMobi")
                 AdEventReporter.report("reward_unlock", format, "inmobi", "show_requested")
@@ -159,6 +169,10 @@ object RewardedFallbackDispatcher {
                 finish()
                 return
             }
+            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.START_IO)) {
+                showInMobiOrFallback()
+                return
+            }
             Log.i(TAG, "$format fallback: Start.io")
             StartAppAdManager.showRewarded(
                 activity = activity,
@@ -168,7 +182,9 @@ object RewardedFallbackDispatcher {
             )
         }
 
-        if (UnityAdManager.isRewardedReady) {
+        if (AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS) &&
+            UnityAdManager.isRewardedReady
+        ) {
             Log.i(TAG, "$format fallback: Unity")
             UnityAdManager.showRewarded(
                 activity = activity,

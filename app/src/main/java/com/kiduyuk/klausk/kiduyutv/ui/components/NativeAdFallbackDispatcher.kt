@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -22,7 +23,7 @@ object NativeAdFallbackDispatcher {
 
     private const val TAG = "NativeAdFallbackDispatcher"
     private val nextNetwork = AtomicInteger(0)
-    private val networks = listOf(
+    private val allNetworks = listOf(
         NativeAdNetwork.START_IO,
         NativeAdNetwork.INMOBI,
         NativeAdNetwork.ADMOB
@@ -32,7 +33,12 @@ object NativeAdFallbackDispatcher {
     fun Render(
         modifier: Modifier = Modifier
     ) {
-        val initialIndex = remember { nextNetwork.getAndIncrement().floorMod(networks.size) }
+        val networks = allNetworks.filter { it.isEnabled() }
+        if (networks.isEmpty()) {
+            Log.i(TAG, "No native ad networks are enabled")
+            return
+        }
+        val initialIndex = remember(networks) { nextNetwork.getAndIncrement().floorMod(networks.size) }
         var networkIndex by remember { mutableIntStateOf(initialIndex) }
         var attempt by remember { mutableIntStateOf(0) }
         val network = networks[networkIndex]
@@ -80,5 +86,13 @@ object NativeAdFallbackDispatcher {
         START_IO("Start.io"),
         INMOBI("InMobi"),
         ADMOB("AdMob")
+
+        fun isEnabled(): Boolean = AdsConfigurationManager.isEnabled(
+            when (this) {
+                START_IO -> AdsConfigurationManager.Network.START_IO
+                INMOBI -> AdsConfigurationManager.Network.INMOBI
+                ADMOB -> AdsConfigurationManager.Network.ADMOB
+            }
+        )
     }
 }

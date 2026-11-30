@@ -74,6 +74,7 @@ import com.kiduyuk.klausk.kiduyutv.util.UpdateUtil
 import com.kiduyuk.klausk.kiduyutv.util.ConsentManager
 import com.kiduyuk.klausk.kiduyutv.util.StartAppAdManager
 import com.kiduyuk.klausk.kiduyutv.util.AdManager
+import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 import com.kiduyuk.klausk.kiduyutv.util.AppOpenAdObserver
 import com.kiduyuk.klausk.kiduyutv.util.UnityAdManager
 import com.kiduyuk.klausk.kiduyutv.util.WortiseAdManager
@@ -325,29 +326,29 @@ class SplashActivity : ComponentActivity() {
         // Request GDPR consent before initializing ads
         // Initialize all ad networks only after consent is resolved.
         ConsentManager.requestConsent(this) {
-            Log.i(
-                TAG,
-                "Ad startup: fireTv=${UpdateUtil.isFireTvDevice(this@SplashActivity)}, " +
-                    "tv=${UpdateUtil.isTvDevice(this@SplashActivity)}, " +
-                    "ump=${ConsentManager.canRequestAds(this@SplashActivity)}, " +
-                    "secondary=${AdEligibility.canRequestSecondaryAds(this@SplashActivity)}"
-            )
-            StartAppAdManager.preloadAds(this@SplashActivity)
-            UnityAdManager.preloadAds(this@SplashActivity)
-            InMobiAdManager.preloadAds(this@SplashActivity)
-            // WortiseAdManager.preloadAds(this@SplashActivity) // Temporarily disabled.
-            // Match the Google sample: wait for the SDK before considering
-            // consent handling complete, so ad placements can load afterward.
-            AdManager.initAndAwait(this@SplashActivity) {
-                adsConsentHandled = true
+            lifecycleScope.launch {
+                val networks = AdsConfigurationManager.awaitLoaded()
+                Log.i(TAG, "Ad startup config: $networks")
+                if (networks.startIo) StartAppAdManager.preloadAds(this@SplashActivity)
+                if (networks.unity) UnityAdManager.preloadAds(this@SplashActivity)
+                if (networks.inmobi) InMobiAdManager.preloadAds(this@SplashActivity)
+                if (networks.wortise) WortiseAdManager.preloadAds(this@SplashActivity)
+                if (networks.admob) {
+                    AdManager.initAndAwait(this@SplashActivity) { adsConsentHandled = true }
+                } else {
+                    adsConsentHandled = true
+                }
             }
         }
 
         // Like the Google samples, initialize immediately if UMP's stored
         // consent from a previous session already permits ad requests.
         if (ConsentManager.canRequestAds(this)) {
-            AdManager.initAndAwait(this@SplashActivity) {}
-            InMobiAdManager.preloadAds(this@SplashActivity)
+            lifecycleScope.launch {
+                val networks = AdsConfigurationManager.awaitLoaded()
+                if (networks.admob) AdManager.initAndAwait(this@SplashActivity) {}
+                if (networks.inmobi) InMobiAdManager.preloadAds(this@SplashActivity)
+            }
         }
 
         checkForUpdatesFromFirebase()

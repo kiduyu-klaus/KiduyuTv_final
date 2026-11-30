@@ -18,6 +18,7 @@ import com.kiduyuk.klausk.kiduyutv.data.repository.MyListManager
 import com.kiduyuk.klausk.kiduyutv.network.AndroidApp
 import com.kiduyuk.klausk.kiduyutv.network.NetworkConnectivityChecker
 import com.kiduyuk.klausk.kiduyutv.util.AdUnitIds
+import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 import com.kiduyuk.klausk.kiduyutv.util.AppOpenAdObserver
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 import com.kiduyuk.klausk.kiduyutv.util.FirebaseManager
@@ -74,7 +75,9 @@ class KiduyuTvApp : MultiDexApplication(), ImageLoaderFactory {
         // Initialize Firebase Realtime Database with persistence
         FirebaseDatabase.getInstance().setPersistenceEnabled(true)
 
-        // Load Google ad unit IDs and test-ad flag from Firebase app_config.
+        // Load public ad-network enablement and Google ad configuration before
+        // authentication; app_config is readable for anonymous users.
+        AdsConfigurationManager.startFirebaseSync()
         AdUnitIds.startFirebaseSync()
 
         // 1. Initialize AuthManager FIRST to restore persisted login from SharedPreferences

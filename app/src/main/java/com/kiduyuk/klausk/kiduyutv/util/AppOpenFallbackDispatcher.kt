@@ -18,7 +18,9 @@ object AppOpenFallbackDispatcher {
             FullscreenAdPolicy.endRequest()
             onComplete()
         }
-        if (!AdEligibility.canRequestAds(activity)) {
+        if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.ADMOB) ||
+            !AdEligibility.canRequestAds(activity)
+        ) {
             complete()
             return
         }

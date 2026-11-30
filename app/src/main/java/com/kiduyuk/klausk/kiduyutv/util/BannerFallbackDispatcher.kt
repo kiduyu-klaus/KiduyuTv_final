@@ -64,6 +64,10 @@ object BannerFallbackDispatcher {
 
         fun loadAdMob() {
             if (!isCurrent(ADMOB_STAGE) || stopIfIneligible(ADMOB_STAGE)) return
+            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.ADMOB)) {
+                finish(ADMOB_STAGE, "none", "disabled", clearContainer = true)
+                return
+            }
             Log.i(TAG, "Banner fallback: AdMob")
             container.removeAllViews()
             adMobView.adListener = object : AdListener() {
@@ -104,6 +108,10 @@ object BannerFallbackDispatcher {
 
         fun loadInMobi() {
             if (!isCurrent(INMOBI_STAGE) || stopIfIneligible(INMOBI_STAGE)) return
+            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.INMOBI)) {
+                if (move(INMOBI_STAGE, ADMOB_STAGE)) loadAdMob()
+                return
+            }
             Log.i(TAG, "Banner fallback: InMobi")
             mainHandler.postDelayed({
                 if (move(INMOBI_STAGE, ADMOB_STAGE)) {
@@ -130,6 +138,10 @@ object BannerFallbackDispatcher {
 
         fun loadStartIo() {
             if (!isCurrent(START_IO_STAGE) || stopIfIneligible(START_IO_STAGE)) return
+            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.START_IO)) {
+                if (move(START_IO_STAGE, INMOBI_STAGE)) loadInMobi()
+                return
+            }
             Log.i(TAG, "Banner fallback: Start.io")
             mainHandler.postDelayed({
                 if (move(START_IO_STAGE, INMOBI_STAGE)) {
@@ -154,6 +166,10 @@ object BannerFallbackDispatcher {
 
         fun loadUnity() {
             if (!isCurrent(UNITY_STAGE) || stopIfIneligible(UNITY_STAGE)) return
+            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS)) {
+                if (move(UNITY_STAGE, START_IO_STAGE)) loadStartIo()
+                return
+            }
             Log.i(TAG, "Banner fallback: Unity")
             mainHandler.postDelayed({
                 if (move(UNITY_STAGE, START_IO_STAGE)) {

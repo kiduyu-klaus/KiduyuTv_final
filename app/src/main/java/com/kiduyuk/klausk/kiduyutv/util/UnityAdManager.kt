@@ -82,7 +82,9 @@ object UnityAdManager {
     val isRewardedReady: Boolean
         get() = rewardedAd != null
 
-    private fun shouldShowAds(context: Context): Boolean = AdEligibility.canRequestSecondaryAds(context)
+    private fun shouldShowAds(context: Context): Boolean =
+        AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS) &&
+            AdEligibility.canRequestSecondaryAds(context)
 
     /**
      * Initialize and pre-load Unity Ads after the app's consent flow completes.
