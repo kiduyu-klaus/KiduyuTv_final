@@ -157,9 +157,7 @@ class TraktRepository @Inject constructor(
      * Get user's collection (movies and shows added to library).
      */
     fun getCollection(
-        type: String = "movies",
-        page: Int = 1,
-        limit: Int = 100
+        type: String = "movies"
     ): Flow<Result<List<TraktCollectionItem>>> = flow {
         try {
             val token = traktAuthManager.getValidAccessToken()
@@ -170,9 +168,7 @@ class TraktRepository @Inject constructor(
 
             val response = traktApiService.getCollection(
                 token = "Bearer $token",
-                type = type,
-                page = page,
-                limit = limit
+                type = type
             )
             if (response.isSuccessful && response.body() != null) {
                 emit(Result.success(response.body()!!))
@@ -185,48 +181,13 @@ class TraktRepository @Inject constructor(
     }
 
     /**
-     * Get the user's complete collection by requesting every Trakt page.
-     * Trakt returns fewer than [limit] items on the final page.
+     * Get the user's complete collection from Trakt's sync endpoint.
+     * Unlike history and other list endpoints, this endpoint returns the full
+     * collection and does not require client-side pagination.
      */
     fun getAllCollection(
-        type: String = "movies",
-        limit: Int = 100
-    ): Flow<Result<List<TraktCollectionItem>>> = flow {
-        try {
-            val token = traktAuthManager.getValidAccessToken()
-            if (token == null) {
-                emit(Result.failure(Exception("Not authenticated with Trakt.tv")))
-                return@flow
-            }
-
-            val allItems = mutableListOf<TraktCollectionItem>()
-            var page = 1
-
-            while (true) {
-                val response = traktApiService.getCollection(
-                    token = "Bearer $token",
-                    type = type,
-                    page = page,
-                    limit = limit
-                )
-
-                if (!response.isSuccessful || response.body() == null) {
-                    emit(Result.failure(Exception("Failed to fetch collection page $page: ${response.code()}")))
-                    return@flow
-                }
-
-                val pageItems = response.body().orEmpty()
-                allItems += pageItems
-
-                if (pageItems.size < limit) break
-                page++
-            }
-
-            emit(Result.success(allItems))
-        } catch (e: Exception) {
-            emit(Result.failure(e))
-        }
-    }
+        type: String = "movies"
+    ): Flow<Result<List<TraktCollectionItem>>> = getCollection(type)
 
     /**
      * Get user's watchlist.

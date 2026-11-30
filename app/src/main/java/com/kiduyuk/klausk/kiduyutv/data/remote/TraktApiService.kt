@@ -183,20 +183,19 @@ interface TraktApiService {
     // ── Collection ──────────────────────────────────────────────────────────
 
     /**
-     * Get user's collection
+     * Get the user's complete collection. The sync endpoint returns the full
+     * collection and does not use the history-style page/limit parameters.
      */
-    @GET("users/me/collection/{type}")
+    @GET("sync/collection/{type}")
     suspend fun getCollection(
         @Header("Authorization") token: String,
-        @Path("type") type: String = "movies",
-        @Query("page") page: Int = 1,
-        @Query("limit") limit: Int = 100
+        @Path("type") type: String = "movies"
     ): Response<List<TraktCollectionItem>>
 
     // ── Recommendations ──────────────────────────────────────────────────────
     // NOTE: /recommendations/{type} returns a FLAT array of movie or show
     // objects directly — there is no {rank, listed_at, movie/show} wrapper
-    // like /sync/watchlist or /users/me/collection use. Two typed endpoints
+    // like /sync/watchlist or /sync/collection use. Two typed endpoints
     // are used here instead of one generic one, since Retrofit can't branch
     // the return type on a runtime "movies"/"shows" string.
 

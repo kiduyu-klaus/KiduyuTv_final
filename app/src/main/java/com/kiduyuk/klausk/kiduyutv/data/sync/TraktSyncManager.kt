@@ -3,6 +3,7 @@ package com.kiduyuk.klausk.kiduyutv.data.sync
 import android.content.Context
 import android.content.SharedPreferences
 import com.google.gson.Gson
+import com.kiduyuk.klausk.kiduyutv.data.model.trakt.TraktCollectionItem
 import com.kiduyuk.klausk.kiduyutv.data.repository.TraktRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -87,20 +88,28 @@ class TraktSyncManager @Inject constructor(
     }
 
     /**
-     * Sync collection from Trakt.
+     * Sync both movie and TV collections from Trakt.
      */
     private suspend fun syncCollection() {
-        traktRepository.getCollection("movies")
-            .collect { result ->
-                result.fold(
-                    onSuccess = { collection ->
-                        storeCollection(collection)
-                    },
-                    onFailure = { error ->
-                        error.printStackTrace()
-                    }
-                )
-            }
+        val collections = mutableListOf<TraktCollectionItem>()
+
+        for (type in listOf("movies", "shows")) {
+            traktRepository.getCollection(type)
+                .collect { result ->
+                    result.fold(
+                        onSuccess = { collection ->
+                            collections += collection
+                        },
+                        onFailure = { error ->
+                            error.printStackTrace()
+                        }
+                    )
+                }
+        }
+
+        if (collections.isNotEmpty()) {
+            storeCollection(collections)
+        }
     }
 
     /**
