@@ -114,9 +114,6 @@ class SettingsViewModel : ViewModel() {
                 )
             }
 
-            // Load ads disabled setting
-            _uiState.update { it.copy(isAdsDisabled = settingsManager.isAdsDisabled()) }
-
             // Fetch cache size
             val size = withContext(Dispatchers.IO) {
                 getFolderSize(context.cacheDir)
@@ -804,8 +801,6 @@ data class SettingsUiState(
     val directStreamPlayer: String = com.kiduyuk.klausk.kiduyutv.util.SettingsManager.PLAYER_EXOPLAYER,
     // Direct-stream backend preference
     val directStreamEndpoint: String = "",
-    // Ads disabled setting
-    val isAdsDisabled: Boolean = false,
     // Update check states
     val isCheckingForUpdates: Boolean = false,
     val updateCheckResult: String? = null,

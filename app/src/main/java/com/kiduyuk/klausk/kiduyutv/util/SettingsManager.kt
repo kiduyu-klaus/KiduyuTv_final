@@ -145,21 +145,6 @@ class SettingsManager(context: Context) {
         return preferences.getBoolean(KEY_HIDE_18_PLUS_CHANNELS, false)
     }
 
-    /**
-     * Saves the ads disabled preference.
-     * @param disabled true to disable all ads, false to enable ads
-     */
-    fun setAdsDisabled(disabled: Boolean) {
-        preferences.edit().putBoolean(KEY_ADS_DISABLED, disabled).apply()
-    }
-
-    /**
-     * Returns true if ads are disabled, false otherwise.
-     */
-    fun isAdsDisabled(): Boolean {
-        //return preferences.getBoolean(KEY_ADS_DISABLED, false)
-        return false // Always return false to enable ads, regardless of user preference
-    }
 
     /**
      * Returns a unique device ID for Firebase user identification.
@@ -197,7 +182,6 @@ class SettingsManager(context: Context) {
         private const val KEY_DIRECT_STREAM_ENDPOINT = "direct_stream_endpoint"
         private const val KEY_DIRECT_STREAM_ENDPOINT_OPTIONS = "direct_stream_endpoint_options"
         private const val KEY_DEVICE_ID = "device_id"
-        private const val KEY_ADS_DISABLED = "ads_disabled"
         private const val KEY_DIRECT_STREAM_ENABLED = "direct_stream_enabled"
         private const val KEY_WEB_SNIFFER_ENABLED = "web_sniffer_enabled"
         private const val KEY_DADDYLIVE_ENABLED = "daddylive_enabled"
