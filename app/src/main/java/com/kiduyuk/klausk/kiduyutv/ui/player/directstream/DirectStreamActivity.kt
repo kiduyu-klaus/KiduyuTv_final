@@ -83,7 +83,6 @@ import com.kiduyuk.klausk.kiduyutv.util.FirebaseManager
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
 import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
-import com.kiduyuk.klausk.kiduyutv.util.FullscreenAdPolicy
 import com.kiduyuk.klausk.kiduyutv.util.UnityAdManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -858,9 +857,7 @@ class DirectStreamActivity : AppCompatActivity() {
             }
         }
 
-        if (!AdEligibility.canRequestSecondaryAds(this) ||
-            !FullscreenAdPolicy.canShowFullscreen(this)
-        ) {
+        if (!AdEligibility.canRequestSecondaryAds(this)) {
             finish(false)
             return
         }
@@ -891,8 +888,7 @@ class DirectStreamActivity : AppCompatActivity() {
         fun tryUnityInterstitial() {
             if (terminal.get()) return
             if (isFinishing || isDestroyed ||
-                !AdEligibility.canRequestSecondaryAds(this) ||
-                !FullscreenAdPolicy.canShowInterstitial(this)
+                !AdEligibility.canRequestSecondaryAds(this)
             ) {
                 finish(false)
                 return
@@ -902,14 +898,12 @@ class DirectStreamActivity : AppCompatActivity() {
             waitForInventory(
                 isReady = { UnityAdManager.isInterstitialReady },
                 onReady = {
-                    if (!FullscreenAdPolicy.canShowInterstitial(this)) {
-                        finish(false)
-                        return@waitForInventory
-                    }
+                    Toast.makeText(this, "interstitial ad loaded", Toast.LENGTH_LONG).show()
                     UnityAdManager.showInterstitial(
                         activity = this,
                         onDismissed = { finish(true) },
-                        onUnavailable = { finish(false) }
+                        onUnavailable = { finish(false) },
+                        ignoreCooldown = true
                     )
                 },
                 onTimeout = { finish(false) }
@@ -921,15 +915,13 @@ class DirectStreamActivity : AppCompatActivity() {
         waitForInventory(
             isReady = { UnityAdManager.isRewardedReady },
             onReady = {
-                if (!FullscreenAdPolicy.canShowFullscreen(this)) {
-                    finish(false)
-                    return@waitForInventory
-                }
+                Toast.makeText(this, "rewarded ad loaded", Toast.LENGTH_LONG).show()
                 UnityAdManager.showRewarded(
                     activity = this,
                     onRewarded = {},
                     onDismissed = { finish(true) },
-                    onUnavailable = { runOnUiThread { tryUnityInterstitial() } }
+                    onUnavailable = { runOnUiThread { tryUnityInterstitial() } },
+                    ignoreCooldown = true
                 )
             },
             onTimeout = { tryUnityInterstitial() }

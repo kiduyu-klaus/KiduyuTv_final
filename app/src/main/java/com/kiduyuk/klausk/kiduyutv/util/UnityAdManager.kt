@@ -36,7 +36,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * Safe to call even if the SDK failed to initialise: methods no-op and
  * invoke callbacks so the app flow continues.
  *
- * Interstitial frequency is guarded by [FullscreenAdPolicy] (2 min globally).
+ * Full-screen displays use [FullscreenAdPolicy]'s two-minute cooldown by default;
+ * specific flows may explicitly bypass it for a show request.
  */
 @OptIn(UnityAdsExperimental::class)
 object UnityAdManager {
@@ -382,7 +383,8 @@ object UnityAdManager {
     fun showInterstitial(
         activity: Activity,
         onDismissed: () -> Unit = {},
-        onUnavailable: (() -> Unit)? = null
+        onUnavailable: (() -> Unit)? = null,
+        ignoreCooldown: Boolean = false
     ) {
         if (!shouldShowAds(activity)) {
             onDismissed()
@@ -394,7 +396,7 @@ object UnityAdManager {
             preloadAds(activity)
             return
         }
-        if (!FullscreenAdPolicy.canShowInterstitial(activity)) {
+        if (!ignoreCooldown && !FullscreenAdPolicy.canShowInterstitial(activity)) {
             onDismissed()
             return
         }
@@ -463,13 +465,14 @@ object UnityAdManager {
         activity: Activity,
         onRewarded: () -> Unit = {},
         onDismissed: () -> Unit = {},
-        onUnavailable: (() -> Unit)? = null
+        onUnavailable: (() -> Unit)? = null,
+        ignoreCooldown: Boolean = false
     ) {
         if (!shouldShowAds(activity)) {
             onDismissed()
             return
         }
-        if (!FullscreenAdPolicy.canShowFullscreen(activity)) {
+        if (!ignoreCooldown && !FullscreenAdPolicy.canShowFullscreen(activity)) {
             Log.i(TAG, "Unity rewarded skipped - fullscreen cooldown is active")
             onDismissed()
             return

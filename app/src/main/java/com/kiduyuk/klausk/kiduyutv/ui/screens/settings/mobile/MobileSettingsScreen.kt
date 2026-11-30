@@ -126,7 +126,6 @@ import com.kiduyuk.klausk.kiduyutv.util.AdManager
 import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 import com.kiduyuk.klausk.kiduyutv.util.ConsentManager
-import com.kiduyuk.klausk.kiduyutv.util.FullscreenAdPolicy
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
 import com.kiduyuk.klausk.kiduyutv.util.SettingsManager
 import com.kiduyuk.klausk.kiduyutv.util.TraktAuthManager
@@ -231,8 +230,7 @@ fun MobileSettingsScreen(
         }
 
         if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS) ||
-            !AdEligibility.canRequestSecondaryAds(adActivity) ||
-            !FullscreenAdPolicy.canShowFullscreen(adActivity)
+            !AdEligibility.canRequestSecondaryAds(adActivity)
         ) {
             finish(false)
             return
@@ -264,8 +262,7 @@ fun MobileSettingsScreen(
         fun tryUnityInterstitial() {
             if (terminal.get()) return
             if (adActivity.isFinishing || adActivity.isDestroyed ||
-                !AdEligibility.canRequestSecondaryAds(adActivity) ||
-                !FullscreenAdPolicy.canShowInterstitial(adActivity)
+                !AdEligibility.canRequestSecondaryAds(adActivity)
             ) {
                 finish(false)
                 return
@@ -275,14 +272,12 @@ fun MobileSettingsScreen(
             waitForInventory(
                 isReady = { UnityAdManager.isInterstitialReady },
                 onReady = {
-                    if (!FullscreenAdPolicy.canShowInterstitial(adActivity)) {
-                        finish(false)
-                        return@waitForInventory
-                    }
+                    Toast.makeText(adActivity, "interstitial ad loaded", Toast.LENGTH_LONG).show()
                     UnityAdManager.showInterstitial(
                         activity = adActivity,
                         onDismissed = { finish(true) },
-                        onUnavailable = { finish(false) }
+                        onUnavailable = { finish(false) },
+                        ignoreCooldown = true
                     )
                 },
                 onTimeout = { finish(false) }
@@ -293,15 +288,13 @@ fun MobileSettingsScreen(
         waitForInventory(
             isReady = { UnityAdManager.isRewardedReady },
             onReady = {
-                if (!FullscreenAdPolicy.canShowFullscreen(adActivity)) {
-                    finish(false)
-                    return@waitForInventory
-                }
+                Toast.makeText(adActivity, "rewarded ad loaded", Toast.LENGTH_LONG).show()
                 UnityAdManager.showRewarded(
                     activity = adActivity,
                     onRewarded = {},
                     onDismissed = { finish(true) },
-                    onUnavailable = { mainHandler.post { tryUnityInterstitial() } }
+                    onUnavailable = { mainHandler.post { tryUnityInterstitial() } },
+                    ignoreCooldown = true
                 )
             },
             onTimeout = { tryUnityInterstitial() }
