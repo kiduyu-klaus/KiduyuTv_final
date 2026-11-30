@@ -375,7 +375,17 @@ object AdManager {
                 onDismissed()
             }
         }
-        ad.show(activity)
+        try {
+            ad.show(activity)
+        } catch (error: Exception) {
+            // The SDK can throw before FullScreenContentCallback is invoked.
+            // Complete the request so fallback dispatchers can release
+            // FullscreenAdPolicy's in-process request guard.
+            Log.e(TAG, "Interstitial show threw before callback", error)
+            interstitialAd = null
+            preloadInterstitial(activity)
+            onDismissed()
+        }
     }
 
     // ── Rewarded ──────────────────────────────────────────────────────────
@@ -469,9 +479,16 @@ object AdManager {
                 onDismissed()
             }
         }
-        ad.show(activity) { rewardItem ->
-            Log.i(TAG, "User rewarded: ${rewardItem.amount} ${rewardItem.type}")
-            onRewarded()
+        try {
+            ad.show(activity) { rewardItem ->
+                Log.i(TAG, "User rewarded: ${rewardItem.amount} ${rewardItem.type}")
+                onRewarded()
+            }
+        } catch (error: Exception) {
+            Log.e(TAG, "Rewarded ad show threw before callback", error)
+            rewardedAd = null
+            preloadRewarded(activity)
+            onDismissed()
         }
     }
 
@@ -574,9 +591,16 @@ object AdManager {
             }
         }
 
-        ad.show(activity) { rewardItem ->
-            Log.i(TAG, "Rewarded interstitial reward: ${rewardItem.amount} ${rewardItem.type}")
-            onRewarded()
+        try {
+            ad.show(activity) { rewardItem ->
+                Log.i(TAG, "Rewarded interstitial reward: ${rewardItem.amount} ${rewardItem.type}")
+                onRewarded()
+            }
+        } catch (error: Exception) {
+            Log.e(TAG, "Rewarded interstitial show threw before callback", error)
+            rewardedInterstitialAd = null
+            preloadRewardedInterstitial(activity)
+            onDismissed()
         }
     }
 
@@ -675,7 +699,14 @@ object AdManager {
 
         appOpenShowing = true
         appOpenAd = null
-        ad.show(activity)
+        try {
+            ad.show(activity)
+        } catch (error: Exception) {
+            Log.e(TAG, "App open ad show threw before callback", error)
+            appOpenShowing = false
+            onShowAdComplete()
+            preloadAppOpen(activity)
+        }
     }
 
     private fun isAppOpenAdAvailable(): Boolean {
