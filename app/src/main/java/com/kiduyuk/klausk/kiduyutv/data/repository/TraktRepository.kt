@@ -19,8 +19,6 @@ import com.kiduyuk.klausk.kiduyutv.data.remote.TraktApiService
 import com.kiduyuk.klausk.kiduyutv.util.TraktAuthManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import javax.inject.Inject
-import javax.inject.Singleton
 
 private const val TAG = "TraktRepository"
 
@@ -34,8 +32,7 @@ data class TraktWatchHistoryPage(
  * Repository for Trakt.tv API operations.
  * Handles data fetching and syncing with Trakt services.
  */
-@Singleton
-class TraktRepository @Inject constructor(
+class TraktRepository(
     private val traktApiService: TraktApiService,
     private val traktAuthManager: TraktAuthManager
 ) {

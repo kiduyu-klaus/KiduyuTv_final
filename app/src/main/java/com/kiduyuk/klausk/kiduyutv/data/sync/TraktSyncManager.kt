@@ -12,15 +12,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Manages synchronization between local app data and Trakt.tv.
  * Handles watch history syncing and background updates.
  */
-@Singleton
-class TraktSyncManager @Inject constructor(
+class TraktSyncManager(
     private val context: Context,
     private val traktRepository: TraktRepository
 ) {

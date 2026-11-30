@@ -50,5 +50,4 @@
 -dontwarn org.joda.money.**
 -dontwarn org.jetbrains.annotations.**
 -dontwarn javax.annotation.**
--dontwarn javax.inject.**
 -dontwarn sun.misc.**
