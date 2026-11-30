@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.ViewGroup
+import android.widget.Toast
 import com.inmobi.ads.InMobiAdRequestStatus
 import com.inmobi.ads.InMobiBanner
 import com.inmobi.ads.InMobiInterstitial
@@ -87,6 +88,11 @@ object InMobiAdManager {
                         if (error == null) {
                             isInitialised = true
                             Log.i(TAG, "InMobi initialized: ${InMobiSdk.getVersion()}")
+                            Toast.makeText(
+                                context.applicationContext,
+                                "InMobi initialized successfully",
+                                Toast.LENGTH_LONG
+                            ).show()
                             preloadFullscreenAds()
                         } else {
                             isInitialised = false

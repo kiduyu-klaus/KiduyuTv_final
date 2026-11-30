@@ -8,6 +8,7 @@ import android.os.Looper
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import com.kiduyuk.klausk.kiduyutv.BuildConfig
 import com.startapp.sdk.ads.banner.BannerCreator
 import com.startapp.sdk.ads.banner.BannerFormat
@@ -62,6 +63,11 @@ object StartAppAdManager {
                             _isInitialisedState.value = true
                             applyConsent(context)
                             Log.i(TAG, "Start.io initialization completed")
+                            Toast.makeText(
+                                context.applicationContext,
+                                "Start.io initialized successfully",
+                                Toast.LENGTH_LONG
+                            ).show()
                             val pending = synchronized(pendingInitializationActions) {
                                 pendingInitializationActions.toList().also { pendingInitializationActions.clear() }
                             }

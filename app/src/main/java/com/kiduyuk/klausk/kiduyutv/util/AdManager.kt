@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.compose.ui.platform.ComposeView
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdListener
@@ -18,6 +19,7 @@ import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.OnAdInspectorClosedListener
 import com.google.android.gms.ads.RequestConfiguration
 import com.google.android.gms.ads.VideoOptions
+import com.google.android.gms.ads.initialization.AdapterStatus
 import com.google.android.gms.ads.appopen.AppOpenAd
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
@@ -185,6 +187,7 @@ object AdManager {
         val statuses = initStatus.adapterStatusMap.entries
             .joinToString { "${it.key}: ${it.value.initializationState}" }
         Log.i(TAG, "MobileAds initialised — $statuses")
+        Toast.makeText(context.applicationContext, "AdMob initialized successfully", Toast.LENGTH_LONG).show()
         val metaStatus = initStatus.adapterStatusMap.entries.firstOrNull { entry ->
             entry.key.contains("facebook", ignoreCase = true) ||
                 entry.key.contains("audience", ignoreCase = true)
@@ -201,6 +204,13 @@ object AdManager {
                 "Meta Audience Network adapter: ${metaStatus.value.initializationState} " +
                     "(${metaStatus.value.description})"
             )
+            if (metaStatus.value.initializationState == AdapterStatus.State.READY) {
+                Toast.makeText(
+                    context.applicationContext,
+                    "Meta Audience Network initialized successfully",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
         }
 
         preloadInterstitial(context)

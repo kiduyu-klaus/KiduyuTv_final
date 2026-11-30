@@ -3,8 +3,11 @@
 import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.ViewGroup
+import android.widget.Toast
 import com.wortise.ads.AdError
 import com.wortise.ads.AdSize
 import com.wortise.ads.RevenueData
@@ -34,6 +37,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 object WortiseAdManager {
 
     private const val TAG = "WortiseAdManager"
+    private val mainHandler = Handler(Looper.getMainLooper())
     private const val AD_UNIT_APP_OPEN = "5845bc27-cc4f-4a4d-b765-92a0ce8e8322"
     private const val AD_UNIT_BANNER = "47c5c956-d872-4246-aee5-78f87d4a94f4"
     private const val AD_UNIT_INTERSTITIAL = "6fae5513-bc81-4186-b0a1-69204056b6de"
@@ -139,8 +143,18 @@ object WortiseAdManager {
     }
 
     private fun onSdkInitialized(context: Context) {
+        val newlyInitialized = !sdkInitialized
         sdkInitialized = true
         Log.i(TAG, "Wortise SDK initialized")
+        if (newlyInitialized) {
+            mainHandler.post {
+                Toast.makeText(
+                    context.applicationContext,
+                    "Wortise SDK initialized successfully",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
         requestWortiseConsentAndLoad(context)
     }
 

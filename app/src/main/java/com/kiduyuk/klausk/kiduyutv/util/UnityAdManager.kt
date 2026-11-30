@@ -7,6 +7,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.ViewGroup
+import android.widget.Toast
 import com.kiduyuk.klausk.kiduyutv.BuildConfig
 import com.unity3d.ads.AdExpiredListener
 import com.unity3d.ads.BannerAd
@@ -120,6 +121,13 @@ object UnityAdManager {
                     initializationInProgress.set(false)
                     isInitialised = true
                     Log.i(TAG, "Unity Ads initialized")
+                    mainHandler.post {
+                        Toast.makeText(
+                            context.applicationContext,
+                            "Unity Ads initialized successfully",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                     loadFullscreenPlacements()
                 } else {
                     initializationInProgress.set(false)
