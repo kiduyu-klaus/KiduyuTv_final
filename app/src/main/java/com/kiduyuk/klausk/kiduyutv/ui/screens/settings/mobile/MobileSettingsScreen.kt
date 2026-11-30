@@ -133,6 +133,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 private fun String.displayDirectStreamCategory(): String = when (lowercase()) {
+    "movies" -> "Movies"
+    "tv" -> "TV"
     "moviestv" -> "Movies & TV"
     "anime" -> "Anime"
     else -> this
@@ -1088,9 +1090,10 @@ fun MobileSettingsScreen(
                         .verticalScroll(rememberScrollState())
                 ) {
                     Text(
-                        "Provider categories are loaded from the backend. Anime titles use " +
-                            "Anime providers only; other titles use Movies & TV providers. " +
-                            "A default is used only when it matches the title category.",
+                        "Provider categories are loaded from the backend. Movies use Movies " +
+                            "or Movies & TV providers. TV series use TV or Movies & TV providers. " +
+                            "Anime titles use Anime providers only. A default is used only when " +
+                            "it matches the title category.",
                         color = TextSecondary,
                         fontSize = 13.sp,
                         modifier = Modifier.padding(bottom = 12.dp)

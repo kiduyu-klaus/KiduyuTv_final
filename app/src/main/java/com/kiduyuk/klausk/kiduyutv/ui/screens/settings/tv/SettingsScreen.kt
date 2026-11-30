@@ -132,6 +132,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.tasks.await
 
 private fun String.displayDirectStreamCategory(): String = when (lowercase()) {
+    "movies" -> "Movies"
+    "tv" -> "TV"
     "moviestv" -> "Movies & TV"
     "anime" -> "Anime"
     else -> this
@@ -1586,10 +1588,11 @@ private fun PlaybackContent(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Provider categories are loaded from the backend. Anime titles use " +
-                            "Anime providers only; other titles use Movies & TV providers. " +
-                            "A default is used only when it matches the title category. " +
-                            "All Providers will be removed in a future update, so choose one provider.",
+                    text = "Provider categories are loaded from the backend. Movies use Movies " +
+                            "or Movies & TV providers. TV series use TV or Movies & TV providers. " +
+                            "Anime titles use Anime providers only. A default is used only when " +
+                            "it matches the title category. All Providers will be removed in a " +
+                            "future update, so choose one provider.",
                     color = TextSecondary,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,

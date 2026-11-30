@@ -56,6 +56,8 @@ object ProvidersApi {
     private const val PROVIDERS_READ_TIMEOUT_MS = 30_000
     private const val BACKEND_HEALTH_TIMEOUT_SECONDS = 10L
     private const val ANIMATION_GENRE_ID = 16
+    private const val MOVIES_CATEGORY = "movies"
+    private const val TV_CATEGORY = "tv"
     private const val MOVIES_TV_CATEGORY = "moviestv"
     private const val ANIME_CATEGORY = "anime"
     private const val ANIME_STREAM_TYPE = "anime"
@@ -214,18 +216,6 @@ object ProvidersApi {
                 }
             }.groupBy { it.name }.map { (name, entries) ->
                 EnabledProvider(name, entries.flatMap { it.categories }.distinct())
-            }.let { entries ->
-                val movieBox = entries.firstOrNull { it.name.equals("moviebox", ignoreCase = true) }
-                if (movieBox == null) {
-                    entries + EnabledProvider("moviebox", listOf(MOVIES_TV_CATEGORY, ANIME_CATEGORY))
-                } else {
-                    entries.map { provider ->
-                        if (provider.name.equals("moviebox", ignoreCase = true)) {
-                            provider.copy(categories = (provider.categories + MOVIES_TV_CATEGORY + ANIME_CATEGORY)
-                                .map(::normalizeCategory).distinct())
-                        } else provider
-                    }
-                }
             }
             Log.i(TAG, "Enabled providers (${catalog.size}): " +
                 catalog.joinToString { "${it.name}:${it.categories.joinToString("/")}" })
@@ -246,9 +236,18 @@ object ProvidersApi {
             Log.i(TAG, "Cloudflare Stream Worker does not expose an anime route; skipping anime provider requests")
             return ProviderRoute(emptyList(), ANIME_STREAM_TYPE, ANIME_CATEGORY)
         }
-        val category = if (classification.isAnime) ANIME_CATEGORY else MOVIES_TV_CATEGORY
+        val allowedCategories = when {
+            classification.isAnime -> setOf(ANIME_CATEGORY)
+            type == "movie" -> setOf(MOVIES_CATEGORY, MOVIES_TV_CATEGORY)
+            else -> setOf(TV_CATEGORY, MOVIES_TV_CATEGORY)
+        }
+        val category = allowedCategories.joinToString("/")
         val selected = enabledProviderCatalog(endpoint)
-            .filter { provider -> provider.categories.any { normalizeCategory(it) == normalizeCategory(category) } }
+            .filter { provider ->
+                provider.categories.any { providerCategory ->
+                    normalizeCategory(providerCategory) in allowedCategories
+                }
+            }
             .map { it.name }
         Log.i(TAG, "Provider selection type=$type tmdbId=$tmdbId originalLanguage=" +
             "${classification.originalLanguage ?: "-"} anime=${classification.isAnime} " +
