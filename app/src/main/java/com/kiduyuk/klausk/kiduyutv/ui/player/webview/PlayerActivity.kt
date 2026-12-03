@@ -30,6 +30,7 @@ import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.data.model.StreamProviderManager
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.DirectStreamActivity
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.DirectStreamLauncher
+import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.MobileDirectStreamActivity
 import com.kiduyuk.klausk.kiduyutv.ui.player.webviewsniffer.SniffedStream
 import com.kiduyuk.klausk.kiduyutv.ui.player.webviewsniffer.SniffedSubtitle
 import com.kiduyuk.klausk.kiduyutv.ui.player.webviewsniffer.WebViewStreamSniffer
@@ -628,7 +629,19 @@ class PlayerActivity : AppCompatActivity() {
                     type = stream.type,
                     mimeType = stream.mimeType,
                     subtitles = subtitles
-                ),
+                ).apply {
+                    if (!this@PlayerActivity.currentIsTvDevice) {
+                        if (
+                            SettingsManager(this@PlayerActivity)
+                                .getDirectStreamActivityChoice() ==
+                            SettingsManager.DIRECT_STREAM_ACTIVITY_NORMAL
+                        ) {
+                            setClass(this@PlayerActivity, DirectStreamActivity::class.java)
+                        } else {
+                            setClass(this@PlayerActivity, MobileDirectStreamActivity::class.java)
+                        }
+                    }
+                },
                 onLaunched = { finish() }
             )
         }

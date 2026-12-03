@@ -166,6 +166,7 @@ fun MobileSettingsScreen(
     var showProviderPicker by remember { mutableStateOf(false) }
     var showDirectProviderPicker by remember { mutableStateOf(false) }
     var showDirectStreamEndpointPicker by remember { mutableStateOf(false) }
+    var showDirectStreamActivityPicker by remember { mutableStateOf(false) }
     var directProviderOptions by remember { mutableStateOf<List<StreamProviderChoice>>(emptyList()) }
     var endpointOptions by remember {
         mutableStateOf(SettingsManager.getCachedDirectStreamEndpointOptions(context))
@@ -186,6 +187,9 @@ fun MobileSettingsScreen(
     }
     var directStreamEnabled by remember {
         mutableStateOf(settingsManager.isDirectStreamEnabled())
+    }
+    var directStreamActivityChoice by remember {
+        mutableStateOf(settingsManager.getDirectStreamActivityChoice())
     }
     var hide18PlusChannels by remember {
         mutableStateOf(settingsManager.isHide18PlusChannelsEnabled())
@@ -711,6 +715,15 @@ fun MobileSettingsScreen(
                 )
                 SettingsItem(
                     icon = Icons.Default.PlayCircle,
+                    title = "Direct Stream Player",
+                    subtitle = if (directStreamActivityChoice == SettingsManager.DIRECT_STREAM_ACTIVITY_NORMAL)
+                        "Normal player"
+                    else
+                        "Mobile player",
+                    onClick = { showDirectStreamActivityPicker = true }
+                )
+                SettingsItem(
+                    icon = Icons.Default.PlayCircle,
                     title = "Try Web Sniffer",
                     subtitle = if (webSnifferEnabled)
                         "Capture WebView streams for native playback"
@@ -1043,6 +1056,72 @@ fun MobileSettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showDirectStreamEndpointPicker = false }) {
+                    Text("Done", color = PrimaryRed)
+                }
+            }
+        )
+    }
+
+    if (showDirectStreamActivityPicker) {
+        AlertDialog(
+            onDismissRequest = { showDirectStreamActivityPicker = false },
+            containerColor = CardDark,
+            title = {
+                Text(
+                    "Direct Stream Player",
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column {
+                    Text(
+                        "Choose which player opens direct streams on this device.",
+                        color = TextSecondary,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    listOf(
+                        SettingsManager.DIRECT_STREAM_ACTIVITY_MOBILE to "Mobile player",
+                        SettingsManager.DIRECT_STREAM_ACTIVITY_NORMAL to "Normal player"
+                    ).forEach { (choice, label) ->
+                        val isSelected = directStreamActivityChoice == choice
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable {
+                                    directStreamActivityChoice = choice
+                                    settingsManager.setDirectStreamActivityChoice(choice)
+                                    showDirectStreamActivityPicker = false
+                                }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = isSelected,
+                                onClick = {
+                                    directStreamActivityChoice = choice
+                                    settingsManager.setDirectStreamActivityChoice(choice)
+                                    showDirectStreamActivityPicker = false
+                                },
+                                colors = RadioButtonDefaults.colors(
+                                    selectedColor = PrimaryRed,
+                                    unselectedColor = TextSecondary
+                                )
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = label,
+                                color = if (isSelected) TextPrimary else TextSecondary,
+                                fontSize = 14.sp
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showDirectStreamActivityPicker = false }) {
                     Text("Done", color = PrimaryRed)
                 }
             }

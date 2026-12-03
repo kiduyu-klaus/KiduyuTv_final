@@ -817,7 +817,15 @@ fun MobileNavGraph(
                             voteAverage = voteAverage,
                             releaseDate = releaseDate
                         ).apply {
-                            setClass(navController.context, MobileDirectStreamActivity::class.java)
+                            if (
+                                SettingsManager(navController.context)
+                                    .getDirectStreamActivityChoice() ==
+                                SettingsManager.DIRECT_STREAM_ACTIVITY_NORMAL
+                            ) {
+                                setClass(navController.context, DirectStreamActivity::class.java)
+                            } else {
+                                setClass(navController.context, MobileDirectStreamActivity::class.java)
+                            }
                         },
                         launchIntent = { playerIntent ->
                             if (isDirectStreamLauncherActive.value) {
@@ -934,7 +942,15 @@ fun MobileNavGraph(
                             voteAverage = voteAverage,
                             releaseDate = releaseDate
                         ).apply {
-                            setClass(navController.context, MobileDirectStreamActivity::class.java)
+                            if (
+                                SettingsManager(navController.context)
+                                    .getDirectStreamActivityChoice() ==
+                                SettingsManager.DIRECT_STREAM_ACTIVITY_NORMAL
+                            ) {
+                                setClass(navController.context, DirectStreamActivity::class.java)
+                            } else {
+                                setClass(navController.context, MobileDirectStreamActivity::class.java)
+                            }
                         },
                         launchIntent = { playerIntent ->
                             if (isDirectStreamLauncherActive.value) {

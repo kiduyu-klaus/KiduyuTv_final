@@ -119,6 +119,21 @@ class SettingsManager(context: Context) {
         return preferences.getBoolean(KEY_DIRECT_STREAM_ENABLED, false)
     }
 
+    fun setDirectStreamActivityChoice(choice: String) {
+        require(
+            choice == DIRECT_STREAM_ACTIVITY_MOBILE ||
+                choice == DIRECT_STREAM_ACTIVITY_NORMAL
+        ) { "Unsupported direct stream activity choice: $choice" }
+        preferences.edit().putString(KEY_DIRECT_STREAM_ACTIVITY_CHOICE, choice).apply()
+    }
+
+    fun getDirectStreamActivityChoice(): String =
+        preferences.getString(KEY_DIRECT_STREAM_ACTIVITY_CHOICE, DIRECT_STREAM_ACTIVITY_MOBILE)
+            ?.takeIf {
+                it == DIRECT_STREAM_ACTIVITY_MOBILE || it == DIRECT_STREAM_ACTIVITY_NORMAL
+            }
+            ?: DIRECT_STREAM_ACTIVITY_MOBILE
+
     fun setWebSnifferEnabled(enabled: Boolean) {
         preferences.edit().putBoolean(KEY_WEB_SNIFFER_ENABLED, enabled).apply()
     }
@@ -183,6 +198,7 @@ class SettingsManager(context: Context) {
         private const val KEY_DIRECT_STREAM_ENDPOINT_OPTIONS = "direct_stream_endpoint_options"
         private const val KEY_DEVICE_ID = "device_id"
         private const val KEY_DIRECT_STREAM_ENABLED = "direct_stream_enabled"
+        private const val KEY_DIRECT_STREAM_ACTIVITY_CHOICE = "direct_stream_activity_choice"
         private const val KEY_WEB_SNIFFER_ENABLED = "web_sniffer_enabled"
         private const val KEY_DADDYLIVE_ENABLED = "daddylive_enabled"
         private const val KEY_HIDE_18_PLUS_CHANNELS = "hide_18_plus_channels"
@@ -191,6 +207,8 @@ class SettingsManager(context: Context) {
         /** Sentinel value meaning "ask me each time" — no automatic selection. */
         const val AUTO = "Auto"
         const val PLAYER_EXOPLAYER = "exoplayer"
+        const val DIRECT_STREAM_ACTIVITY_MOBILE = "mobile"
+        const val DIRECT_STREAM_ACTIVITY_NORMAL = "normal"
 
         private const val ENDPOINT_DISCOVERY_URL = "https://sflatransport.com/api/getEndpoints"
 
