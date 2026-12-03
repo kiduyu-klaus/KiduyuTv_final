@@ -109,7 +109,7 @@
 
         <activity
             android:name=".ui.player.directstream.MobileDirectStreamActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             android:exported="false"
             android:hardwareAccelerated="true"
             android:supportsPictureInPicture="true"
