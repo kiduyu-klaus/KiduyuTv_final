@@ -1,12 +1,15 @@
 package com.kiduyuk.klausk.kiduyutv.ui.player.directstream
 
 import android.app.Activity
+import android.app.PictureInPictureParams
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.util.Rational
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -16,7 +19,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AlertDialog as AppCompatAlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,15 +42,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay30
 import androidx.compose.material.icons.filled.Forward30
+import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialog as ComposeAlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -161,15 +166,20 @@ class MobileDirectStreamActivity : ComponentActivity() {
     private var pendingCloudflareResumeMs = 0L
     private var isClearingCookiesForCloudflareBypass = false
     private var quitDialog: QuitDialog? = null
-    private var backendDownDialog: AlertDialog? = null
-    private var noStreamsDialog: AlertDialog? = null
-    private var playbackErrorDialog: AlertDialog? = null
-    private var cloudflareDialog: AlertDialog? = null
-    private var subtitleDialog: AlertDialog? = null
+    private var backendDownDialog: AppCompatAlertDialog? = null
+    private var noStreamsDialog: AppCompatAlertDialog? = null
+    private var playbackErrorDialog: AppCompatAlertDialog? = null
+    private var cloudflareDialog: AppCompatAlertDialog? = null
+    private var subtitleDialog: AppCompatAlertDialog? = null
     private var subtitleJob: Job? = null
     private var supplementalSubtitles: List<SubtitleItem> = emptyList()
     private var providersWithoutStreams: List<String> = emptyList()
     private var screenState by mutableStateOf(MobilePlayerState())
+    private var streamLoadJob: Job? = null
+    private var pictureInPictureEnabled = true
+    private var isPictureInPicture by mutableStateOf(false)
+    private var isEnteringPictureInPicture = false
+    private var isLaunchingInternalActivity = false
 
     private data class MobileSubtitleChoice(
         val label: String,
@@ -179,6 +189,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
     private val cloudflareBypassLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
+        isLaunchingInternalActivity = false
         val stream = pendingCloudflareStream
         val resumePositionMs = pendingCloudflareResumeMs
         pendingCloudflareStream = null
@@ -285,6 +296,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
         enterImmersiveFullscreen()
         settingsManager = SettingsManager(this)
+        pictureInPictureEnabled = settingsManager.isPictureInPictureEnabled()
         endpoint = settingsManager.getDirectStreamEndpoint()
         mediaType = intent.getStringExtra(DirectStreamActivity.EXTRA_TYPE)
             ?: if (intent.getBooleanExtra(DirectStreamActivity.EXTRA_IS_TV, false)) {
@@ -315,14 +327,20 @@ class MobileDirectStreamActivity : ComponentActivity() {
             onPlaybackStateChanged = { state ->
                 screenState = screenState.copy(
                     isBuffering = state == Player.STATE_BUFFERING,
-                    isPlaying = state == Player.STATE_READY && player.isPlaying
+                    isPlaying = state == Player.STATE_READY && engine.player.isPlaying
                 )
             }
             onIsPlayingChanged = { isPlaying ->
                 screenState = screenState.copy(isPlaying = isPlaying, isBuffering = false)
             }
             onTracksChanged = { tracks ->
-                screenState = screenState.copy(hasTracks = tracks.groups.isNotEmpty())
+                screenState = screenState.copy(
+                    hasTracks = tracks.groups.any {
+                        it.type == C.TRACK_TYPE_VIDEO ||
+                            it.type == C.TRACK_TYPE_AUDIO ||
+                            it.type == C.TRACK_TYPE_TEXT
+                    }
+                )
             }
         }
 
@@ -333,7 +351,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
                     engine = engine,
                     title = title.ifBlank { getString(R.string.app_name) },
                     isEpisode = mediaType == DirectStreamActivity.TYPE_SERIES,
-                    onBack = ::showExitConfirmation,
+                    onBack = ::handleBackPressed,
                     onTogglePlayback = {
                         if (engine.player.isPlaying) engine.pause() else engine.resume()
                     },
@@ -354,7 +372,9 @@ class MobileDirectStreamActivity : ComponentActivity() {
                         screenState = screenState.copy(isTrackDialogVisible = false)
                     },
                     onSearchSubtitles = ::searchExternalSubtitles,
-                    onRetry = ::loadStreams
+                    onRetry = ::loadStreams,
+                    isPictureInPictureMode = isPictureInPicture,
+                    onRotate = ::rotatePlayer
                 )
             }
         }
@@ -391,10 +411,72 @@ class MobileDirectStreamActivity : ComponentActivity() {
         if (hasFocus) enterImmersiveFullscreen()
     }
 
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (!isLaunchingInternalActivity) {
+            enterPictureInPictureIfPossible(showFallbackDialog = false)
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: Configuration
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        isPictureInPicture = isInPictureInPictureMode
+        isEnteringPictureInPicture = false
+        if (!isInPictureInPictureMode) enterImmersiveFullscreen()
+    }
+
+    private fun handleBackPressed() {
+        if (isPictureInPicture) {
+            finish()
+        } else if (engine.player.isPlaying) {
+            enterPictureInPictureIfPossible(showFallbackDialog = true)
+        } else {
+            showExitConfirmation()
+        }
+    }
+
+    private fun enterPictureInPictureIfPossible(showFallbackDialog: Boolean) {
+        if (isFinishing || isDestroyed || !::engine.isInitialized || !engine.player.isPlaying) {
+            if (showFallbackDialog && !isPictureInPicture && ::engine.isInitialized && !engine.player.isPlaying) {
+                showExitConfirmation()
+            }
+            return
+        }
+        if (!pictureInPictureEnabled) {
+            if (showFallbackDialog) showExitConfirmation()
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            isEnteringPictureInPicture = true
+            enterPictureInPictureMode(
+                PictureInPictureParams.Builder()
+                    .setAspectRatio(Rational(16, 9))
+                    .build()
+            )
+        } else {
+            if (showFallbackDialog) showExitConfirmation()
+        }
+    }
+
+    private fun rotatePlayer() {
+        requestedOrientation = if (
+            resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        ) {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        }
+    }
+
     override fun onPause() {
         if (::engine.isInitialized) {
             wasPlayingBeforePause = engine.player.isPlaying
-            if (wasPlayingBeforePause) engine.pause()
+            if (wasPlayingBeforePause && !isPictureInPicture && !isEnteringPictureInPicture) {
+                engine.pause()
+            }
         }
 
         super.onPause()
@@ -418,7 +500,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
 
     private fun loadStreams() {
         if (tmdbId <= 0) return
-        lifecycleScope.launch {
+        streamLoadJob?.cancel()
+        streamLoadJob = lifecycleScope.launch {
             screenState = screenState.copy(
                 isLoading = true,
                 providerProgress = "Finding streams…",
@@ -485,7 +568,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
                 isLoading = false,
                 providerProgress = "",
                 providers = emptyList(),
-                availableStreamCount = loaded.size
+                availableStreamCount = loaded.count { !it.shouldHideFromStreamPicker() }
             )
             if (first == null) showNoStreamsDialog() else play(first)
         }
@@ -636,7 +719,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
             }
             .create()
         dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.requestFocus()
+            dialog.getButton(AppCompatAlertDialog.BUTTON_POSITIVE)?.requestFocus()
         }
         dialog.setOnDismissListener {
             if (backendDownDialog === dialog) backendDownDialog = null
@@ -677,7 +760,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
             }
             .create()
         dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.requestFocus()
+            dialog.getButton(AppCompatAlertDialog.BUTTON_POSITIVE)?.requestFocus()
         }
         dialog.setOnDismissListener {
             if (noStreamsDialog === dialog) noStreamsDialog = null
@@ -699,7 +782,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
         }
         playbackErrorDialog = dialog
         dialog.show()
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.requestFocus()
+        dialog.getButton(AppCompatAlertDialog.BUTTON_POSITIVE)?.requestFocus()
     }
 
     private fun handlePlaybackError(error: String) {
@@ -806,9 +889,11 @@ class MobileDirectStreamActivity : ComponentActivity() {
             cookieManager.flush()
             isClearingCookiesForCloudflareBypass = false
             if (isFinishing || isDestroyed) return@removeAllCookies
+            isLaunchingInternalActivity = true
             runCatching {
                 cloudflareBypassLauncher.launch(bypassIntent)
             }.onFailure { error ->
+                isLaunchingInternalActivity = false
                 pendingCloudflareStream = null
                 pendingCloudflareResumeMs = 0L
                 Log.e("MobileDirectStream", "Failed to launch Cloudflare verification", error)
@@ -990,6 +1075,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        streamLoadJob?.cancel()
         subtitleJob?.cancel()
         backendDownDialog?.dismiss()
         noStreamsDialog?.dismiss()
@@ -1117,10 +1203,69 @@ private fun MobileDirectStreamPlayer(
     onDismissStreamDialog: () -> Unit,
     onDismissTrackDialog: () -> Unit,
     onSearchSubtitles: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    isPictureInPictureMode: Boolean,
+    onRotate: () -> Unit
 ) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    BackHandler(onBack = onBack)
+    BackHandler(enabled = !isPictureInPictureMode, onBack = onBack)
+    if (isPictureInPictureMode) {
+        AndroidView(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black),
+            factory = { viewContext ->
+                PlayerView(viewContext).apply {
+                    useController = false
+                    player = engine.player
+                }
+            },
+            update = { it.player = engine.player }
+        )
+    } else if (isLandscape) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+        ) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { viewContext ->
+                    PlayerView(viewContext).apply {
+                        useController = true
+                        player = engine.player
+                    }
+                },
+                update = { it.player = engine.player }
+            )
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                FilledIconButton(
+                    onClick = onSelectStream,
+                    enabled = streams.isNotEmpty(),
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = Color.Black.copy(alpha = .72f),
+                        contentColor = TextPrimary
+                    )
+                ) {
+                    Icon(Icons.Default.Dns, "Choose server")
+                }
+                FilledIconButton(
+                    onClick = onRotate,
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = Color.Black.copy(alpha = .72f),
+                        contentColor = TextPrimary
+                    )
+                ) {
+                    Icon(Icons.Default.ScreenRotation, "Return to portrait")
+                }
+            }
+        }
+    } else {
     Scaffold(
         containerColor = BackgroundDark,
         topBar = {
@@ -1138,6 +1283,12 @@ private fun MobileDirectStreamPlayer(
                         }
                     },
                     actions = {
+                        IconButton(
+                            onClick = onRotate,
+                            colors = IconButtonDefaults.iconButtonColors(contentColor = TextPrimary)
+                        ) {
+                            Icon(Icons.Default.ScreenRotation, "Rotate to landscape")
+                        }
                         IconButton(
                             onClick = onRetry,
                             enabled = !state.isLoading,
@@ -1336,8 +1487,9 @@ private fun MobileDirectStreamPlayer(
             }
         }
     }
+    }
 
-    if (state.isStreamDialogVisible) {
+    if (!isPictureInPictureMode && state.isStreamDialogVisible) {
         MobileStreamSelectionDialog(
             streams = streams.filterNot { it.shouldHideFromStreamPicker() },
             activeStream = activeStream,
@@ -1345,7 +1497,7 @@ private fun MobileDirectStreamPlayer(
             onDismiss = onDismissStreamDialog
         )
     }
-    if (state.isTrackDialogVisible) {
+    if (!isPictureInPictureMode && state.isTrackDialogVisible) {
         MobileTrackSelectionDialog(
             tracks = tracks,
             initialParameters = trackParameters,
@@ -1363,7 +1515,7 @@ private fun MobileStreamSelectionDialog(
     onSelect: (StreamItem) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    ComposeAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1511,7 +1663,7 @@ private fun MobileTrackSelectionDialog(
         onApply(nextParameters)
     }
 
-    AlertDialog(
+    ComposeAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Playback tracks", style = MaterialTheme.typography.headlineSmall) },
         text = {
@@ -1610,7 +1762,7 @@ private fun mobileTrackTitle(format: Format, type: Int): String {
 
 private fun mobileTrackDetail(format: Format): String = listOfNotNull(
     format.language?.takeIf { it.isNotBlank() && !it.equals("und", true) },
-    format.width.takeIf { it > 0 }?.let { width -> "${width}p" },
+    format.height.takeIf { it > 0 }?.let { height -> "${height}p" },
     format.sampleMimeType,
     format.channelCount.takeIf { it > 0 }?.let { channels -> "${channels}ch" }
 ).joinToString(" · ")

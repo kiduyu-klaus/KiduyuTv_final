@@ -112,6 +112,7 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false"
             android:hardwareAccelerated="true"
+            android:supportsPictureInPicture="true"
             android:screenOrientation="unspecified"
             android:theme="@style/Theme.KiduyuTv.DirectStreamPlayer" />
         

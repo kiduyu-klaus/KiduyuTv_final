@@ -203,6 +203,7 @@ class SettingsManager(context: Context) {
         private const val KEY_DADDYLIVE_ENABLED = "daddylive_enabled"
         private const val KEY_HIDE_18_PLUS_CHANNELS = "hide_18_plus_channels"
         private const val KEY_AUTO_SKIP_SEGMENTS = "auto_skip_segments"
+        private const val KEY_PICTURE_IN_PICTURE_ENABLED = "picture_in_picture_enabled"
 
         /** Sentinel value meaning "ask me each time" — no automatic selection. */
         const val AUTO = "Auto"
@@ -444,4 +445,12 @@ class SettingsManager(context: Context) {
     fun isAutoSkipSegmentsEnabled(): Boolean {
         return preferences.getBoolean(KEY_AUTO_SKIP_SEGMENTS, true)
     }
+
+    /** Whether the mobile direct-stream player should enter PiP on exit/background. */
+    fun setPictureInPictureEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_PICTURE_IN_PICTURE_ENABLED, enabled).apply()
+    }
+
+    fun isPictureInPictureEnabled(): Boolean =
+        preferences.getBoolean(KEY_PICTURE_IN_PICTURE_ENABLED, true)
 }

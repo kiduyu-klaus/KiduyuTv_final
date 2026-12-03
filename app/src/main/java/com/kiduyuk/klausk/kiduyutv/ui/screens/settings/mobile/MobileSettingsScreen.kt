@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PictureInPicture
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.PlaylistRemove
 import androidx.compose.material.icons.filled.PrivacyTip
@@ -196,6 +197,9 @@ fun MobileSettingsScreen(
     }
     var webSnifferEnabled by remember {
         mutableStateOf(settingsManager.isWebSnifferEnabled())
+    }
+    var pictureInPictureEnabled by remember {
+        mutableStateOf(settingsManager.isPictureInPictureEnabled())
     }
     var showWhatsNewDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
@@ -789,6 +793,31 @@ fun MobileSettingsScreen(
                             checked = settingsManager.isAutoSkipSegmentsEnabled(),
                             onCheckedChange = {
                                 settingsManager.setAutoSkipSegmentsEnabled(it)
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = PrimaryRed
+                            )
+                        )
+                    }
+                )
+                SettingsItem(
+                    icon = Icons.Default.PictureInPicture,
+                    title = "Picture-in-picture mode",
+                    subtitle = if (pictureInPictureEnabled)
+                        "Keep playing when you leave the player"
+                    else
+                        "Stop when you leave the player",
+                    onClick = {
+                        pictureInPictureEnabled = !pictureInPictureEnabled
+                        settingsManager.setPictureInPictureEnabled(pictureInPictureEnabled)
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = pictureInPictureEnabled,
+                            onCheckedChange = {
+                                pictureInPictureEnabled = it
+                                settingsManager.setPictureInPictureEnabled(it)
                             },
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.White,
