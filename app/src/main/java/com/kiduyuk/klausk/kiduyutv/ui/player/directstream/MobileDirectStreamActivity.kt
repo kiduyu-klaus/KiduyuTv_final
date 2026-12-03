@@ -844,14 +844,6 @@ class MobileDirectStreamActivity : ComponentActivity() {
                             download = { subdlClient.download(result) }
                         )
                     }
-                        item {
-                            AssistChip(
-                                onClick = onSearchSubtitles,
-                                enabled = state.activeStreamName.isNotBlank(),
-                                label = { Text("Subtitles") },
-                                colors = AssistChipDefaults.assistChipColors(containerColor = CardDark)
-                            )
-                        }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
