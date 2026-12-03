@@ -9,6 +9,9 @@ import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.FormError
 import com.google.android.ump.UserMessagingPlatform
 import com.inmobi.sdk.InMobiSdk
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONObject
 
 /**
@@ -28,6 +31,8 @@ object ConsentManager {
     @Volatile private var consentResolved = false
     @Volatile private var consentFlowCompleted = false
     @Volatile private var consentInformation: ConsentInformation? = null
+    private val _consentFlowCompletedState = MutableStateFlow(false)
+    val consentFlowCompletedState: StateFlow<Boolean> = _consentFlowCompletedState.asStateFlow()
 
     fun interface OnConsentGatheringCompleteListener {
         fun consentGatheringComplete(error: FormError?)
@@ -63,6 +68,8 @@ object ConsentManager {
         activity: Activity,
         onConsentGatheringCompleteListener: OnConsentGatheringCompleteListener
     ) {
+        consentFlowCompleted = false
+        _consentFlowCompletedState.value = false
         val params = ConsentRequestParameters.Builder()
             .setTagForUnderAgeOfConsent(false)
             .build()
@@ -86,6 +93,7 @@ object ConsentManager {
                     }
                     consentResolved = formError == null || consentInfo.canRequestAds()
                     consentFlowCompleted = true
+                    _consentFlowCompletedState.value = true
                     Log.i(
                         TAG,
                         "Consent form flow completed: resolved=$consentResolved " +
@@ -109,6 +117,7 @@ object ConsentManager {
                 val requestsAllowed = consentInfo.canRequestAds()
                 consentResolved = requestsAllowed
                 consentFlowCompleted = true
+                _consentFlowCompletedState.value = true
                 Log.w(TAG, "Consent info update failed: ${formError.message}")
                 Log.i(TAG, "Consent fallback: resolved=$consentResolved canRequestAds=$requestsAllowed")
                 onConsentGatheringCompleteListener.consentGatheringComplete(formError)
@@ -208,7 +217,12 @@ object ConsentManager {
         activity: Activity,
         onConsentFormDismissedListener: ConsentForm.OnConsentFormDismissedListener? = null
     ) {
+        consentFlowCompleted = false
+        _consentFlowCompletedState.value = false
         UserMessagingPlatform.showPrivacyOptionsForm(activity) { formError ->
+            consentResolved = canRequestAds(activity)
+            consentFlowCompleted = true
+            _consentFlowCompletedState.value = true
             if (formError != null) {
                 Log.w(TAG, "Privacy options form error: ${formError.message}")
             } else {
@@ -273,6 +287,8 @@ object ConsentManager {
             val info = getConsentInformation(context)
             info.reset()
             consentResolved = false
+            consentFlowCompleted = false
+            _consentFlowCompletedState.value = false
             Log.i(TAG, "Consent reset")
         } catch (e: Exception) {
             Log.w(TAG, "Error resetting consent: ${e.message}")

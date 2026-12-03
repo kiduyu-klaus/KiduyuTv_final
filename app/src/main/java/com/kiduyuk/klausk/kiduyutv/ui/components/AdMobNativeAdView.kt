@@ -10,6 +10,7 @@ import android.widget.TextView
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,12 +20,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.delay
 import com.google.android.gms.ads.nativead.MediaView
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.util.AdManager
 import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
+import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 
 @Composable
 fun AdMobNativeAdView(
@@ -38,8 +41,33 @@ fun AdMobNativeAdView(
     // placement mounts as soon as the SDK is live, not only on a later visit.
     val isInitialised by AdManager.isInitialisedState.collectAsState()
     var nativeAd by remember { mutableStateOf<NativeAd?>(null) }
+    var failureReported by remember(context, startMuted) { mutableStateOf(false) }
+    val canRequestAd = AdEligibility.canRequestNetwork(
+        context,
+        AdsConfigurationManager.Network.ADMOB
+    )
 
-    if (isPreviewMode || !isInitialised || !AdEligibility.canRequestAds(context)) {
+    fun reportFailure() {
+        if (!failureReported) {
+            failureReported = true
+            onLoadFailed()
+        }
+    }
+
+    LaunchedEffect(isInitialised, canRequestAd, nativeAd, startMuted) {
+        if (!canRequestAd || nativeAd != null || failureReported) return@LaunchedEffect
+        delay(if (isInitialised) 15_000L else 10_000L)
+        if (!failureReported && nativeAd == null &&
+            AdEligibility.canRequestNetwork(
+                context,
+                AdsConfigurationManager.Network.ADMOB
+            )
+        ) {
+            reportFailure()
+        }
+    }
+
+    if (isPreviewMode || !isInitialised || !canRequestAd) {
         Box(modifier = modifier)
         return
     }
@@ -57,7 +85,9 @@ fun AdMobNativeAdView(
                     nativeAd = ad
                 }
             },
-            onFailed = { onLoadFailed() }
+            onFailed = {
+                if (!disposed) reportFailure()
+            }
         )
 
         onDispose {

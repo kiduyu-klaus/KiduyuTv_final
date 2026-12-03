@@ -66,7 +66,7 @@ object RewardedFallbackDispatcher {
             }
         }
 
-        if (!AdEligibility.canRequestAds(activity)) {
+        if (!AdEligibility.canRequestAnyNetwork(activity)) {
             AdEventReporter.report("reward_unlock", format, "none", "suppressed_ineligible")
             finish()
             return
@@ -78,7 +78,7 @@ object RewardedFallbackDispatcher {
         }
 
         fun showStandardFallback() {
-            if (activity.isFinishing || !AdEligibility.canRequestAds(activity)) {
+            if (activity.isFinishing || !AdEligibility.canRequestAnyNetwork(activity)) {
                 finish()
                 return
             }
@@ -103,12 +103,14 @@ object RewardedFallbackDispatcher {
         }
 
         fun showAdMobOrFallback() {
-            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.ADMOB)) {
+            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)) {
                 showStandardFallback()
                 return
             }
             fun showReadyAdMob() {
-                if (activity.isFinishing || !AdEligibility.canRequestAds(activity)) {
+                if (activity.isFinishing ||
+                    !AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)
+                ) {
                     finish()
                     return
                 }
@@ -138,7 +140,8 @@ object RewardedFallbackDispatcher {
                     else AdManager.preloadRewardedInterstitial(activity)
                 },
                 shouldContinue = {
-                    !activity.isFinishing && AdEligibility.canRequestAds(activity)
+                    !activity.isFinishing &&
+                        AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)
                 },
                 onReady = ::showReadyAdMob,
                 onTimeout = ::showStandardFallback
@@ -146,7 +149,7 @@ object RewardedFallbackDispatcher {
         }
 
         fun showInMobiOrFallback() {
-            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.INMOBI)) {
+            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.INMOBI)) {
                 showAdMobOrFallback()
                 return
             }
@@ -166,11 +169,11 @@ object RewardedFallbackDispatcher {
         }
 
         fun showStartIoOrFallback() {
-            if (activity.isFinishing || !AdEligibility.canRequestAds(activity)) {
+            if (activity.isFinishing) {
                 finish()
                 return
             }
-            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.START_IO)) {
+            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.START_IO)) {
                 showInMobiOrFallback()
                 return
             }
@@ -183,12 +186,15 @@ object RewardedFallbackDispatcher {
             )
         }
 
-        if (AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS)) {
+        if (AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.UNITY_ADS)) {
             AdInventoryWaiter.awaitReady(
                 timeoutMs = UNITY_WAIT_MS,
                 isReady = { UnityAdManager.isRewardedReady },
                 requestLoad = { UnityAdManager.preloadAds(activity) },
-                shouldContinue = { !activity.isFinishing && AdEligibility.canRequestAds(activity) },
+                shouldContinue = {
+                    !activity.isFinishing &&
+                        AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.UNITY_ADS)
+                },
                 onReady = {
                     Log.i(TAG, "$format primary provider: Unity")
                     UnityAdManager.showRewarded(

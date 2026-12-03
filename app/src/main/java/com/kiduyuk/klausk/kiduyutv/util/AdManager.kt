@@ -294,8 +294,7 @@ object AdManager {
      * console; it is not consent to request ads.
      */
     private fun shouldShowAds(context: Context): Boolean =
-        AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.ADMOB) &&
-            AdEligibility.canRequestAds(context)
+        AdEligibility.canRequestNetwork(context, AdsConfigurationManager.Network.ADMOB)
 
     // ── Interstitial ──────────────────────────────────────────────────────
 

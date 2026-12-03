@@ -57,7 +57,7 @@ object InterstitialFallbackDispatcher {
             onDismissed()
         }
         val fallbackStarted = AtomicBoolean(false)
-        if (!AdEligibility.canRequestAds(activity)) {
+        if (!AdEligibility.canRequestAnyNetwork(activity)) {
             AdEventReporter.report(placement.name, "interstitial", "none", "suppressed_ineligible")
             complete()
             return
@@ -71,13 +71,15 @@ object InterstitialFallbackDispatcher {
         fun showAdMobOrFinish() {
             if (!fallbackStarted.compareAndSet(false, true)) return
 
-            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.ADMOB)) {
+            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)) {
                 complete()
                 return
             }
 
             fun showReadyAdMob() {
-                if (activity.isFinishing || !AdEligibility.canRequestAds(activity)) {
+                if (activity.isFinishing ||
+                    !AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)
+                ) {
                     AdEventReporter.report(placement.name, "interstitial", "none", "suppressed_ineligible")
                     complete()
                     return
@@ -102,11 +104,14 @@ object InterstitialFallbackDispatcher {
                 isReady = { AdManager.isInterstitialReady },
                 requestLoad = { AdManager.preloadInterstitial(activity) },
                 shouldContinue = {
-                    !activity.isFinishing && AdEligibility.canRequestAds(activity)
+                    !activity.isFinishing &&
+                        AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)
                 },
                 onReady = ::showReadyAdMob,
                 onTimeout = {
-                    if (!activity.isFinishing && AdEligibility.canRequestAds(activity)) {
+                    if (!activity.isFinishing &&
+                        AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)
+                    ) {
                         Log.i(TAG, "Interstitial fallback: no AdMob inventory after bounded wait")
                         AdEventReporter.report(placement.name, "interstitial", "none", "not_ready")
                     } else {
@@ -123,7 +128,7 @@ object InterstitialFallbackDispatcher {
         }
 
         fun showInMobiOrFallback() {
-            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.INMOBI)) {
+            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.INMOBI)) {
                 showAdMobOrFinish()
                 return
             }
@@ -142,11 +147,9 @@ object InterstitialFallbackDispatcher {
         }
 
         fun showStartIoOrFallback() {
-            if (activity.isFinishing || !AdEligibility.canRequestAds(activity)) {
-                complete()
-                return
-            }
-            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.START_IO)) {
+            if (activity.isFinishing ||
+                !AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.START_IO)
+            ) {
                 showInMobiOrFallback()
                 return
             }
@@ -159,12 +162,15 @@ object InterstitialFallbackDispatcher {
             )
         }
 
-        if (AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS)) {
+        if (AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.UNITY_ADS)) {
             AdInventoryWaiter.awaitReady(
                 timeoutMs = UNITY_WAIT_MS,
                 isReady = { UnityAdManager.isInterstitialReady },
                 requestLoad = { UnityAdManager.preloadAds(activity) },
-                shouldContinue = { !activity.isFinishing && AdEligibility.canRequestAds(activity) },
+                shouldContinue = {
+                    !activity.isFinishing &&
+                        AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.UNITY_ADS)
+                },
                 onReady = {
                     Log.i(TAG, "Interstitial primary provider: Unity")
                     AdEventReporter.report(placement.name, "interstitial", "unity", "show_requested")

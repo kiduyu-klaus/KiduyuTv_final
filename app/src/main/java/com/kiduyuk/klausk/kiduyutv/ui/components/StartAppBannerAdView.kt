@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
+import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 import com.kiduyuk.klausk.kiduyutv.util.StartAppAdManager
 
 /**
@@ -40,7 +41,7 @@ fun StartAppBannerAdView(
     val containerRef = remember { mutableStateOf<android.widget.FrameLayout?>(null) }
 
     // Skip rendering if ads are disabled
-    if (!AdEligibility.canRequestAds(context)) return
+    if (!AdEligibility.canRequestNetwork(context, AdsConfigurationManager.Network.START_IO)) return
 
     DisposableEffect(Unit) {
         onDispose {

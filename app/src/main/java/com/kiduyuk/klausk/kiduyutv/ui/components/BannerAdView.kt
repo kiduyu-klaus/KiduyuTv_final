@@ -28,6 +28,7 @@ import com.kiduyuk.klausk.kiduyutv.util.AdManager
 import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 import com.kiduyuk.klausk.kiduyutv.util.BannerFallbackDispatcher
 import com.kiduyuk.klausk.kiduyutv.util.AdUnitIds
+import com.kiduyuk.klausk.kiduyutv.util.ConsentManager
 import com.kiduyuk.klausk.kiduyutv.util.InMobiAdManager
 import com.kiduyuk.klausk.kiduyutv.util.UnityAdManager
 import com.kiduyuk.klausk.kiduyutv.util.WortiseAdManager
@@ -42,7 +43,8 @@ fun BannerAdView(modifier: Modifier = Modifier) {
     val screenWidthDp = (screenWidthPx / density).toInt().takeIf { it > 0 } ?: 360
     val adManagerInitialized = AdManager.isInitialisedState.collectAsState().value
     val adsConfigLoaded = AdsConfigurationManager.configState.collectAsState().value != null
-    val canRequestAds = AdEligibility.canRequestAds(context)
+    val consentFlowCompleted = ConsentManager.consentFlowCompletedState.collectAsState().value
+    val canRequestAds = AdEligibility.canRequestAnyNetwork(context)
 
     if (!adsConfigLoaded || (!canRequestAds && !adManagerInitialized)) {
         Box(modifier = modifier)
@@ -81,7 +83,13 @@ fun BannerAdView(modifier: Modifier = Modifier) {
     )
 
     val bannerContainer = containerRef.value
-    LaunchedEffect(bannerContainer, canRequestAds, adManagerInitialized, adsConfigLoaded) {
+    LaunchedEffect(
+        bannerContainer,
+        canRequestAds,
+        adManagerInitialized,
+        adsConfigLoaded,
+        consentFlowCompleted
+    ) {
         if (adsConfigLoaded && activity != null && bannerContainer != null && canRequestAds) {
             BannerFallbackDispatcher.load(
                 activity = activity,

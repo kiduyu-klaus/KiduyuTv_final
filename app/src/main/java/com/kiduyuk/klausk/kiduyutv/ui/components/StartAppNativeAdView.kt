@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
+import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 import com.kiduyuk.klausk.kiduyutv.util.StartAppAdManager
 import com.startapp.sdk.ads.nativead.NativeAdDetails
 import com.startapp.sdk.ads.nativead.NativeAdPreferences
@@ -59,7 +60,9 @@ fun StartAppNativeAdView(
     var nativeAd by remember(activity) { mutableStateOf<NativeAdDetails?>(null) }
     var loadFailed by remember(activity) { mutableStateOf(false) }
 
-    if (isPreviewMode || activity == null || !AdEligibility.canRequestAds(context)) {
+    if (isPreviewMode || activity == null ||
+        !AdEligibility.canRequestNetwork(context, AdsConfigurationManager.Network.START_IO)
+    ) {
         Box(modifier)
         return
     }

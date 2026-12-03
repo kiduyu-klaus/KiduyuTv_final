@@ -82,8 +82,7 @@ object WortiseAdManager {
     private var appContext: Context? = null
 
     private fun shouldShowAds(context: Context): Boolean =
-        AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.WORTISE) &&
-            AdEligibility.canRequestAds(context)
+        AdEligibility.canRequestNetwork(context, AdsConfigurationManager.Network.WORTISE)
 
     /** Wortise interstitials are disabled on TV devices; other formats remain available. */
     private fun isTvDevice(context: Context): Boolean = UpdateUtil.isTvDevice(context)

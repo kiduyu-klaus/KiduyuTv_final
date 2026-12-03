@@ -12,7 +12,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
 import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
+import com.kiduyuk.klausk.kiduyutv.util.ConsentManager
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -36,15 +39,24 @@ object NativeAdFallbackDispatcher {
     fun Render(
         modifier: Modifier = Modifier
     ) {
+        val context = LocalContext.current
         val networkConfig = AdsConfigurationManager.configState.collectAsState().value
+        val consentFlowCompleted =
+            ConsentManager.consentFlowCompletedState.collectAsState().value
         if (networkConfig == null) {
             Box(modifier = modifier)
             return
         }
-        val networks = allNetworks.filter { it.isEnabled() }
+        val networks = allNetworks.filter {
+            AdEligibility.canRequestNetwork(context, it.network)
+        }
         if (networks.isEmpty()) {
-            Log.i(TAG, "No native ad networks are enabled; showing image fallback")
-            NativeAdImageFallback(modifier)
+            if (consentFlowCompleted) {
+                Log.i(TAG, "No eligible native ad networks; showing image fallback")
+                NativeAdImageFallback(modifier)
+            } else {
+                Box(modifier = modifier)
+            }
             return
         }
         val initialIndex = remember(networks) { nextNetwork.getAndIncrement().floorMod(networks.size) }
@@ -98,17 +110,12 @@ object NativeAdFallbackDispatcher {
 
     private fun Int.floorMod(divisor: Int): Int = Math.floorMod(this, divisor)
 
-    private enum class NativeAdNetwork(val displayName: String) {
-        START_IO("Start.io"),
-        INMOBI("InMobi"),
-        ADMOB("AdMob");
-
-        fun isEnabled(): Boolean = AdsConfigurationManager.isEnabled(
-            when (this) {
-                START_IO -> AdsConfigurationManager.Network.START_IO
-                INMOBI -> AdsConfigurationManager.Network.INMOBI
-                ADMOB -> AdsConfigurationManager.Network.ADMOB
-            }
-        )
+    private enum class NativeAdNetwork(
+        val displayName: String,
+        val network: AdsConfigurationManager.Network
+    ) {
+        ADMOB("AdMob", AdsConfigurationManager.Network.ADMOB),
+        START_IO("Start.io", AdsConfigurationManager.Network.START_IO),
+        INMOBI("InMobi", AdsConfigurationManager.Network.INMOBI)
     }
 }

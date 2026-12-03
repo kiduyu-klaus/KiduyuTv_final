@@ -111,8 +111,7 @@ object StartAppAdManager {
     }
 
     private fun shouldShowAds(context: Context) =
-        AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.START_IO) &&
-            AdEligibility.canRequestSecondaryAds(context)
+        AdEligibility.canRequestNetwork(context, AdsConfigurationManager.Network.START_IO)
 
     private fun runOnMain(action: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) action() else mainHandler.post(action)

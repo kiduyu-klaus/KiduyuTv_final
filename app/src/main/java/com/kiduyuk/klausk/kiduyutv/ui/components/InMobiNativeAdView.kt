@@ -24,6 +24,7 @@ import com.bumptech.glide.Glide
 import com.inmobi.ads.InMobiNative
 import com.inmobi.media.ads.nativeAd.InMobiNativeViewData
 import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
+import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 import com.kiduyuk.klausk.kiduyutv.util.InMobiAdManager
 
 /** Compose bridge for an InMobi native ad with one-time SDK view registration. */
@@ -37,7 +38,9 @@ fun InMobiNativeAdView(
     var ad by remember { mutableStateOf<InMobiNative?>(null) }
     var request by remember { mutableStateOf<InMobiAdManager.NativeLoadRequest?>(null) }
 
-    if (preview || !AdEligibility.canRequestAds(context)) {
+    if (preview ||
+        !AdEligibility.canRequestNetwork(context, AdsConfigurationManager.Network.INMOBI)
+    ) {
         Box(modifier = modifier)
         return
     }

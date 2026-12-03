@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.kiduyuk.klausk.kiduyutv.util.AdFallbackDispatcher
 import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
+import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 import com.kiduyuk.klausk.kiduyutv.util.UnityAdManager
 
 /**
@@ -39,7 +40,7 @@ fun UnityBannerAdView(
     val activity = context as? Activity ?: return
 
     // Skip rendering if ads are disabled
-    if (!AdEligibility.canRequestAds(context)) return
+    if (!AdEligibility.canRequestNetwork(context, AdsConfigurationManager.Network.UNITY_ADS)) return
 
     // Clean up banner on disposal to avoid memory leaks
     DisposableEffect(activity) {

@@ -18,7 +18,13 @@ object AdFallbackDispatcher {
     enum class AdPlacement { CONTENT_TRANSITION, PLAYER_LAUNCH, TV_PLAYER_LAUNCH }
 
     fun loadBanner(activity: Activity, container: ViewGroup, preferred: BannerNetwork? = null) {
-        if (!AdEligibility.canRequestAds(activity)) {
+        val network = when (preferred) {
+            BannerNetwork.STARTAPP -> AdsConfigurationManager.Network.START_IO
+            BannerNetwork.UNITY -> AdsConfigurationManager.Network.UNITY_ADS
+            BannerNetwork.WORTISE -> AdsConfigurationManager.Network.WORTISE
+            BannerNetwork.ADMOB, null -> AdsConfigurationManager.Network.ADMOB
+        }
+        if (!AdEligibility.canRequestNetwork(activity, network)) {
             container.removeAllViews()
             return
         }

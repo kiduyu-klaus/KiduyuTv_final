@@ -58,16 +58,10 @@ object BannerFallbackDispatcher {
             if (completionNotified.compareAndSet(false, true)) onFinished()
         }
 
-        fun stopIfIneligible(expected: Int): Boolean {
-            if (AdEligibility.canRequestAds(activity)) return false
-            Log.i(TAG, "Stopping banner fallback because consent no longer permits requests")
-            finish(expected, "none", "suppressed_ineligible", clearContainer = true)
-            return true
-        }
-
         fun loadAdMob() {
-            if (!isCurrent(ADMOB_STAGE) || stopIfIneligible(ADMOB_STAGE)) return
-            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.ADMOB)) {
+            if (!isCurrent(ADMOB_STAGE)) return
+            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)) {
+                Log.i(TAG, "AdMob banner ineligible; advancing to Start.io")
                 if (move(ADMOB_STAGE, START_IO_STAGE)) loadStartIoAfterAdMob?.invoke()
                 return
             }
@@ -116,8 +110,8 @@ object BannerFallbackDispatcher {
         }
 
         fun loadInMobi() {
-            if (!isCurrent(INMOBI_STAGE) || stopIfIneligible(INMOBI_STAGE)) return
-            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.INMOBI)) {
+            if (!isCurrent(INMOBI_STAGE)) return
+            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.INMOBI)) {
                 finish(INMOBI_STAGE, "none", "disabled", clearContainer = true)
                 return
             }
@@ -150,8 +144,8 @@ object BannerFallbackDispatcher {
         }
 
         fun loadStartIo() {
-            if (!isCurrent(START_IO_STAGE) || stopIfIneligible(START_IO_STAGE)) return
-            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.START_IO)) {
+            if (!isCurrent(START_IO_STAGE)) return
+            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.START_IO)) {
                 if (move(START_IO_STAGE, INMOBI_STAGE)) loadInMobiAfterStartIo?.invoke()
                 return
             }
@@ -181,8 +175,8 @@ object BannerFallbackDispatcher {
         }
 
         fun loadUnity() {
-            if (!isCurrent(UNITY_STAGE) || stopIfIneligible(UNITY_STAGE)) return
-            if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS)) {
+            if (!isCurrent(UNITY_STAGE)) return
+            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.UNITY_ADS)) {
                 if (move(UNITY_STAGE, ADMOB_STAGE)) loadAdMobAfterUnity?.invoke()
                 return
             }
@@ -219,7 +213,10 @@ object BannerFallbackDispatcher {
         }
 
         onMain {
-            if (stopIfIneligible(UNITY_STAGE)) return@onMain
+            if (!AdEligibility.canRequestAnyNetwork(activity)) {
+                finish(UNITY_STAGE, "none", "suppressed_ineligible", clearContainer = true)
+                return@onMain
+            }
             container.removeAllViews()
             loadAdMobAfterUnity = { loadAdMob() }
             loadStartIoAfterAdMob = { loadStartIo() }

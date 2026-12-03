@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.dp
 import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
+import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 import com.kiduyuk.klausk.kiduyutv.util.StartAppAdManager
 import com.startapp.sdk.ads.banner.BannerFormat
 
@@ -57,7 +58,8 @@ private fun StartAppInlineAdView(
 ) {
     val context = LocalContext.current
     val activity = context as? Activity ?: return
-    val canRequestAds = AdEligibility.canRequestAds(context)
+    val canRequestAds =
+        AdEligibility.canRequestNetwork(context, AdsConfigurationManager.Network.START_IO)
     val containerRef = remember { mutableStateOf<FrameLayout?>(null) }
 
     if (!canRequestAds) return

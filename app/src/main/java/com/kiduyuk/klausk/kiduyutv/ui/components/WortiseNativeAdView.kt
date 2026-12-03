@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.viewinterop.AndroidView
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
+import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 import com.kiduyuk.klausk.kiduyutv.util.WortiseAdManager
 import com.wortise.ads.AdError
 import com.wortise.ads.RevenueData
@@ -41,7 +42,9 @@ fun WortiseNativeAdView(
     val isWortiseInitialized by WortiseAdManager.isInitialisedState.collectAsState()
     var loadFailed by remember(activity) { mutableStateOf(false) }
 
-    if (isPreviewMode || activity == null || !AdEligibility.canRequestAds(context)) {
+    if (isPreviewMode || activity == null ||
+        !AdEligibility.canRequestNetwork(context, AdsConfigurationManager.Network.WORTISE)
+    ) {
         Box(modifier)
         return
     }

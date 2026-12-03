@@ -85,8 +85,7 @@ object UnityAdManager {
         get() = rewardedAd != null
 
     private fun shouldShowAds(context: Context): Boolean =
-        AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS) &&
-            AdEligibility.canRequestSecondaryAds(context)
+        AdEligibility.canRequestNetwork(context, AdsConfigurationManager.Network.UNITY_ADS)
 
     /**
      * Initialize and pre-load Unity Ads after the app's consent flow completes.
