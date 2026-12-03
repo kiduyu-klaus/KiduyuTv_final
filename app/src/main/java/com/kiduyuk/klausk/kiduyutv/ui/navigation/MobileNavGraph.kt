@@ -26,6 +26,7 @@ import com.kiduyuk.klausk.kiduyutv.ui.components.BannerAdView
 import com.kiduyuk.klausk.kiduyutv.ui.player.webview.PlayerActivity
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.DirectStreamActivity
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.DirectStreamLauncher
+import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.MobileDirectStreamActivity
 import com.kiduyuk.klausk.kiduyutv.ui.player.youtube.YouTubePlayerActivity
 import com.kiduyuk.klausk.kiduyutv.ui.screens.cast.mobile.MobileCastDetailScreen
 import com.kiduyuk.klausk.kiduyutv.ui.screens.cast.tv.CastDetailScreen
@@ -815,7 +816,9 @@ fun MobileNavGraph(
                             overview = overview,
                             voteAverage = voteAverage,
                             releaseDate = releaseDate
-                        ),
+                        ).apply {
+                            setClass(navController.context, MobileDirectStreamActivity::class.java)
+                        },
                         launchIntent = { playerIntent ->
                             if (isDirectStreamLauncherActive.value) {
                                 try {
@@ -930,7 +933,9 @@ fun MobileNavGraph(
                             overview = overview,
                             voteAverage = voteAverage,
                             releaseDate = releaseDate
-                        ),
+                        ).apply {
+                            setClass(navController.context, MobileDirectStreamActivity::class.java)
+                        },
                         launchIntent = { playerIntent ->
                             if (isDirectStreamLauncherActive.value) {
                                 try {

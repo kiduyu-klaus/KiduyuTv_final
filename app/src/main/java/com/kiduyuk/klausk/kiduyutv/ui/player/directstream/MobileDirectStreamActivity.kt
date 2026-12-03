@@ -1,17 +1,22 @@
 package com.kiduyuk.klausk.kiduyutv.ui.player.directstream
 
+import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.appcompat.app.AlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,9 +33,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.GraphicEq
@@ -40,16 +45,14 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay30
 import androidx.compose.material.icons.filled.Forward30
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,9 +64,9 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -77,13 +80,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.Format
@@ -93,21 +94,34 @@ import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
 import androidx.media3.ui.PlayerView
 import com.kiduyuk.klausk.kiduyutv.R
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.kiduyuk.klausk.kiduyutv.ui.player.cloudflareBypass.CloudflareBypassActivity
+import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.api.HttpCookieStore
+import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.api.OpenSubtitlesClient
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.api.ProvidersBackendUnavailableException
+import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.api.SubdlSubtitleClient
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.StreamItem
+import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.SubtitleItem
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.shouldHideFromStreamPicker
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.PlayerEngine
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.StreamCatalog
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.StreamProviderChoice
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.StreamResolver
+import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.StreamValidator
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.CardDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.KiduyuTvTheme
 import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextPrimary
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextSecondary
+import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
 import com.kiduyuk.klausk.kiduyutv.util.SettingsManager
+import android.webkit.CookieManager
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
@@ -142,7 +156,74 @@ class MobileDirectStreamActivity : ComponentActivity() {
     private var activeStream: StreamItem? = null
     private var videoDecoderRecoveryAttempted = false
     private var wasPlayingBeforePause = false
+    private var lastPlaybackHttpError: Int? = null
+    private var pendingCloudflareStream: StreamItem? = null
+    private var pendingCloudflareResumeMs = 0L
+    private var isClearingCookiesForCloudflareBypass = false
+    private var quitDialog: QuitDialog? = null
+    private var backendDownDialog: AlertDialog? = null
+    private var noStreamsDialog: AlertDialog? = null
+    private var playbackErrorDialog: AlertDialog? = null
+    private var cloudflareDialog: AlertDialog? = null
+    private var subtitleDialog: AlertDialog? = null
+    private var subtitleJob: Job? = null
+    private var supplementalSubtitles: List<SubtitleItem> = emptyList()
+    private var providersWithoutStreams: List<String> = emptyList()
     private var screenState by mutableStateOf(MobilePlayerState())
+
+    private data class MobileSubtitleChoice(
+        val label: String,
+        val download: suspend () -> SubtitleItem
+    )
+
+    private val cloudflareBypassLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val stream = pendingCloudflareStream
+        val resumePositionMs = pendingCloudflareResumeMs
+        pendingCloudflareStream = null
+        pendingCloudflareResumeMs = 0L
+        if (isFinishing || isDestroyed || stream == null) return@registerForActivityResult
+        if (result.resultCode != Activity.RESULT_OK) {
+            showPlaybackErrorDialog(getString(R.string.playback_failed_try_another_stream))
+            return@registerForActivityResult
+        }
+
+        val updatedHeaders = LinkedHashMap(stream.headers)
+        result.data?.getStringExtra(CloudflareBypassActivity.EXTRA_HEADERS)
+            ?.takeIf { it.isNotBlank() }
+            ?.let { rawHeaders ->
+                runCatching {
+                    val json = JSONObject(rawHeaders)
+                    json.keys().forEach { key ->
+                        json.optString(key).takeIf { it.isNotBlank() }?.let { updatedHeaders[key] = it }
+                    }
+                }.onFailure { error ->
+                    Log.w("MobileDirectStream", "Could not parse Cloudflare response headers", error)
+                }
+            }
+        result.data?.getStringExtra(CloudflareBypassActivity.EXTRA_COOKIES)
+            ?.takeIf { it.isNotBlank() }
+            ?.let { updatedHeaders["Cookie"] = it }
+        val resolvedUrl = result.data?.getStringExtra(CloudflareBypassActivity.EXTRA_URL)
+            ?.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
+            ?: stream.url
+        val updatedStream = stream.copy(url = resolvedUrl, headers = updatedHeaders)
+        streams = streams.map { candidate ->
+            if (candidate.streamId == updatedStream.streamId) updatedStream else candidate
+        }
+        activeStream = updatedStream
+        screenState = screenState.copy(
+            activeStreamName = updatedStream.name.ifBlank { updatedStream.title },
+            isBuffering = true
+        )
+        lastPlaybackHttpError = null
+        engine.play(
+            updatedStream,
+            resumePositionMs,
+            (supplementalSubtitles + updatedStream.subtitles).distinctBy { it.url }
+        )
+    }
 
     private fun providerStarted(index: Int, name: String) {
         val position = index - 1
@@ -227,12 +308,10 @@ class MobileDirectStreamActivity : ComponentActivity() {
         engine = PlayerEngine(this).apply {
             onError = { error ->
                 if (!tryRecoverFromUnsupportedVideo(error)) {
-                    screenState = screenState.copy(
-                        isBuffering = false,
-                        error = error.ifBlank { getString(R.string.playback_link_unavailable) }
-                    )
+                    handlePlaybackError(error)
                 }
             }
+            onHttpError = { statusCode -> lastPlaybackHttpError = statusCode }
             onPlaybackStateChanged = { state ->
                 screenState = screenState.copy(
                     isBuffering = state == Player.STATE_BUFFERING,
@@ -254,7 +333,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
                     engine = engine,
                     title = title.ifBlank { getString(R.string.app_name) },
                     isEpisode = mediaType == DirectStreamActivity.TYPE_SERIES,
-                    onBack = ::finish,
+                    onBack = ::showExitConfirmation,
                     onTogglePlayback = {
                         if (engine.player.isPlaying) engine.pause() else engine.resume()
                     },
@@ -274,14 +353,14 @@ class MobileDirectStreamActivity : ComponentActivity() {
                     onDismissTrackDialog = {
                         screenState = screenState.copy(isTrackDialogVisible = false)
                     },
-                    onRetry = ::loadStreams,
-                    onDismissError = { screenState = screenState.copy(error = null) }
+                    onSearchSubtitles = ::searchExternalSubtitles,
+                    onRetry = ::loadStreams
                 )
             }
         }
 
         if (tmdbId <= 0) {
-            screenState = screenState.copy(error = getString(R.string.playback_link_unavailable))
+            showPlaybackErrorDialog(getString(R.string.playback_link_unavailable))
         } else {
             parseSniffedStream()?.let { stream ->
                 streams = listOf(stream)
@@ -317,6 +396,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
             wasPlayingBeforePause = engine.player.isPlaying
             if (wasPlayingBeforePause) engine.pause()
         }
+
         super.onPause()
     }
 
@@ -341,13 +421,11 @@ class MobileDirectStreamActivity : ComponentActivity() {
         lifecycleScope.launch {
             screenState = screenState.copy(
                 isLoading = true,
-                isBackendDown = false,
-                error = null,
                 providerProgress = "Finding streams…",
                 providers = emptyList(),
                 activeProviderIndex = 0
             )
-            runCatching {
+            val loaded = try {
                 resolver.load(
                     type = mediaType,
                     tmdbId = tmdbId,
@@ -373,26 +451,43 @@ class MobileDirectStreamActivity : ComponentActivity() {
                         screenState = screenState.copy(providerProgress = "Retrying $index/$total · $name")
                     }
                 )
-            }.onSuccess { loaded ->
-                streams = loaded
-                val first = loaded.firstOrNull()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (isFinishing || isDestroyed) return@launch
+                providersWithoutStreams = screenState.providers
+                    .filter {
+                        it.status == ProviderStatus.EMPTY || it.status == ProviderStatus.FAILED
+                    }
+                    .map { it.name }
                 screenState = screenState.copy(
                     isLoading = false,
                     providerProgress = "",
-                    providers = emptyList(),
-                    availableStreamCount = loaded.size,
-                    error = if (first == null) getString(R.string.no_streams_dialog_message) else null
+                    providers = emptyList()
                 )
-                first?.let(::play)
-            }.onFailure { error ->
-                screenState = screenState.copy(
-                    isLoading = false,
-                    providerProgress = "",
-                    providers = emptyList(),
-                    isBackendDown = error is ProvidersBackendUnavailableException,
-                    error = error.message ?: getString(R.string.streams_failed)
-                )
+                if (error is ProvidersBackendUnavailableException) {
+                    showBackendDownDialog()
+                } else {
+                    showNoStreamsDialog()
+                }
+                return@launch
             }
+
+            if (isFinishing || isDestroyed) return@launch
+            streams = loaded
+            val first = loaded.firstOrNull()
+            providersWithoutStreams = screenState.providers
+                .filter {
+                    it.status == ProviderStatus.EMPTY || it.status == ProviderStatus.FAILED
+                }
+                .map { it.name }
+            screenState = screenState.copy(
+                isLoading = false,
+                providerProgress = "",
+                providers = emptyList(),
+                availableStreamCount = loaded.size
+            )
+            if (first == null) showNoStreamsDialog() else play(first)
         }
     }
 
@@ -407,12 +502,16 @@ class MobileDirectStreamActivity : ComponentActivity() {
     private fun startPlayback(stream: StreamItem) {
         val resumePosition = if (activeStream == null) 0L else engine.player.currentPosition.coerceAtLeast(0L)
         activeStream = stream
+        lastPlaybackHttpError = null
         screenState = screenState.copy(
             activeStreamName = stream.name.ifBlank { stream.title },
-            error = null,
             isBuffering = true
         )
-        engine.play(stream, resumePosition, stream.subtitles)
+        engine.play(
+            stream,
+            resumePosition,
+            (supplementalSubtitles + stream.subtitles).distinctBy { it.url }
+        )
     }
 
     /**
@@ -446,7 +545,6 @@ class MobileDirectStreamActivity : ComponentActivity() {
         activeStream = fallback
         screenState = screenState.copy(
             activeStreamName = fallback.name.ifBlank { fallback.title },
-            error = null,
             isBuffering = true
         )
         Toast.makeText(
@@ -459,7 +557,11 @@ class MobileDirectStreamActivity : ComponentActivity() {
             "Unsupported video decoder; retrying provider=${fallback.provider} " +
                 "quality=${fallback.quality} positionMs=$resumePosition"
         )
-        engine.play(fallback, resumePosition, fallback.subtitles)
+        engine.play(
+            fallback,
+            resumePosition,
+            (supplementalSubtitles + fallback.subtitles).distinctBy { it.url }
+        )
         return true
     }
 
@@ -491,6 +593,388 @@ class MobileDirectStreamActivity : ComponentActivity() {
         screenState = screenState.copy(isTrackDialogVisible = true)
     }
 
+    private fun showExitConfirmation() {
+        if (quitDialog?.isShowing == true) return
+        quitDialog = QuitDialog(
+            context = this,
+            title = "Stop Playback?",
+            message = "Are you sure you want to stop playback and exit?",
+            positiveButtonText = "Stop",
+            negativeButtonText = "Continue",
+            lottieAnimRes = R.raw.exit,
+            onNo = { quitDialog = null },
+            onYes = {
+                quitDialog = null
+                finish()
+            }
+        ).also { dialog ->
+            dialog.setOnDismissListener { quitDialog = null }
+            dialog.show()
+        }
+    }
+
+    private fun showBackendDownDialog() {
+        if (isFinishing || isDestroyed || backendDownDialog?.isShowing == true) return
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.providers_backend_down_title)
+            .setMessage(
+                getString(
+                    R.string.providers_backend_down_message,
+                    settingsManager.getDirectStreamEndpoint()
+                )
+            )
+            .setCancelable(false)
+            .setPositiveButton(R.string.disable_direct_stream) { currentDialog, _ ->
+                currentDialog.dismiss()
+                settingsManager.setDirectStreamEnabled(false)
+                setResult(DirectStreamActivity.RESULT_SHOW_STREAM_LINKS)
+                finish()
+            }
+            .setNegativeButton(R.string.exit_player) { currentDialog, _ ->
+                currentDialog.dismiss()
+                finish()
+            }
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.requestFocus()
+        }
+        dialog.setOnDismissListener {
+            if (backendDownDialog === dialog) backendDownDialog = null
+        }
+        backendDownDialog = dialog
+        dialog.show()
+    }
+
+    private fun showNoStreamsDialog() {
+        if (isFinishing || isDestroyed || noStreamsDialog?.isShowing == true) return
+        val tryAllProviders = provider.key.isNotBlank()
+        val providerMessage = providersWithoutStreams
+            .takeIf { it.isNotEmpty() }
+            ?.joinToString(", ")
+            ?.let { getString(R.string.no_streams_provider_list, it) }
+        val message = listOfNotNull(
+            getString(R.string.no_streams_dialog_message),
+            providerMessage
+        ).joinToString("\n\n")
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.no_streams_dialog_title)
+            .setMessage(message)
+            .setCancelable(false)
+            .setPositiveButton(
+                if (tryAllProviders) {
+                    R.string.no_streams_try_all_providers
+                } else {
+                    R.string.no_streams_retry
+                }
+            ) { currentDialog, _ ->
+                currentDialog.dismiss()
+                if (tryAllProviders) provider = StreamCatalog.default
+                loadStreams()
+            }
+            .setNegativeButton(R.string.no_streams_exit) { currentDialog, _ ->
+                currentDialog.dismiss()
+                finish()
+            }
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.requestFocus()
+        }
+        dialog.setOnDismissListener {
+            if (noStreamsDialog === dialog) noStreamsDialog = null
+        }
+        noStreamsDialog = dialog
+        dialog.show()
+    }
+
+    private fun showPlaybackErrorDialog(errorMessage: String) {
+        if (isFinishing || isDestroyed) return
+        playbackErrorDialog?.takeIf { it.isShowing }?.dismiss()
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle("Playback Error")
+            .setMessage(errorMessage.ifBlank { "Unknown playback error" })
+            .setPositiveButton("Close", null)
+            .create()
+        dialog.setOnDismissListener {
+            if (playbackErrorDialog === dialog) playbackErrorDialog = null
+        }
+        playbackErrorDialog = dialog
+        dialog.show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.requestFocus()
+    }
+
+    private fun handlePlaybackError(error: String) {
+        val failedStream = activeStream
+        screenState = screenState.copy(isBuffering = false)
+        if (failedStream == null) {
+            showPlaybackErrorDialog(error)
+            return
+        }
+
+        lifecycleScope.launch {
+            val statusCode = lastPlaybackHttpError ?: withContext(Dispatchers.IO) {
+                StreamValidator.probeStatus(failedStream)
+            }
+            if (
+                isFinishing ||
+                isDestroyed ||
+                activeStream?.streamId != failedStream.streamId
+            ) {
+                return@launch
+            }
+            if (statusCode == 403) {
+                showCloudflareBypassDialog(
+                    failedStream,
+                    engine.player.currentPosition.coerceAtLeast(0L)
+                )
+            } else {
+                showPlaybackErrorDialog(error)
+            }
+        }
+    }
+
+    private fun showCloudflareBypassDialog(stream: StreamItem, resumePositionMs: Long) {
+        if (isFinishing || isDestroyed) return
+        cloudflareDialog?.takeIf { it.isShowing }?.dismiss()
+        pendingCloudflareStream = stream
+        pendingCloudflareResumeMs = resumePositionMs
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.cloudflare_blocked_title)
+            .setMessage(R.string.cloudflare_blocked_message)
+            .setCancelable(true)
+            .setPositiveButton(R.string.cloudflare_blocked_solve) { currentDialog, _ ->
+                currentDialog.dismiss()
+                solveCloudflareChallenge()
+            }
+            .setNegativeButton(R.string.cloudflare_blocked_skip) { currentDialog, _ ->
+                currentDialog.dismiss()
+                skipCloudflareStream()
+            }
+            .create()
+        dialog.setOnDismissListener {
+            if (cloudflareDialog === dialog) cloudflareDialog = null
+        }
+        dialog.setOnCancelListener { skipCloudflareStream() }
+        cloudflareDialog = dialog
+        dialog.show()
+    }
+
+    private fun skipCloudflareStream() {
+        val blockedStream = pendingCloudflareStream ?: activeStream
+        pendingCloudflareStream = null
+        pendingCloudflareResumeMs = 0L
+        val next = streams
+            .filter { it.streamId != blockedStream?.streamId }
+            .sortedByDescending { mobileQualityRank(it.quality) }
+            .firstOrNull()
+        if (next == null) {
+            showPlaybackErrorDialog(getString(R.string.playback_failed_try_another_stream))
+        } else {
+            play(next)
+        }
+    }
+
+    private fun solveCloudflareChallenge() {
+        val stream = pendingCloudflareStream ?: activeStream ?: return
+        val verificationUrl = stream.url.trim().takeIf {
+            it.startsWith("http://", ignoreCase = true) ||
+                it.startsWith("https://", ignoreCase = true)
+        }
+        val host = verificationUrl?.let {
+            runCatching { Uri.parse(it).host }.getOrNull()
+        }?.takeIf { it.isNotBlank() }
+        if (verificationUrl == null || host == null) {
+            pendingCloudflareStream = null
+            showPlaybackErrorDialog(getString(R.string.cloudflare_bypass_invalid_url))
+            return
+        }
+
+        val bypassIntent = Intent(this, CloudflareBypassActivity::class.java).apply {
+            putExtra(CloudflareBypassActivity.EXTRA_HOST, host)
+            putExtra(CloudflareBypassActivity.EXTRA_URL, verificationUrl)
+            putExtra(CloudflareBypassActivity.EXTRA_REQUEST_HEADERS, JSONObject(stream.headers).toString())
+            putExtra(
+                CloudflareBypassActivity.EXTRA_TITLE,
+                "Verifying ${stream.provider.ifBlank { "stream" }}"
+            )
+        }
+        if (isClearingCookiesForCloudflareBypass) return
+        isClearingCookiesForCloudflareBypass = true
+        CloudflareBypassActivity.clearAllCookies(applicationContext)
+        HttpCookieStore.clearAll()
+        val cookieManager = CookieManager.getInstance()
+        cookieManager.removeAllCookies {
+            cookieManager.flush()
+            isClearingCookiesForCloudflareBypass = false
+            if (isFinishing || isDestroyed) return@removeAllCookies
+            runCatching {
+                cloudflareBypassLauncher.launch(bypassIntent)
+            }.onFailure { error ->
+                pendingCloudflareStream = null
+                pendingCloudflareResumeMs = 0L
+                Log.e("MobileDirectStream", "Failed to launch Cloudflare verification", error)
+                showPlaybackErrorDialog(getString(R.string.cloudflare_bypass_open_failed))
+            }
+        }
+    }
+
+    private fun searchExternalSubtitles() {
+        if (subtitleJob?.isActive == true || subtitleDialog?.isShowing == true) return
+        val subdlClient = SubdlSubtitleClient(applicationContext)
+        val openSubtitlesClient = OpenSubtitlesClient(applicationContext)
+        if (!subdlClient.isConfigured && !openSubtitlesClient.isConfigured) {
+            Toast.makeText(this, R.string.subtitle_provider_key_missing, Toast.LENGTH_LONG).show()
+            return
+        }
+
+        Toast.makeText(this, R.string.subtitle_searching, Toast.LENGTH_SHORT).show()
+        subtitleJob = lifecycleScope.launch {
+            val choices = mutableListOf<MobileSubtitleChoice>()
+            val failures = mutableListOf<Throwable>()
+            if (subdlClient.isConfigured) {
+                try {
+                    val results = subdlClient.search(
+                        tmdbId = tmdbId,
+                        isTv = mediaType == DirectStreamActivity.TYPE_SERIES,
+                        season = season,
+                        episode = episode
+                    )
+                    choices += results.map { result ->
+                        MobileSubtitleChoice(
+                            label = "SubDL • ${result.displayName}",
+                            download = { subdlClient.download(result) }
+                        )
+                    }
+                        item {
+                            AssistChip(
+                                onClick = onSearchSubtitles,
+                                enabled = state.activeStreamName.isNotBlank(),
+                                label = { Text("Subtitles") },
+                                colors = AssistChipDefaults.assistChipColors(containerColor = CardDark)
+                            )
+                        }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    failures += error
+                    Log.e("MobileDirectStream", "SubDL subtitle search failed", error)
+                }
+            }
+            if (openSubtitlesClient.isConfigured) {
+                try {
+                    val results = openSubtitlesClient.search(
+                        tmdbId = tmdbId,
+                        isTv = mediaType == DirectStreamActivity.TYPE_SERIES,
+                        season = season,
+                        episode = episode
+                    )
+                    choices += results.map { result ->
+                        MobileSubtitleChoice(
+                            label = "OpenSubtitles • ${result.displayName}",
+                            download = { openSubtitlesClient.download(result) }
+                        )
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    failures += error
+                    Log.e("MobileDirectStream", "OpenSubtitles search failed", error)
+                }
+            }
+            if (choices.isEmpty()) {
+                val message = if (failures.isEmpty()) {
+                    getString(R.string.subtitle_no_results)
+                } else {
+                    getString(
+                        R.string.subtitle_search_failed,
+                        failures.first().message ?: failures.first().javaClass.simpleName
+                    )
+                }
+                Toast.makeText(this@MobileDirectStreamActivity, message, Toast.LENGTH_LONG).show()
+            } else {
+                showSubtitleResults(choices)
+            }
+        }
+    }
+
+    private fun showSubtitleResults(choices: List<MobileSubtitleChoice>) {
+        if (isFinishing || isDestroyed) return
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.subtitle_choose)
+            .setSingleChoiceItems(choices.map { it.label }.toTypedArray(), -1) { chooser, index ->
+                chooser.dismiss()
+                downloadAndLoadSubtitle(choices[index])
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        subtitleDialog = dialog
+        dialog.setOnDismissListener {
+            if (subtitleDialog === dialog) subtitleDialog = null
+        }
+        dialog.show()
+    }
+
+    private fun downloadAndLoadSubtitle(choice: MobileSubtitleChoice) {
+        subtitleJob?.cancel()
+        Toast.makeText(this, R.string.subtitle_downloading, Toast.LENGTH_SHORT).show()
+        subtitleJob = lifecycleScope.launch {
+            try {
+                val subtitle = choice.download()
+                loadExternalSubtitle(subtitle)
+                Toast.makeText(
+                    this@MobileDirectStreamActivity,
+                    getString(R.string.subtitle_loaded, subtitle.language ?: "subtitle"),
+                    Toast.LENGTH_SHORT
+                ).show()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.e("MobileDirectStream", "External subtitle download failed", error)
+                Toast.makeText(
+                    this@MobileDirectStreamActivity,
+                    getString(
+                        R.string.subtitle_download_failed,
+                        error.message ?: error.javaClass.simpleName
+                    ),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    private fun loadExternalSubtitle(subtitle: SubtitleItem) {
+        val stream = activeStream
+        if (stream == null) {
+            Toast.makeText(this, R.string.playback_link_unavailable, Toast.LENGTH_SHORT).show()
+            return
+        }
+        supplementalSubtitles = listOf(subtitle) + supplementalSubtitles.filterNot {
+            it.label?.startsWith("SubDL", ignoreCase = true) == true ||
+                it.label?.startsWith("OpenSubtitles", ignoreCase = true) == true
+        }
+        val updatedStream = stream.copy(
+            subtitles = (stream.subtitles + subtitle).distinctBy { it.url }
+        )
+        val positionMs = engine.player.currentPosition.coerceAtLeast(0L)
+        streams = streams.map { candidate ->
+            if (candidate.streamId == stream.streamId) {
+                candidate.copy(subtitles = (candidate.subtitles + subtitle).distinctBy { it.url })
+            } else {
+                candidate
+            }
+        }
+        activeStream = updatedStream
+        screenState = screenState.copy(
+            activeStreamName = updatedStream.name.ifBlank { updatedStream.title },
+            isBuffering = true
+        )
+        lastPlaybackHttpError = null
+        engine.play(
+            updatedStream,
+            positionMs,
+            (supplementalSubtitles + updatedStream.subtitles).distinctBy { it.url }
+        )
+    }
+
     private fun parseSniffedStream(): StreamItem? {
         val url = intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_URL)
             ?.takeIf { it.isNotBlank() } ?: return null
@@ -514,6 +998,13 @@ class MobileDirectStreamActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        subtitleJob?.cancel()
+        backendDownDialog?.dismiss()
+        noStreamsDialog?.dismiss()
+        playbackErrorDialog?.dismiss()
+        cloudflareDialog?.dismiss()
+        subtitleDialog?.dismiss()
+        quitDialog?.dismiss()
         if (::engine.isInitialized) engine.release()
         super.onDestroy()
     }
@@ -523,13 +1014,11 @@ class MobileDirectStreamActivity : ComponentActivity() {
         val isBuffering: Boolean = false,
         val isPlaying: Boolean = false,
         val hasTracks: Boolean = false,
-        val isBackendDown: Boolean = false,
         val availableStreamCount: Int = 0,
         val activeStreamName: String = "",
         val providerProgress: String = "",
         val providers: List<ProviderUiState> = emptyList(),
         val activeProviderIndex: Int = 0,
-        val error: String? = null,
         val isStreamDialogVisible: Boolean = false,
         val isTrackDialogVisible: Boolean = false
     )
@@ -635,11 +1124,11 @@ private fun MobileDirectStreamPlayer(
     onApplyTracks: (TrackSelectionParameters) -> Unit,
     onDismissStreamDialog: () -> Unit,
     onDismissTrackDialog: () -> Unit,
-    onRetry: () -> Unit,
-    onDismissError: () -> Unit
+    onSearchSubtitles: () -> Unit,
+    onRetry: () -> Unit
 ) {
-    val context = LocalContext.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    BackHandler(onBack = onBack)
     Scaffold(
         containerColor = BackgroundDark,
         topBar = {
@@ -803,6 +1292,14 @@ private fun MobileDirectStreamPlayer(
                         colors = AssistChipDefaults.assistChipColors(containerColor = CardDark)
                     )
                     }
+                    item {
+                        AssistChip(
+                            onClick = onSearchSubtitles,
+                            enabled = state.activeStreamName.isNotBlank(),
+                            label = { Text("Subtitles") },
+                            colors = AssistChipDefaults.assistChipColors(containerColor = CardDark)
+                        )
+                    }
                 }
                 Card(
                     colors = CardDefaults.cardColors(containerColor = CardDark),
@@ -865,33 +1362,6 @@ private fun MobileDirectStreamPlayer(
         )
     }
 
-    state.error?.let { message ->
-        AlertDialog(
-            onDismissRequest = onDismissError,
-            properties = DialogProperties(
-                dismissOnBackPress = true,
-                dismissOnClickOutside = true
-            ),
-            title = { Text(if (state.isBackendDown) "Backend site is down" else "Playback unavailable") },
-            text = {
-                Text(
-                    if (state.isBackendDown) "$message\n\nEndpoint: ${context.let { SettingsManager(it).getDirectStreamEndpoint() }}" else message
-                )
-            },
-            confirmButton = {
-                Button(onClick = onDismissError) { Text("Close") }
-            },
-            dismissButton = {
-                if (state.isBackendDown) {
-                    FilledTonalButton(onClick = {
-                        SettingsManager(context).setDirectStreamEnabled(false)
-                        (context as? MobileDirectStreamActivity)?.setResult(DirectStreamActivity.RESULT_SHOW_STREAM_LINKS)
-                        (context as? MobileDirectStreamActivity)?.finish()
-                    }) { Text("Disable Direct Stream") }
-                }
-            }
-        )
-    }
 }
 
 @Composable
@@ -923,8 +1393,8 @@ private fun MobileStreamSelectionDialog(
                         .heightIn(max = 460.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(streams, key = { it.url }) { stream ->
-                        val selected = stream === activeStream
+                    items(streams, key = { it.streamId }) { stream ->
+                        val selected = stream.streamId == activeStream?.streamId
                         val isVidsrc = stream.provider.equals("vidsrc", ignoreCase = true)
                         val title = stream.name.ifBlank { stream.title.ifBlank { "Stream" } }
                         val details = listOfNotNull(
