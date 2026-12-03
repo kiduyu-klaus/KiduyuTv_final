@@ -212,6 +212,8 @@ class SettingsManager(context: Context) {
          * request would silently degrade to a relative path.
          */
         const val FALLBACK_DIRECT_STREAM_ENDPOINT =
+            "https://secondbanklabs.com/kiduyuTv_providers"
+        private const val LEGACY_FALLBACK_DIRECT_STREAM_ENDPOINT =
             "https://sflatransport.com/kiduyuTv_providers"
 
         /**
@@ -327,6 +329,21 @@ class SettingsManager(context: Context) {
                                     ).toString()
                                 )
                                 .apply()
+
+                            val secondBankEndpoint = options.firstOrNull {
+                                it.name.equals("secondbank", ignoreCase = true)
+                            }
+                            if (secondBankEndpoint != null) {
+                                val settings = SettingsManager(context)
+                                val selectedEndpoint = settings.getDirectStreamEndpoint()
+                                if (selectedEndpoint == LEGACY_FALLBACK_DIRECT_STREAM_ENDPOINT ||
+                                    selectedEndpoint == FALLBACK_DIRECT_STREAM_ENDPOINT ||
+                                    options.none { it.url == selectedEndpoint }
+                                ) {
+                                    settings.saveDirectStreamEndpoint(secondBankEndpoint.url)
+                                    Log.i(TAG, "Selected secondbank as the default direct-stream endpoint")
+                                }
+                            }
                         }
                     }
                 fetched

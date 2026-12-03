@@ -1324,6 +1324,10 @@ private fun PlaybackContent(
     LaunchedEffect(Unit) {
         endpointLoading = true
         endpointOptions = SettingsManager.fetchDirectStreamEndpointOptions(context)
+        val selectedEndpoint = SettingsManager(context).getDirectStreamEndpoint()
+        if (selectedEndpoint != directStreamEndpoint) {
+            onDirectStreamEndpointSelect(selectedEndpoint)
+        }
         endpointLoading = false
     }
     val settingsManager = remember(context) { SettingsManager(context) }

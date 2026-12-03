@@ -179,6 +179,10 @@ fun MobileSettingsScreen(
     }
     LaunchedEffect(Unit) {
         endpointOptions = SettingsManager.fetchDirectStreamEndpointOptions(context)
+        val selectedEndpoint = settingsManager.getDirectStreamEndpoint()
+        if (selectedEndpoint != uiState.directStreamEndpoint) {
+            viewModel.setDirectStreamEndpoint(context, selectedEndpoint)
+        }
     }
     var directStreamEnabled by remember {
         mutableStateOf(settingsManager.isDirectStreamEnabled())
