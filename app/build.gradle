@@ -312,10 +312,16 @@ dependencies {
     // ─────────────────────────────────────────────
     // Ads — Secondary Networks
     // ─────────────────────────────────────────────
-    implementation 'com.startapp:inapp-sdk:5.3.1'
+    implementation('com.startapp:inapp-sdk:5.3.1') {
+        exclude group: 'com.startapp', module: 'json'
+    }
+    implementation 'com.startapp:json:1.0.2'
     // Direct Unity Ads integration. Do not also include mediation adapters:
     // the app performs its own network fallback in AdFallbackDispatcher.
-    implementation 'com.unity3d.ads:unity-ads:4.21.0'
+    implementation('com.unity3d.ads:unity-ads:4.21.0') {
+        exclude group: 'com.unity3d.coherence', module: 'coherencelib'
+    }
+    implementation 'com.unity3d.coherence:coherencelib:0.2.0'
     implementation 'com.wortise:android-sdk:1.8.0'
 
 
