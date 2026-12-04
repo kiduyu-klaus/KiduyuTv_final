@@ -45,6 +45,8 @@ object UnityAdManager {
 
     private const val TAG = "UnityAdManager"
     private const val BANNER_INITIALIZATION_TIMEOUT_MS = 2_500L
+    private const val INITIALIZATION_TIMEOUT_MS = 10_000L
+    private const val INITIALIZATION_RETRY_DELAY_MS = 15_000L
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private val gameId: String
@@ -59,6 +61,8 @@ object UnityAdManager {
         get() = BuildConfig.UNITY_ADS_BANNER_ID
 
     private val initializationInProgress = AtomicBoolean(false)
+    private val initializationRetryScheduled = AtomicBoolean(false)
+    private val initializationAttempt = AtomicInteger(0)
     private val interstitialLoadInProgress = AtomicBoolean(false)
     private val rewardedLoadInProgress = AtomicBoolean(false)
     private val interstitialShowing = AtomicBoolean(false)
@@ -87,6 +91,21 @@ object UnityAdManager {
     private fun shouldShowAds(context: Context): Boolean =
         AdEligibility.canRequestNetwork(context, AdsConfigurationManager.Network.UNITY_ADS)
 
+    private fun scheduleInitializationRetry(context: Context, reason: String) {
+        if (!initializationRetryScheduled.compareAndSet(false, true)) return
+        Log.w(TAG, "Scheduling Unity Ads initialization retry in ${INITIALIZATION_RETRY_DELAY_MS}ms: $reason")
+        mainHandler.postDelayed({
+            initializationRetryScheduled.set(false)
+            preloadAds(context.applicationContext)
+        }, INITIALIZATION_RETRY_DELAY_MS)
+    }
+
+    private fun clearFailedInitializationState() {
+        isInitialised = false
+        interstitialAd = null
+        rewardedAd = null
+    }
+
     /**
      * Initialize and pre-load Unity Ads after the app's consent flow completes.
      */
@@ -112,10 +131,25 @@ object UnityAdManager {
                 return
             }
 
+            val attempt = initializationAttempt.incrementAndGet()
+            val watchdog = Runnable {
+                if (!initializationAttempt.compareAndSet(attempt, attempt + 1)) return@Runnable
+                initializationInProgress.set(false)
+                clearFailedInitializationState()
+                Log.w(TAG, "Unity Ads initialization timed out")
+                scheduleInitializationRetry(context.applicationContext, "initialization timeout")
+            }
+            mainHandler.postDelayed(watchdog, INITIALIZATION_TIMEOUT_MS)
+
             val configuration = InitializationConfiguration.Builder(gameId)
                 .withTestMode(testMode)
                 .build()
             UnityAds.initialize(configuration, InitializationListener { error ->
+                mainHandler.removeCallbacks(watchdog)
+                if (!initializationAttempt.compareAndSet(attempt, attempt + 1)) {
+                    Log.w(TAG, "Ignoring stale Unity Ads initialization callback")
+                    return@InitializationListener
+                }
                 if (error == null) {
                     initializationInProgress.set(false)
                     isInitialised = true
@@ -130,16 +164,21 @@ object UnityAdManager {
                     loadFullscreenPlacements()
                 } else {
                     initializationInProgress.set(false)
-                    isInitialised = false
-                    interstitialAd = null
-                    rewardedAd = null
+                    clearFailedInitializationState()
                     Log.w(TAG, "Unity initialization failed: $error")
+                    scheduleInitializationRetry(
+                        context.applicationContext,
+                        "initialization failed: $error"
+                    )
                 }
             })
             Log.i(TAG, "Unity Ads initialization requested")
         } catch (e: Exception) {
+            initializationAttempt.incrementAndGet()
             initializationInProgress.set(false)
+            clearFailedInitializationState()
             Log.e(TAG, "Unity preload failed", e)
+            scheduleInitializationRetry(context.applicationContext, "initialization exception")
         }
     }
 
