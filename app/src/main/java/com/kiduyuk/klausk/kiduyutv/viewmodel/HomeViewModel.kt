@@ -22,6 +22,8 @@ import kotlinx.coroutines.launch
  */
 data class HomeUiState(
     val isLoading: Boolean = true,
+    val isSecondaryLoading: Boolean = false,
+    val secondaryError: String? = null,
     val trendingTvShows: List<TvShow> = emptyList(),
     val trendingMovies: List<Movie> = emptyList(),
     val trendingMoviesThisWeek: List<Movie> = emptyList(),
@@ -231,9 +233,14 @@ class HomeViewModel : ViewModel() {
                     }
                 }
 
-                // Load secondary content in background to avoid blocking the UI
-                // Use parallel async calls to load all content simultaneously for faster display
-                viewModelScope.launch {
+                // Load secondary content in background to avoid blocking the UI.
+                // Keep a separate state flag because primary content is marked ready
+                // before these curated rows finish loading.
+                _uiState.value = _uiState.value.copy(
+                    isSecondaryLoading = true,
+                    secondaryError = null
+                )
+                val secondaryJob = viewModelScope.launch {
                     val oscarWinnersDeferred = async {
                         repository.getGitHubMovieList(appContext, "https://raw.githubusercontent.com/kiduyu-klaus/KiduyuTv_final/refs/heads/main/lists/oscar_winners_2026.json").getOrNull() ?: emptyList()
                     }
@@ -346,6 +353,8 @@ class HomeViewModel : ViewModel() {
 
                     // Update UI with all secondary content at once
                     _uiState.value = _uiState.value.copy(
+                        isSecondaryLoading = false,
+                        secondaryError = null,
                         oscarWinners2026 = sortedOscarWinners,
                         // Keep the curator's MCU viewing order from the Trakt list.
                         marvelCinematicUniverse = marvelCinematicUniverse,
@@ -370,6 +379,14 @@ class HomeViewModel : ViewModel() {
                         popularNetworks = networks,
                         popularCompanies = companies
                     )
+                }
+                secondaryJob.invokeOnCompletion { cause ->
+                    if (cause != null && cause !is CancellationException) {
+                        _uiState.value = _uiState.value.copy(
+                            isSecondaryLoading = false,
+                            secondaryError = cause.message ?: "Unable to load recommendations"
+                        )
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e

@@ -42,6 +42,7 @@ import com.kiduyuk.klausk.kiduyutv.ui.components.SectionNativeAd
 import com.kiduyuk.klausk.kiduyutv.ui.components.TopBar
 import com.kiduyuk.klausk.kiduyutv.ui.components.TvShowCard
 import com.kiduyuk.klausk.kiduyutv.ui.components.shimmer.TvHomeSkeleton
+import com.kiduyuk.klausk.kiduyutv.ui.components.shimmer.TvPosterRowSkeleton
 import com.kiduyuk.klausk.kiduyutv.ui.navigation.Screen
 import com.kiduyuk.klausk.kiduyutv.ui.player.webview.PlayerActivity
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
@@ -506,6 +507,26 @@ private fun HomeContent(
 
                     SectionNativeAd(tvFocusable = true)
 
+                    when {
+                        uiState.isSecondaryLoading -> {
+                            repeat(6) {
+                                TvPosterRowSkeleton(cardsPerRow = 8)
+                            }
+                        }
+
+                        uiState.secondaryError != null && !uiState.hasSecondaryContent() -> {
+                            SecondaryContentFallback(
+                                message = "Recommendations are temporarily unavailable."
+                            )
+                        }
+
+                        !uiState.hasSecondaryContent() -> {
+                            SecondaryContentFallback(
+                                message = "No additional recommendations are available."
+                            )
+                        }
+                    }
+
                     if (uiState.oscarWinners2026.isNotEmpty()) {
                         ContentRow(
                             title = "2026 Oscar winners",
@@ -817,6 +838,49 @@ private fun HomeContent(
                     onTvShowClick(id)
                 }
             }
+        )
+    }
+}
+
+private fun HomeUiState.hasSecondaryContent(): Boolean =
+    oscarWinners2026.isNotEmpty() ||
+        marvelCinematicUniverse.isNotEmpty() ||
+        harryPotterCollection.isNotEmpty() ||
+        animeToWatch.isNotEmpty() ||
+        popularHorror.isNotEmpty() ||
+        shutUpAndWatch.isNotEmpty() ||
+        jamesBondCollection.isNotEmpty() ||
+        piratesOfTheCaribbean.isNotEmpty() ||
+        hallmarkMovies.isNotEmpty() ||
+        trueStoryMovies.isNotEmpty() ||
+        bestSitcoms.isNotEmpty() ||
+        bestClassics.isNotEmpty() ||
+        spyMovies.isNotEmpty() ||
+        stathamMovies.isNotEmpty() ||
+        timeTravelMovies.isNotEmpty() ||
+        timeTravelTvShows.isNotEmpty() ||
+        christianMovies.isNotEmpty() ||
+        bibleMovies.isNotEmpty() ||
+        christianTvShows.isNotEmpty() ||
+        doctorWhoSpecials.isNotEmpty()
+
+@Composable
+private fun SecondaryContentFallback(message: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 20.dp)
+    ) {
+        Text(
+            text = "More recommendations",
+            style = MaterialTheme.typography.titleLarge,
+            color = TextPrimary
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextPrimary.copy(alpha = 0.7f),
+            modifier = Modifier.padding(top = 8.dp)
         )
     }
 }
