@@ -44,8 +44,9 @@ import java.util.concurrent.atomic.AtomicInteger
 object UnityAdManager {
 
     private const val TAG = "UnityAdManager"
-    private const val BANNER_INITIALIZATION_TIMEOUT_MS = 2_500L
     private const val INITIALIZATION_TIMEOUT_MS = 10_000L
+    // Allow the banner request to survive the full Unity initialization watchdog window.
+    private const val BANNER_INITIALIZATION_TIMEOUT_MS = INITIALIZATION_TIMEOUT_MS + 1_000L
     private const val INITIALIZATION_RETRY_DELAY_MS = 15_000L
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -278,7 +279,7 @@ object UnityAdManager {
                 return@runOnMain
             }
 
-            Log.i(TAG, "Unity SDK is initializing; waiting briefly before banner fallback")
+            Log.i(TAG, "Unity SDK is initializing; waiting for initialization before banner fallback")
             preloadAds(activity)
             val deadline = SystemClock.uptimeMillis() + BANNER_INITIALIZATION_TIMEOUT_MS
             val waitForInitialization = object : Runnable {

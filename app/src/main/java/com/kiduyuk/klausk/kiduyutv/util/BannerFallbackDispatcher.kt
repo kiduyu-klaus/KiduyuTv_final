@@ -16,6 +16,8 @@ import java.util.concurrent.atomic.AtomicInteger
 object BannerFallbackDispatcher {
     private const val TAG = "BannerFallbackDispatcher"
     private const val PROVIDER_TIMEOUT_MS = 5_000L
+    // Unity can take up to its 10-second initialization watchdog window before its banner is loadable.
+    private const val UNITY_PROVIDER_TIMEOUT_MS = 12_000L
     private const val UNITY_STAGE = 0
     private const val ADMOB_STAGE = 1
     private const val START_IO_STAGE = 2
@@ -188,7 +190,7 @@ object BannerFallbackDispatcher {
                     container.removeAllViews()
                     loadAdMobAfterUnity?.invoke()
                 }
-            }, PROVIDER_TIMEOUT_MS)
+            }, UNITY_PROVIDER_TIMEOUT_MS)
             UnityAdManager.loadBanner(
                 activity = activity,
                 container = container,
