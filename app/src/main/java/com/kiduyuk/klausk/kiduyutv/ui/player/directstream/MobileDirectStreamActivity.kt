@@ -490,6 +490,17 @@ class MobileDirectStreamActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        // Entering PiP also moves the activity through a stopped state. Keep
+        // playback alive for that transition, but stop it when PiP is closed
+        // or the activity is otherwise no longer visible.
+        if (::engine.isInitialized && !isPictureInPicture && !isEnteringPictureInPicture) {
+            wasPlayingBeforePause = false
+            engine.pause()
+        }
+    }
+
     private fun enterImmersiveFullscreen() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
