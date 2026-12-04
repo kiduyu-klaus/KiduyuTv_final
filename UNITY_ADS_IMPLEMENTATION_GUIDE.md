@@ -4,10 +4,12 @@
 **Scope:** Direct Unity Ads integration for the phone and Android TV flavors.
 
 This project uses Unity Ads directly; it does not use LevelPlay. The project
-initializes Unity after UMP consent collection, preloads interstitials, shows
-them before player startup when available, and places banners on phone home.
-Rewarded ads are intentionally not loaded until a user-facing benefit is
-defined. TV banners remain disabled pending physical-device remote/focus QA.
+starts UMP consent from `MainActivity.onCreate`, initializes Unity only when ad
+requests are allowed, preloads interstitials, shows them before player startup
+when available, and places banners on phone home. The manager exposes the
+current `RewardedAd` API with an explicit reward callback, but no user-facing
+rewarded benefit is wired yet, so rewarded ads are not loaded automatically. TV
+banners remain disabled pending physical-device remote/focus QA.
 
 The old unversioned page at
 [`/grow/ads/android-sdk`](https://docs.unity.com/en-us/grow/ads/android-sdk)
@@ -66,7 +68,7 @@ The supplied values are:
 | Format | Placement ID | In-app status |
 | --- | --- | --- |
 | Interstitial | `Interstitial_Android` | Loaded for both flavors; shown before player startup when ready |
-| Rewarded | `Rewarded_Android` | Not loaded or shown until a reward benefit is defined |
+| Rewarded | `Rewarded_Android` | Manager API available; no caller until a reward benefit is defined |
 | Banner | `Banner_Android` | Phone enabled; TV disabled pending QA |
 
 ## 4. Add the dependency for the direct SDK path
@@ -121,10 +123,11 @@ banner-enabled flag varies per flavor. Identifiers are not credentials.
 
 ## 6. Consent and one-time initialization
 
-`MainActivity` requests UMP consent after the initial home dialogs/terms are
-complete (or immediately when opened on a non-home route). After the consent
-form callback, `UnityAdsManager` checks `canRequestAds()` and initializes
-Unity once. On initialization success it preloads an interstitial.
+`MainActivity.onCreate` starts the UMP consent flow immediately. After the
+consent form callback, `UnityAdsManager` checks `canRequestAds()` and
+initializes Unity. Consent and initialization failures are retryable, while
+the manager prevents duplicate in-flight requests. On initialization success
+it preloads an interstitial.
 
 The flow follows this pattern:
 
@@ -146,8 +149,9 @@ consentInformation.requestConsentInfoUpdate(
 
 The Unity initialization configuration uses Game ID `6186149`, `BuildConfig.DEBUG`
 for SDK test mode, and an initialization listener. Initialization failure is
-logged; ads remain unavailable, and playback is not blocked. The manager
-guards repeated UMP entry so SDK initialization is not duplicated.
+logged with the Unity error code and retried after a delay; ads remain
+unavailable, and playback is not blocked. The manager guards repeated UMP and
+SDK entry so requests are not duplicated.
 
 ## 7. Load and show an interstitial
 
@@ -231,10 +235,13 @@ Failed loads retry after a delay; the app does not block playback on no-fill.
 
 ## 8. Load and show a rewarded ad
 
-The Rewarded placement ID is configured, but no rewarded request, UI, or
-reward callback is implemented. The user has not defined a benefit. Add this
-format only after defining the reward and explicit opt-in UX; grant rewards
-from Unity's `onRewarded` callback only, with duplicate protection.
+The Rewarded placement ID is configured and `UnityAdsManager` exposes
+`preloadRewarded()` and `showRewarded(activity, onRewarded, onFinished)`. The
+caller must define the benefit and explicit opt-in UX. Grant the reward only
+from the manager's `onRewarded` callback; the manager protects against
+duplicate reward callbacks, handles expiry, reloads after completion/failure,
+and never blocks the caller when no ad is available. No product screen calls
+this API until a benefit has been defined.
 
 ## 9. Banner (phone enabled, TV disabled)
 
@@ -302,8 +309,12 @@ flag is `false`, so no TV banner is loaded. It uses `BannerConfiguration`,
 
 The app uses UMP to collect/update consent and only initializes/requests Unity
 ads when `ConsentInformation.canRequestAds()` is true. It exposes the UMP
-privacy-options form when UMP reports that it is required. Configure the
-appropriate UMP messages and Unity as an ad partner in the consent platform.
+privacy-options form when UMP reports that it is required. The manager also
+provides `setPersonalizedAdsConsent(granted)` for an explicit, authoritative
+CMP decision. Do not derive `granted` from `ConsentStatus.OBTAINED` or
+`canRequestAds()`; configure the appropriate UMP messages and Unity as an ad
+partner in the consent platform, then pass the CMP's actual personalized-ad
+choice through that method if the product enables personalized ads.
 
 **Do not map UMP's `ConsentStatus.OBTAINED` directly to
 `UnityAds.userConsent = true`.** Google documents that this status means

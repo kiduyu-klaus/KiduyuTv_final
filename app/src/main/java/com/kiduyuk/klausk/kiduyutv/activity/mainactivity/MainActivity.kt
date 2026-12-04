@@ -91,6 +91,10 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // Start consent and Unity Ads initialization at Activity startup. The manager
+        // waits for UMP consent before initializing and keeps the flow process-scoped.
+        UnityAdsManager.requestConsentAndInitialize(this)
+
         setContent {
             KiduyuTvTheme {
                 val navController = rememberNavController()
@@ -102,15 +106,6 @@ class MainActivity : ComponentActivity() {
                 var homeDialogFinished by remember { mutableStateOf(false) }
                 var termsAccepted by remember {
                     mutableStateOf(appPrefs.getBoolean("kiduyutv_terms_accepted", false))
-                }
-
-                LaunchedEffect(currentRoute, termsAccepted, homeDialogFinished) {
-                    if (
-                        currentRoute != Screen.Home.route ||
-                        (homeDialogFinished && termsAccepted)
-                    ) {
-                        UnityAdsManager.requestConsentAndInitialize(this@MainActivity)
-                    }
                 }
 
                 LaunchedEffect(navController) {
