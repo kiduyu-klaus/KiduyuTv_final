@@ -119,7 +119,7 @@ fun MobileImagesScreen(
             } else {
                 "$title Images"
             },
-            onBackClick = handleBackClick
+            onBackClick = onBackClick
         )
 
         when {

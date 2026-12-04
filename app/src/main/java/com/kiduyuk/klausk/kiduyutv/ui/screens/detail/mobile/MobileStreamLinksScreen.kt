@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.findActivity
 import com.kiduyuk.klausk.kiduyutv.ui.player.webview.PlayerActivity
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
@@ -100,7 +99,6 @@ fun MobileStreamLinksScreen(
     viewModel: StreamLinksViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    val activity = context.findActivity()
     val uiState by viewModel.uiState.collectAsState()
     var directStreamPromptResolved by remember {
         mutableStateOf(
@@ -230,7 +228,7 @@ fun MobileStreamLinksScreen(
                         )
                 )
                 IconButton(
-                    onClick = handleBackClick,
+                    onClick = onBackClick,
                     modifier = Modifier
                         .padding(8.dp)
                         .align(Alignment.TopStart)

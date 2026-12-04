@@ -137,7 +137,7 @@ fun MobileVideosScreen(
     ) {
         MobileMediaHeader(
             title = "$title Videos",
-            onBackClick = handleBackClick
+            onBackClick = onBackClick
         )
 
         when {

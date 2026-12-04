@@ -105,7 +105,7 @@ fun MobileEpisodeOverviewScreen(
                 nextEpisode = state.nextEpisode,
                 crew = state.writingAndProductionCrew,
                 cast = state.cast,
-                onBackClick = handleBackClick,
+                onBackClick = onBackClick,
                 onPlayClick = {
                     onPlayClick(
                         Screen.MobileStreamLinks.createRoute(

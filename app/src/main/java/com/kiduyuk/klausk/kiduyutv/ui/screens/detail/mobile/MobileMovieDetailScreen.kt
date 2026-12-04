@@ -137,7 +137,7 @@ fun MobileMovieDetailScreen(
                             )
                     )
                     IconButton(
-                        onClick = handleBackClick,
+                        onClick = onBackClick,
                         modifier = Modifier.padding(16.dp)
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)

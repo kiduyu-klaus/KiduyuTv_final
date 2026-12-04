@@ -116,7 +116,7 @@ fun MobileSearchScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = handleBackClick) {
+                    IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
                     }
                 },

@@ -302,7 +302,7 @@ fun MobileSettingsScreen(
             TopAppBar(
                 title = { Text("Settings", color = TextPrimary, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = handleBackClick) {
+                    IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
                     }
                 },
@@ -725,8 +725,6 @@ fun MobileSettingsScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // ── App Settings Section ───────────────────────────────────────────
-            }
-
             SettingsGroup(title = "App Settings") {
                 SettingsItem(
                     icon = Icons.Default.Delete,

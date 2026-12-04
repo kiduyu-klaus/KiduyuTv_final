@@ -137,7 +137,7 @@ fun MobileTraktProfileScreen(
             TopAppBar(
                 title = { Text("Trakt Profile", color = TextPrimary, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = handleBackClick) {
+                    IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
                     }
                 },

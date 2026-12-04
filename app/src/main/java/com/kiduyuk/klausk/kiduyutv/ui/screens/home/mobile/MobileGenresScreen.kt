@@ -119,7 +119,7 @@ fun MobileGenresScreen(
                 onSearchClick = { onNavigate(Screen.Search.route) },
                 onSettingsClick = { onNavigate(Screen.Settings.route) },
                 title = title,
-                onBackClick = handleBackClick
+                onBackClick = onBackClick
             )
         }
     ) { innerPadding ->

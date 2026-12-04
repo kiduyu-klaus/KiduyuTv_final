@@ -115,7 +115,7 @@ fun MobileSeasonEpisodesScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     IconButton(
-                        onClick = handleBackClick,
+                        onClick = onBackClick,
                         modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
