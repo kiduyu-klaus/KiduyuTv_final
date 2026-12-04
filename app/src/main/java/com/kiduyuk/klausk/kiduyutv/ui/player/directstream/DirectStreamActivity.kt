@@ -134,6 +134,7 @@ class DirectStreamActivity : AppCompatActivity() {
     private var streamAdPromptDialog: AlertDialog? = null
     private var adLoadingDialog: AlertDialog? = null
     private var adFailureDialog: AlertDialog? = null
+    private var adFailureRetryCount = 0
     private val playerTooltips = mutableMapOf<View, Balloon>()
     private var activePlayerTooltip: Balloon? = null
     private var cloudflareProbeJob: Job? = null
@@ -815,8 +816,9 @@ class DirectStreamActivity : AppCompatActivity() {
         }
     }
 
-    private fun showStreamAdPrompt(onContinue: () -> Unit) {
+    private fun showStreamAdPrompt(onContinue: () -> Unit, resetRetryCount: Boolean = true) {
         if (isFinishing || isDestroyed || streamAdPromptDialog?.isShowing == true) return
+        if (resetRetryCount) adFailureRetryCount = 0
 
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("Watch an ad to continue")
@@ -937,19 +939,20 @@ class DirectStreamActivity : AppCompatActivity() {
     private fun showUnityAdFailureDialog(onContinue: () -> Unit) {
         if (isFinishing || isDestroyed) return
         adFailureDialog?.takeIf { it.isShowing }?.dismiss()
+        val canRetry = adFailureRetryCount < 2
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("Ad failed")
             .setMessage("The Unity rewarded and interstitial ads could not be loaded or shown. Please try again.")
             .setCancelable(false)
-            .setPositiveButton("Try again") { currentDialog, _ ->
+            .setPositiveButton(if (canRetry) "Try again" else "Continue") { currentDialog, _ ->
                 if (adFailureDialog === currentDialog) adFailureDialog = null
                 currentDialog.dismiss()
-                showStreamAdPrompt(onContinue)
-            }
-            .setNegativeButton("Continue") { currentDialog, _ ->
-                if (adFailureDialog === currentDialog) adFailureDialog = null
-                currentDialog.dismiss()
-                onContinue()
+                if (canRetry) {
+                    adFailureRetryCount++
+                    showStreamAdPrompt(onContinue, resetRetryCount = false)
+                } else {
+                    onContinue()
+                }
             }
             .create()
         adFailureDialog = dialog
