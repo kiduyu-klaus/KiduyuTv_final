@@ -1430,7 +1430,7 @@ private fun MobileDirectStreamPlayer(
             factory = { viewContext ->
                 PlayerView(viewContext).apply {
                     useController = false
-                    resizeMode = resizeMode
+                    this.resizeMode = resizeMode
                     player = engine.player
                 }
             },
@@ -1450,7 +1450,7 @@ private fun MobileDirectStreamPlayer(
                 factory = { viewContext ->
                     PlayerView(viewContext).apply {
                         useController = true
-                        resizeMode = resizeMode
+                        this.resizeMode = resizeMode
                         player = engine.player
                     }
                 },
@@ -1548,7 +1548,7 @@ private fun MobileDirectStreamPlayer(
                     factory = { viewContext ->
                         PlayerView(viewContext).apply {
                             useController = true
-                            resizeMode = resizeMode
+                            this.resizeMode = resizeMode
                             player = engine.player
                             layoutParams = ViewGroup.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
