@@ -81,6 +81,7 @@ import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.MegaPlaybackT
 import com.kiduyuk.klausk.kiduyutv.util.FirebaseManager
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
+import com.kiduyuk.klausk.kiduyutv.util.UnityAdsManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -796,7 +797,9 @@ class DirectStreamActivity : AppCompatActivity() {
         // (or as soon as the player reports its first duration).
         fetchEpisodeDurationFromTmdb()
 
-        startInitialPlayback()
+        UnityAdsManager.showInterstitialBeforePlayback(this) {
+            startInitialPlayback()
+        }
     }
 
     /** Gates initial playback before showing any provider warning or starting stream resolution. */

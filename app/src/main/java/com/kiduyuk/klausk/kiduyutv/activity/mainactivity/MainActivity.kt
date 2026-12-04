@@ -40,6 +40,7 @@ import com.kiduyuk.klausk.kiduyutv.ui.navigation.Screen
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.KiduyuTvTheme
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
+import com.kiduyuk.klausk.kiduyutv.util.UnityAdsManager
 
 class MainActivity : ComponentActivity() {
 
@@ -103,6 +104,15 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(appPrefs.getBoolean("kiduyutv_terms_accepted", false))
                 }
 
+                LaunchedEffect(currentRoute, termsAccepted, homeDialogFinished) {
+                    if (
+                        currentRoute != Screen.Home.route ||
+                        (homeDialogFinished && termsAccepted)
+                    ) {
+                        UnityAdsManager.requestConsentAndInitialize(this@MainActivity)
+                    }
+                }
+
                 LaunchedEffect(navController) {
                     navController.currentBackStackEntryFlow.collect { entry ->
                         currentRoute = entry.destination.route ?: Screen.Home.route
@@ -126,6 +136,7 @@ class MainActivity : ComponentActivity() {
                                 showExitConfirmationDialog()
                             }
                         }
+
                     }
                     onBackPressedDispatcher.addCallback(callback)
                     onDispose { callback.remove() }

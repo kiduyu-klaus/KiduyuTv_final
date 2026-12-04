@@ -117,6 +117,7 @@ import com.kiduyuk.klausk.kiduyutv.ui.theme.TextTertiary
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
 import com.kiduyuk.klausk.kiduyutv.util.SettingsManager
+import com.kiduyuk.klausk.kiduyutv.util.UnityAdsManager
 import com.kiduyuk.klausk.kiduyutv.util.TraktAuthManager
 import com.kiduyuk.klausk.kiduyutv.viewmodel.LiveTvViewModel
 import com.kiduyuk.klausk.kiduyutv.viewmodel.SettingsViewModel
@@ -142,6 +143,7 @@ fun MobileSettingsScreen(
     viewModel: SettingsViewModel = viewModel()
 ) {
     val context = LocalContext.current
+    val privacyOptionsRequired by UnityAdsManager.privacyOptionsRequired.collectAsState()
     val liveTvViewModel: LiveTvViewModel = viewModel()
     val liveTvUiState by liveTvViewModel.uiState.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
@@ -792,6 +794,14 @@ fun MobileSettingsScreen(
                     subtitle = "Version ${BuildConfig.VERSION_NAME}",
                     onClick = { /* Could show a dialog */ }
                 )
+                if (privacyOptionsRequired) {
+                    SettingsItem(
+                        icon = Icons.Default.Public,
+                        title = "Privacy options",
+                        subtitle = "Review or change your advertising consent",
+                        onClick = { UnityAdsManager.showPrivacyOptions(context) }
+                    )
+                }
                 SettingsItem(
                     icon = Icons.Default.Public,
                     title = "Visit Website",

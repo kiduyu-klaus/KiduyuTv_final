@@ -38,6 +38,7 @@ import com.kiduyuk.klausk.kiduyutv.util.AdvancedAdBlocker
 import com.kiduyuk.klausk.kiduyutv.util.FullEasyListEngine
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
 import com.kiduyuk.klausk.kiduyutv.util.SettingsManager
+import com.kiduyuk.klausk.kiduyutv.util.UnityAdsManager
 import kotlinx.coroutines.launch
 
 /**
@@ -390,7 +391,9 @@ class PlayerActivity : AppCompatActivity() {
             timestamp = intent.getLongExtra("TIMESTAMP", 0L),
             isTvDevice = currentIsTvDevice
         )
-        initializeAdBlockerAndLoadPlayer(baseUrl, finalHtml)
+        UnityAdsManager.showInterstitialBeforePlayback(this) {
+            initializeAdBlockerAndLoadPlayer(baseUrl, finalHtml)
+        }
     }
 
     /** Shows a confirmation dialog so an accidental TV back press does not stop playback. */
@@ -410,15 +413,19 @@ class PlayerActivity : AppCompatActivity() {
     /** Resumes WebView media and JavaScript timers when the activity returns to the foreground. */
     override fun onResume() {
         super.onResume()
-        webView.onResume()
-        webView.resumeTimers()
+        if (::webView.isInitialized) {
+            webView.onResume()
+            webView.resumeTimers()
+        }
     }
 
     /** Pauses WebView work and periodic progress persistence while the activity is obscured. */
     override fun onPause() {
         super.onPause()
-        webView.onPause()
-        webView.pauseTimers()
+        if (::webView.isInitialized) {
+            webView.onPause()
+            webView.pauseTimers()
+        }
         snifferHandoffHandler.removeCallbacks(snifferHandoffRunnable)
     }
 

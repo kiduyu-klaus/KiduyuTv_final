@@ -86,6 +86,7 @@ import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.data.model.IptvChannel
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
 import com.kiduyuk.klausk.kiduyutv.viewmodel.LiveTvViewModel
+import com.kiduyuk.klausk.kiduyutv.util.UnityAdsManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.skydoves.balloon.ArrowPositionRules
 import com.skydoves.balloon.Balloon
@@ -301,7 +302,9 @@ class IptvPlayerActivity : AppCompatActivity() {
         wireOverlayButtons()
         installPlayerControlTooltips()
         wireLiveSeekBar()
-        initPlayer()
+        UnityAdsManager.showInterstitialBeforePlayback(this) {
+            initPlayer()
+        }
 
     }
 

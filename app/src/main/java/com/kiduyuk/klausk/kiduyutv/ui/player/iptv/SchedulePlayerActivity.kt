@@ -66,6 +66,7 @@ import com.kiduyuk.klausk.kiduyutv.ui.player.webview.MouseCursorView
 import com.kiduyuk.klausk.kiduyutv.util.AdvancedAdBlocker
 import com.kiduyuk.klausk.kiduyutv.util.FullEasyListEngine
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
+import com.kiduyuk.klausk.kiduyutv.util.UnityAdsManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -233,10 +234,12 @@ class SchedulePlayerActivity : ComponentActivity() {
         showPageLoadingDialog()
         initializeAdBlocker()
 
-        if (hasDirectIframeUrls) {
-            setupWithDirectIframeUrls()
-        } else {
-            fetchChannelWatchPage(channelId)
+        UnityAdsManager.showInterstitialBeforePlayback(this) {
+            if (hasDirectIframeUrls) {
+                setupWithDirectIframeUrls()
+            } else {
+                fetchChannelWatchPage(channelId)
+            }
         }
     }
 

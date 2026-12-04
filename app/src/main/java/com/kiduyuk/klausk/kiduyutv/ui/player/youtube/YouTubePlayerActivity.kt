@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.airbnb.lottie.LottieAnimationView
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
+import com.kiduyuk.klausk.kiduyutv.util.UnityAdsManager
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
@@ -72,9 +73,6 @@ class YouTubePlayerActivity : AppCompatActivity() {
         loadingText = loadingOverlay.findViewById(R.id.loading_text)
         lottieLoading = findViewById(R.id.lottie_loading)
 
-        // Start loading timeout
-        startLoadingTimeout()
-
         val iFramePlayerOptions = IFramePlayerOptions.Builder(applicationContext)
             .controls(1)
             .fullscreen(1)
@@ -107,7 +105,9 @@ class YouTubePlayerActivity : AppCompatActivity() {
             }
         })
 
-        youTubePlayerView.initialize(object : AbstractYouTubePlayerListener() {
+        UnityAdsManager.showInterstitialBeforePlayback(this) {
+            startLoadingTimeout()
+            youTubePlayerView.initialize(object : AbstractYouTubePlayerListener() {
             override fun onReady(youTubePlayer: YouTubePlayer) {
                 this@YouTubePlayerActivity.youTubePlayer = youTubePlayer
                 //youTubePlayer.setPlaybackQuality(PlayerConstants.PlaybackQuality.HIGH)
@@ -153,7 +153,8 @@ class YouTubePlayerActivity : AppCompatActivity() {
             }
 
 
-        }, iFramePlayerOptions)
+            }, iFramePlayerOptions)
+        }
 
         lifecycle.addObserver(youTubePlayerView)
 

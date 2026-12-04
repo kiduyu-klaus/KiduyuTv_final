@@ -119,6 +119,7 @@ import com.kiduyuk.klausk.kiduyutv.ui.theme.TextTertiary
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
 import com.kiduyuk.klausk.kiduyutv.util.SettingsManager
+import com.kiduyuk.klausk.kiduyutv.util.UnityAdsManager
 import com.kiduyuk.klausk.kiduyutv.viewmodel.LiveTvViewModel
 import com.kiduyuk.klausk.kiduyutv.viewmodel.SettingsViewModel
 import kotlinx.coroutines.Dispatchers
@@ -155,6 +156,7 @@ fun SettingsScreen(
     // Set initial section to ACCOUNT for focus management
     var selectedSection by remember { mutableStateOf(SettingsSection.ACCOUNT) }
     val context = LocalContext.current
+    val privacyOptionsRequired by UnityAdsManager.privacyOptionsRequired.collectAsState()
     val settingsManager = SettingsManager(context)
     val uiState by viewModel.uiState.collectAsState()
     val liveTvViewModel: LiveTvViewModel = viewModel()
@@ -438,7 +440,9 @@ fun SettingsScreen(
                         onWebsiteClick = {
                             val intent = Intent(Intent.ACTION_VIEW, "https://kiduyu-klaus.github.io/KiduyuTv_final/".toUri())
                             context.startActivity(intent)
-                        }
+                        },
+                        privacyOptionsRequired = privacyOptionsRequired,
+                        onPrivacyOptionsClick = { UnityAdsManager.showPrivacyOptions(context) }
                     )
                 }
 
@@ -857,7 +861,9 @@ private fun AppInformationContent(
     appName: String,
     appDescription: String,
     websiteUrl: String,
-    onWebsiteClick: () -> Unit
+    onWebsiteClick: () -> Unit,
+    privacyOptionsRequired: Boolean,
+    onPrivacyOptionsClick: () -> Unit
 ) {
     val contentScrollState = rememberScrollState()
 
@@ -936,6 +942,38 @@ private fun AppInformationContent(
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium
             )
+        }
+
+        if (privacyOptionsRequired) {
+            Spacer(modifier = Modifier.height(16.dp))
+            val privacyInteractionSource = remember { MutableInteractionSource() }
+            val isPrivacyFocused by privacyInteractionSource.collectIsFocusedAsState()
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        if (isPrivacyFocused) DarkRed.copy(alpha = 0.3f) else CardDark
+                    )
+                    .border(
+                        width = if (isPrivacyFocused) 2.dp else 0.dp,
+                        color = if (isPrivacyFocused) DarkRed else Color.Transparent,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    .clickable(
+                        interactionSource = privacyInteractionSource,
+                        indication = null,
+                        onClick = onPrivacyOptionsClick
+                    )
+                    .focusable(interactionSource = privacyInteractionSource)
+                    .padding(horizontal = 24.dp, vertical = 12.dp)
+            ) {
+                Text(
+                    text = "Privacy options",
+                    color = if (isPrivacyFocused) TextPrimary else DarkRed,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
     }
 }
@@ -4234,7 +4272,9 @@ private fun PreviewAppInformation() {
                 appDescription = "KiduyuTV is a streaming application that allows you to watch movies and TV shows. " +
                         "Enjoy seamless navigation, high-quality streaming, and a vast library of entertainment.",
                 websiteUrl = "https://kiduyutv.app",
-                onWebsiteClick = {}
+                onWebsiteClick = {},
+                privacyOptionsRequired = false,
+                onPrivacyOptionsClick = {}
             )
         }
     }

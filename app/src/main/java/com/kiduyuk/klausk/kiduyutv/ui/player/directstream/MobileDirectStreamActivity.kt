@@ -125,6 +125,7 @@ import com.kiduyuk.klausk.kiduyutv.ui.theme.TextPrimary
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextSecondary
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
 import com.kiduyuk.klausk.kiduyutv.util.SettingsManager
+import com.kiduyuk.klausk.kiduyutv.util.UnityAdsManager
 import android.webkit.CookieManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -405,7 +406,9 @@ class MobileDirectStreamActivity : ComponentActivity() {
         if (tmdbId <= 0) {
             showPlaybackErrorDialog(getString(R.string.playback_link_unavailable))
         } else {
-            startInitialPlayback()
+            UnityAdsManager.showInterstitialBeforePlayback(this) {
+                startInitialPlayback()
+            }
         }
     }
 

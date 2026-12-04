@@ -71,6 +71,7 @@ import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileNetworkCard
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileSearchTopBar
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileTvShowCard
 import com.kiduyuk.klausk.kiduyutv.ui.components.shimmer.MobileHomeSkeleton
+import com.kiduyuk.klausk.kiduyutv.ui.components.UnityBannerAd
 import com.kiduyuk.klausk.kiduyutv.ui.navigation.Screen
 import com.kiduyuk.klausk.kiduyutv.ui.player.webview.PlayerActivity
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
@@ -156,7 +157,12 @@ fun MobileHomeScreen(
                 title = "KiduyuTV"
             )
         },
-        bottomBar = { MobileBottomNavigation(navController, currentRoute) }
+        bottomBar = {
+            Column {
+                UnityBannerAd()
+                MobileBottomNavigation(navController, currentRoute)
+            }
+        }
     ) { innerPadding ->
         Box(
             modifier = Modifier

@@ -40,6 +40,7 @@ import com.kiduyuk.klausk.kiduyutv.ui.components.MovieCard
 import com.kiduyuk.klausk.kiduyutv.ui.components.NetworkRow
 import com.kiduyuk.klausk.kiduyutv.ui.components.TopBar
 import com.kiduyuk.klausk.kiduyutv.ui.components.TvShowCard
+import com.kiduyuk.klausk.kiduyutv.ui.components.UnityBannerAd
 import com.kiduyuk.klausk.kiduyutv.ui.components.shimmer.TvHomeSkeleton
 import com.kiduyuk.klausk.kiduyutv.ui.navigation.Screen
 import com.kiduyuk.klausk.kiduyutv.ui.player.webview.PlayerActivity
@@ -188,6 +189,7 @@ fun HomeScreen(
                                     )
                                 )
                             }
+
                         }
                     } else {
                         val title = item.title
@@ -233,6 +235,7 @@ fun HomeScreen(
                                     )
                                 )
                             }
+
                         }
                     }
                 }
@@ -793,6 +796,7 @@ private fun HomeContent(
                         )
                 )
             }
+            UnityBannerAd()
         }
 
         TopBar(
