@@ -91,9 +91,6 @@ object StartAppAdManager {
         mainHandler.postDelayed(timeout, INITIALIZATION_TIMEOUT_MS)
 
         try {
-            // Testing is intentionally enabled for release-build verification.
-            // Remove or gate this call before publishing a monetized build.
-            StartAppSDK.setTestAdsEnabled(true)
             StartAppSDK.initParams(context.applicationContext, BuildConfig.START_IO_APP_ID)
                 .setReturnAdsEnabled(false)
                 .setCallback {
