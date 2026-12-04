@@ -61,6 +61,7 @@ private fun StartAppInlineAdView(
     val canRequestAds =
         AdEligibility.canRequestNetwork(context, AdsConfigurationManager.Network.START_IO)
     val containerRef = remember { mutableStateOf<FrameLayout?>(null) }
+    val requestRef = remember { mutableStateOf<StartAppAdManager.InlineRequestHandle?>(null) }
 
     if (!canRequestAds) return
 
@@ -78,7 +79,7 @@ private fun StartAppInlineAdView(
     val container = containerRef.value
     LaunchedEffect(container, format, adTag, canRequestAds) {
         if (container != null && canRequestAds) {
-            StartAppAdManager.loadInlineAd(
+            requestRef.value = StartAppAdManager.loadInlineAd(
                 activity = activity,
                 container = container,
                 format = format,
@@ -89,6 +90,8 @@ private fun StartAppInlineAdView(
 
     DisposableEffect(container) {
         onDispose {
+            StartAppAdManager.cancelInlineRequest(requestRef.value)
+            requestRef.value = null
             container?.removeAllViews()
             containerRef.value = null
         }

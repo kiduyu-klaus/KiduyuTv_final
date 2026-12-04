@@ -33,6 +33,10 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
@@ -47,6 +51,13 @@ import java.util.concurrent.atomic.AtomicReference
 
 private const val TAG = "StartAppNativeAdView"
 
+private enum class NativeAdLoadState {
+    WAITING_FOR_INITIALIZATION,
+    LOADING,
+    READY,
+    FAILED,
+}
+
 @Composable
 fun StartAppNativeAdView(
     modifier: Modifier = Modifier,
@@ -58,7 +69,8 @@ fun StartAppNativeAdView(
     val isPreviewMode = LocalInspectionMode.current
     val isStartAppInitialized by StartAppAdManager.isInitialisedState.collectAsState()
     var nativeAd by remember(activity) { mutableStateOf<NativeAdDetails?>(null) }
-    var loadFailed by remember(activity) { mutableStateOf(false) }
+    var retryCount by remember(activity) { mutableStateOf(0) }
+    var loadState by remember(activity) { mutableStateOf(NativeAdLoadState.WAITING_FOR_INITIALIZATION) }
 
     if (isPreviewMode || activity == null ||
         !AdEligibility.canRequestNetwork(context, AdsConfigurationManager.Network.START_IO)
@@ -67,17 +79,22 @@ fun StartAppNativeAdView(
         return
     }
     if (!isStartAppInitialized) {
+        // Wait for Start.io initialization. The fallback dispatcher is responsible
+        // for selecting another network; rendering a second provider here would
+        // bypass that ordering and could create duplicate native requests.
+        LaunchedEffect(activity, isStartAppInitialized) {
+            if (!isStartAppInitialized && retryCount == 0) {
+                StartAppAdManager.retryInitIfEligible(activity)
+            }
+        }
         if (fallbackToAdMob) {
             AdMobNativeAdView(modifier)
         } else {
-            LaunchedEffect(activity, isStartAppInitialized) {
-                onLoadFailed()
-            }
             Box(modifier)
         }
         return
     }
-    if (loadFailed) {
+    if (loadState == NativeAdLoadState.FAILED) {
         if (fallbackToAdMob) {
             AdMobNativeAdView(modifier)
         } else {
@@ -86,8 +103,9 @@ fun StartAppNativeAdView(
         return
     }
 
-    DisposableEffect(activity) {
+    DisposableEffect(activity, retryCount, isStartAppInitialized) {
         var disposed = false
+        loadState = NativeAdLoadState.LOADING
         val nativeAdLoader = StartAppNativeAd(activity.applicationContext)
         val loadedAdRef = AtomicReference<NativeAdDetails?>()
         val preferences = NativeAdPreferences().apply {
@@ -104,11 +122,12 @@ fun StartAppNativeAdView(
                         details?.unregisterView()
                     } else if (details == null) {
                         Log.w(TAG, "Start.io native request returned no ad")
-                        loadFailed = true
+                        loadState = NativeAdLoadState.FAILED
                         onLoadFailed()
                     } else {
                         loadedAdRef.set(details)
                         nativeAd = details
+                        loadState = NativeAdLoadState.READY
                     }
                 }
             }
@@ -117,8 +136,12 @@ fun StartAppNativeAdView(
                 Log.w(TAG, "Start.io native ad failed to load: ${ad?.errorMessage}")
                 activity.runOnUiThread {
                     if (!disposed) {
-                        loadFailed = true
-                        onLoadFailed()
+                        if (retryCount == 0) {
+                            retryCount = 1
+                        } else {
+                            loadState = NativeAdLoadState.FAILED
+                            onLoadFailed()
+                        }
                     }
                 }
             }
@@ -180,6 +203,10 @@ fun StartAppNativeAdView(
                             color = Color.White,
                             modifier = Modifier
                                 .align(Alignment.End)
+                                .semantics {
+                                    role = Role.Button
+                                    contentDescription = ad.callToAction
+                                }
                                 .padding(top = 8.dp)
                                 .background(Color(0xFFE50914))
                                 .padding(horizontal = 12.dp, vertical = 8.dp)

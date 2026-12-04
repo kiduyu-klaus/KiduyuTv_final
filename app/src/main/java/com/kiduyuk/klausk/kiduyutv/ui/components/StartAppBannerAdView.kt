@@ -39,12 +39,15 @@ fun StartAppBannerAdView(
     val context = LocalContext.current
     val activity = context as? Activity ?: return
     val containerRef = remember { mutableStateOf<android.widget.FrameLayout?>(null) }
+    val requestRef = remember { mutableStateOf<StartAppAdManager.InlineRequestHandle?>(null) }
 
     // Skip rendering if ads are disabled
     if (!AdEligibility.canRequestNetwork(context, AdsConfigurationManager.Network.START_IO)) return
 
     DisposableEffect(Unit) {
         onDispose {
+            StartAppAdManager.cancelInlineRequest(requestRef.value)
+            requestRef.value = null
             containerRef.value?.removeAllViews()
             containerRef.value = null
         }
@@ -59,7 +62,7 @@ fun StartAppBannerAdView(
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 )
                 containerRef.value = this
-                StartAppAdManager.loadBanner(activity, this)
+                requestRef.value = StartAppAdManager.loadBanner(activity, this)
             }
         }
     )
