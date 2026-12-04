@@ -1235,7 +1235,7 @@ fun MobileSettingsScreen(
         )
     }
 
-
+}
 
 @Composable
 private fun AccountSignInCard(
