@@ -56,29 +56,6 @@ class SettingsManager(context: Context) {
     /** Returns the only supported Android direct-stream playback engine. */
     fun getDirectStreamPlayer(): String = PLAYER_EXOPLAYER
 
-    /** Shows the direct-stream ad prompt on the first opening, then every third opening. */
-    @Synchronized
-    fun shouldShowDirectStreamAdPrompt(): Boolean {
-        val openingInCycle = preferences.getInt(KEY_DIRECT_STREAM_OPEN_CYCLE, 0)
-            .coerceIn(0, 2)
-        preferences.edit()
-            .putInt(KEY_DIRECT_STREAM_OPEN_CYCLE, (openingInCycle + 1) % 3)
-            .apply()
-        return openingInCycle == 0
-    }
-
-    /** Resets the cadence so a failed ad attempt prompts again on the next opening. */
-    @Synchronized
-    fun resetDirectStreamAdPromptAfterFailure() {
-        preferences.edit().putInt(KEY_DIRECT_STREAM_OPEN_CYCLE, 0).apply()
-    }
-
-    /** Starts a fresh three-opening cadence after a Unity ad has displayed successfully. */
-    @Synchronized
-    fun recordDirectStreamAdShownSuccessfully() {
-        preferences.edit().putInt(KEY_DIRECT_STREAM_OPEN_CYCLE, 1).apply()
-    }
-
     /** Reads the endpoint options this manager already has a context for. */
     private fun cachedEndpointOptions(): List<DirectStreamEndpoint> =
         getCachedDirectStreamEndpointOptions(appContext)

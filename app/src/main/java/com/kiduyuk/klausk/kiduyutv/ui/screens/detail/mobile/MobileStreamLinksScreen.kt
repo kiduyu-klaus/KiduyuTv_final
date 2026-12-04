@@ -51,7 +51,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.findActivity
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.rememberPhoneInterstitialBackClick
 import com.kiduyuk.klausk.kiduyutv.ui.player.webview.PlayerActivity
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
@@ -102,7 +101,6 @@ fun MobileStreamLinksScreen(
 ) {
     val context = LocalContext.current
     val activity = context.findActivity()
-    val handleBackClick = rememberPhoneInterstitialBackClick(onBackClick)
     val uiState by viewModel.uiState.collectAsState()
     var directStreamPromptResolved by remember {
         mutableStateOf(
@@ -132,7 +130,7 @@ fun MobileStreamLinksScreen(
         }
     }
 
-    BackHandler(onBack = handleBackClick)
+    BackHandler(onBack = onBackClick)
 
     LaunchedEffect(tmdbId, isTv, season, episode) {
         viewModel.loadStreamProviders(tmdbId, isTv, season, episode, context, filterPhoneOnly = false)

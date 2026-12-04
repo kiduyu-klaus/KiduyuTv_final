@@ -53,7 +53,6 @@ import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.model.Video
 import com.kiduyuk.klausk.kiduyutv.data.repository.TmdbRepository
 import com.kiduyuk.klausk.kiduyutv.ui.components.LottieLoadingView
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.rememberPhoneInterstitialBackClick
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.CardDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
@@ -124,9 +123,8 @@ fun MobileVideosScreen(
     viewModel: MobileVideosViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val handleBackClick = rememberPhoneInterstitialBackClick(onBackClick)
 
-    BackHandler(onBack = handleBackClick)
+    BackHandler(onBack = onBackClick)
 
     LaunchedEffect(mediaId, isTv) {
         viewModel.loadVideos(mediaId, isTv)

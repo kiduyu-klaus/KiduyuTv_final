@@ -38,7 +38,6 @@ import com.kiduyuk.klausk.kiduyutv.ui.components.HeroSection
 import com.kiduyuk.klausk.kiduyutv.ui.components.buildHeroCarouselItems
 import com.kiduyuk.klausk.kiduyutv.ui.components.MovieCard
 import com.kiduyuk.klausk.kiduyutv.ui.components.NetworkRow
-import com.kiduyuk.klausk.kiduyutv.ui.components.SectionNativeAd
 import com.kiduyuk.klausk.kiduyutv.ui.components.TopBar
 import com.kiduyuk.klausk.kiduyutv.ui.components.TvShowCard
 import com.kiduyuk.klausk.kiduyutv.ui.components.shimmer.TvHomeSkeleton
@@ -429,8 +428,6 @@ private fun HomeContent(
                         )
                     }
                     // Several catalog rows precede this native in-feed placement.
-                    SectionNativeAd(tvFocusable = true)
-
                     // Content Row for Movies Trending This Week.
                     if (uiState.trendingMoviesThisWeek.isNotEmpty()) {
                         ContentRow(
@@ -503,9 +500,6 @@ private fun HomeContent(
                             onClick = onClick
                         )
                     }
-
-                    SectionNativeAd(tvFocusable = true)
-
                     if (uiState.oscarWinners2026.isNotEmpty()) {
                         ContentRow(
                             title = "2026 Oscar winners",
@@ -577,9 +571,6 @@ private fun HomeContent(
                             TvShowCard(tvShow = tvShow, isSelected = isFocused, onClick = onClick)
                         }
                     }
-
-                    SectionNativeAd(tvFocusable = true)
-
                     if (uiState.popularHorror.isNotEmpty()) {
                         ContentRow(
                             title = "Popular Horror",

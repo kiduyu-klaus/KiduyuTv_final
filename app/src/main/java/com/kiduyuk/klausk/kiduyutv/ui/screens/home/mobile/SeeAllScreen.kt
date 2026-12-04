@@ -38,7 +38,6 @@ import com.kiduyuk.klausk.kiduyutv.data.model.TvShow
 import com.kiduyuk.klausk.kiduyutv.data.repository.TmdbRepository
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileMovieCard
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileTvShowCard
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.rememberPhoneInterstitialBackClick
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextPrimary
 import com.kiduyuk.klausk.kiduyutv.viewmodel.HomeViewModel
@@ -55,9 +54,8 @@ fun SeeAllScreen(
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val repository = remember { TmdbRepository() }
-    val handleBackClick = rememberPhoneInterstitialBackClick(onBackClick)
 
-    BackHandler(onBack = handleBackClick)
+    BackHandler(onBack = onBackClick)
 
     // Always trigger a load — SeeAllScreen gets its own fresh ViewModel instance
     // scoped to the NavBackStackEntry, so uiState starts empty.

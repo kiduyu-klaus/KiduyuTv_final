@@ -68,7 +68,6 @@ import com.kiduyuk.klausk.kiduyutv.data.repository.TraktRepository
 import com.kiduyuk.klausk.kiduyutv.ui.components.LottieLoadingView
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileMovieCard
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileTvShowCard
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.rememberPhoneInterstitialBackClick
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.CardDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
@@ -93,9 +92,8 @@ fun MobileTraktProfileScreen(
     val context = LocalContext.current
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     val tabs = listOf("Collection", "Watchlist", "Recommended", "Stats")
-    val handleBackClick = rememberPhoneInterstitialBackClick(onBackClick)
 
-    BackHandler(onBack = handleBackClick)
+    BackHandler(onBack = onBackClick)
 
     var isLoadingProfile by remember { mutableStateOf(true) }
     var profile by remember { mutableStateOf<TraktUser?>(null) }

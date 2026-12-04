@@ -79,7 +79,6 @@ import com.kiduyuk.klausk.kiduyutv.data.model.ProfileImage
 import com.kiduyuk.klausk.kiduyutv.data.repository.MyListManager
 import com.kiduyuk.klausk.kiduyutv.data.repository.TmdbRepository
 import com.kiduyuk.klausk.kiduyutv.ui.components.LottieLoadingView
-import com.kiduyuk.klausk.kiduyutv.ui.components.SectionNativeAd
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.CardDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.FocusBorder
@@ -588,7 +587,6 @@ private fun CastDetailContent(
                         // Keep ads predictable: one after every ten visual rows, or
                         // at the bottom when the entire filmography is shorter.
                         if ((rowIndex + 1) % 10 == 0 || (rows.size < 10 && rowIndex == rows.lastIndex)) {
-                            SectionNativeAd(tvFocusable = true)
                         }
                     }
                 }

@@ -7,7 +7,7 @@
 
 ## Executive assessment
 
-KiduyuTV is a large, ambitious streaming client that combines a Compose catalog experience with Room caching, Firebase synchronization, Trakt integration, IPTV, native Media3 playback, WebView playback, stream sniffing, Cloudflare handling, advertising, and Android TV support. The feature set is substantial and the repository contains clear domain groupings, separate phone and TV navigation graphs, and a credible migration toward native playback.
+KiduyuTV is a large, ambitious streaming client that combines a Compose catalog experience with Room caching, Firebase synchronization, Trakt integration, IPTV, native Media3 playback, WebView playback, stream sniffing, Cloudflare handling, and Android TV support. The feature set is substantial and the repository contains clear domain groupings, separate phone and TV navigation graphs, and a credible migration toward native playback.
 
 The application is not yet in a low-risk release state from a security and maintainability perspective. The most urgent issue is that the Android release signing password is committed directly in `app/build.gradle`, alongside a tracked keystore-like file at the repository root. The app also enables cleartext traffic and user-installed certificates globally, permits mixed WebView content, requests broad media permissions at startup, keeps an API bearer token in source, and writes extensive identity, provider, URL, cookie, and playback diagnostics to logs. These choices increase the impact of a repository compromise and make Play distribution, privacy review, and incident response harder.
 
@@ -26,7 +26,7 @@ Playback has four distinct paths:
 3. **WebView stream sniffing.** `WebViewStreamSniffer` observes requests for HLS, DASH, direct media, and subtitles. A captured stream can be handed to the native player.
 4. **IPTV playback.** `IptvPlayerActivity` and `SchedulePlayerActivity` support M3U channels, XMLTV schedule data, channel favorites, and schedule playback.
 
-The application also includes Google authentication, TV phone authorization, Firebase Realtime Database and Firestore synchronization, Trakt OAuth and scrobbling, Firebase-configurable provider and advertising settings, update delivery, notifications, multiple ad SDKs, and local diagnostic log capture.
+The application also includes Google authentication, TV phone authorization, Firebase Realtime Database and Firestore synchronization, Trakt OAuth and scrobbling, Firebase-configurable provider settings, update delivery, notifications, and local diagnostic log capture.
 
 ## Architecture review
 
@@ -88,44 +88,6 @@ The IPTV WebView path repeats the same security-sensitive configuration seen in 
 Google and Firebase authentication are integrated with persisted local state. The app also supports TV authorization through a UID handoff. The biggest concern is that identity information is written to logs and persisted in ordinary SharedPreferences. A UID is not a password, but display name, email, photo URL, auth type, and account state still constitute personal data. Authentication state and tokens should be stored using encrypted storage where persistence is necessary, and logs should use redacted identifiers.
 
 Trakt OAuth token handling should be reviewed with the same standard. Access and refresh tokens must not appear in logs, routes, crash reports, or ordinary preferences. Account deletion should also clear local data, Firebase data, Trakt state, cached cookies, and local logs, not only sign out of the current Firebase account.
-
-### Advertising, consent, updates, and diagnostics
-
-The app initializes several ad SDKs and uses UMP consent flow. This is a complex compliance area because every mediation partner must receive consent consistently and only after the consent decision is known. The build configuration includes multiple ad identifiers and Firebase-driven remote configuration, so a single centralized consent gate should own all SDK initialization.
-
-`SettingsManager.isAdsDisabled()` currently returns `false` unconditionally even though a preference setter and UI state exist. This means the apparent ad-disable setting is not functional. The UI should either accurately state that ads cannot be disabled or the setting should be implemented with the intended entitlement and persistence behavior.
-
-The app includes an update receiver and `REQUEST_INSTALL_PACKAGES`. That permission should be present only in builds that genuinely install APKs outside the Play Store. Update packages must be downloaded over HTTPS, validated with a trusted signature or checksum, and exposed through a non-exported or tightly protected flow wherever possible.
-
-`LogcatManager` is initialized at application startup and old logs are cleared before a new capture starts. Diagnostic logging can be useful, but the current source includes many logs containing user IDs, titles, provider names, URLs, stream metadata, and error objects. The release build must disable or redact this telemetry by default, and an explicit user action should be required to create a support bundle.
-
-## High-priority security findings
-
-| Priority | Finding | Evidence | Impact | Recommended action |
-|---|---|---|---|---|
-| Critical | Release signing credentials are committed in Gradle configuration, and a root-level keystore-like file is tracked. | `app/build.gradle` signing configuration; root file `kiduyutv_final` | Anyone with repository access may be able to sign releases or impersonate the application. | Rotate the exposed keystore credentials immediately. Remove signing material from git history if it is a real keystore. Use CI secrets and an external signing service. If the key is already used in production, follow a formal key-compromise plan. |
-| High | A bearer token is hardcoded in the Android client source. | `data/api/ApiClient.kt` | The token can be extracted from the APK and reused outside the app. | Revoke and rotate it. Move authorization behind a server-controlled session or use short-lived scoped tokens. Do not treat `BuildConfig` as secret storage. |
-| High | Cleartext traffic and user-installed trust anchors are globally allowed. | `AndroidManifest.xml`; `res/xml/network_security_config.xml` | HTTP traffic and user-installed CAs can expose or intercept API and playback traffic. | Default to HTTPS and system trust anchors. Scope exceptions to named development or legacy hosts and exclude release builds. |
-| High | WebViews allow mixed content, file/content access, JavaScript, and automatic windows for provider-controlled pages. | `PlayerActivity.kt`, IPTV player, Cloudflare bypass | A malicious or compromised provider page may access more than a video-only surface should permit. | Add host and scheme allowlists, harden WebView defaults, disable file/content access, restrict popups and navigation, and isolate provider content. |
-| High | Broad media/storage permissions are requested at startup, including images, video, and audio. | `AndroidManifest.xml`; `MainActivity.kt` | Poor least-privilege posture and likely Play policy friction; the stated cache use does not justify all requested media permissions. | Remove permissions not required by a concrete feature. Use app-private cache and the Storage Access Framework for user-selected files. Request only at the point of use. |
-| High | Cookies and stream headers are accepted broadly and are logged in places. | `HttpCookieStore.kt`, `PlayerEngine.kt`, playback logs | Cookies and provider credentials can leak through logs or overly broad cookie scope. | Redact logs, scope cookies by host and path, expire them, avoid global `CookieHandler`, and clear them during sign-out/privacy reset. |
-| Medium | Release R8 rules keep very broad dependency and Compose packages. | `proguard-rules.pro` | Larger APKs and less optimization; broad keep rules can hide missing reflection configuration and increase attack surface. | Keep only required model and reflection rules. Validate release behavior with mapping and smoke tests. |
-| Medium | `local.properties` is tracked and contains a machine-specific Windows SDK path. | Root `local.properties` | Fresh clones are not reproducible and local machine details leak into the repository. | Remove it from git and add it to `.gitignore`. Document SDK setup separately. |
-| Medium | `VERSION` and Gradle `versionName` are stale relative to the latest repository tag. | `VERSION`, `app/build.gradle`, tag `v1.1.750` | Release artifacts can carry misleading version metadata. | Make versioning a single CI-controlled source of truth and verify that the artifact, tag, and changelog agree. |
-
-## Reliability and maintainability findings
-
-The code has many useful defensive checks, but error handling is inconsistent. Some repository calls return empty data on failure, while others surface exceptions or show dialogs. Empty results can therefore mean “no content,” “backend unavailable,” “provider returned no stream,” or “a request was canceled.” Introduce typed error states and preserve the distinction in UI state.
-
-The provider backend is a central dependency for playback. Its health check is good, but the app still carries a very long provider fan-out path. A server-side aggregate endpoint or a backend-provided ranked response would reduce client latency, provider exposure, and battery consumption. If fan-out remains client-side, add per-provider deadlines, cancellation tests, a total request budget, and an explicit “partial results” state.
-
-The app uses `SupervisorJob`-based global scopes for database and synchronization writes. This is appropriate for some background work but can silently discard failures. Return `Deferred` or `Result` for user-triggered writes, centralize retry and backoff, and add an offline operation queue for changes that must eventually reach Firebase or Trakt.
-
-The release build has `lintOptions { abortOnError false }`. This can be acceptable for a temporary migration, but it should not be the permanent quality gate. Lint warnings involving WebView, permissions, exported components, insecure URLs, and deprecated APIs are especially important for this app.
-
-The repository has no obvious test suite in the inspected Android source tree. The most valuable tests are not pixel tests; they are contract tests for navigation arguments, Room migrations, identity switching, stream parsing and validation, provider response normalization, Cloudflare retry state, WebView host restrictions, and playback restoration.
-
-## Recommended execution plan
 
 ### Immediate containment
 

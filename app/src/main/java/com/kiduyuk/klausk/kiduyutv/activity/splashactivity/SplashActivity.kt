@@ -65,20 +65,11 @@ import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.activity.mainactivity.MainActivity
 import com.kiduyuk.klausk.kiduyutv.ui.theme.KiduyuTvTheme
 import com.kiduyuk.klausk.kiduyutv.util.ApkInfo
-import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 import com.kiduyuk.klausk.kiduyutv.util.FirebaseManager
 import com.kiduyuk.klausk.kiduyutv.util.FirebaseSyncManager
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
 import com.kiduyuk.klausk.kiduyutv.util.UpdateUtil
-import com.kiduyuk.klausk.kiduyutv.util.ConsentManager
-import com.kiduyuk.klausk.kiduyutv.util.StartAppAdManager
-import com.kiduyuk.klausk.kiduyutv.util.AdManager
-import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
-import com.kiduyuk.klausk.kiduyutv.util.AppOpenAdObserver
-import com.kiduyuk.klausk.kiduyutv.util.UnityAdManager
-import com.kiduyuk.klausk.kiduyutv.util.WortiseAdManager
-import com.kiduyuk.klausk.kiduyutv.util.InMobiAdManager
 import com.kiduyuk.klausk.kiduyutv.network.NetworkConnectivityChecker
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
@@ -110,7 +101,6 @@ class SplashActivity : ComponentActivity() {
     private var permissionHandled by mutableStateOf(false)
     private var syncCompleted by mutableStateOf(false)
     private var versionCheckHandled by mutableStateOf(false)
-    private var adsConsentHandled by mutableStateOf(false)
     private var adBlockingDnsDetected by mutableStateOf(false)
     private var pendingUpdateDialog by mutableStateOf<FirebaseAppUpdate?>(null)
 
@@ -266,13 +256,8 @@ class SplashActivity : ComponentActivity() {
         // ── First: Check if device version matches Firebase app_info ─────────────────
         checkDeviceVersionFromFirebase()
 
-        // Set up the Compose UI first so Compose owns android.R.id.content before
-        // any third-party SDK (UMP/ConsentManager, AdManager, Firebase) has a chance
-        // to touch the window hierarchy.  Those SDKs can call through to the window
-        // manager synchronously on some API levels, which leaves the content ViewGroup
-        // in an unexpected state and causes ComponentActivityKt.setContent to NPE on
-        // getChildAt(0).  All subsequent init is async / coroutine-based so moving it
-        // after setContent has no behavioural effect.
+        // Set up the Compose UI before asynchronous startup checks touch the window
+        // hierarchy. This keeps the splash content stable while checks run.
         setContent {
             KiduyuTvTheme {
                 Box {
@@ -281,7 +266,6 @@ class SplashActivity : ComponentActivity() {
                         permissionHandled = permissionHandled,
                         remoteVersion = currentRemoteVersion,
                         syncCompleted = syncCompleted,
-                        adsConsentHandled = adsConsentHandled,
                         syncProgress = syncProgress,
                         syncMessage = syncMessage,
                         adBlockingDnsDetected = adBlockingDnsDetected,
@@ -320,34 +304,6 @@ class SplashActivity : ComponentActivity() {
                 if (diagnostics.isUsingCustomDns) {
                     NetworkConnectivityChecker.showAdBlockingDnsDialogIfNeeded(this@SplashActivity)
                 }
-            }
-        }
-
-        // Request GDPR consent before initializing ads
-        // Initialize all ad networks only after consent is resolved.
-        ConsentManager.requestConsent(this) {
-            lifecycleScope.launch {
-                val networks = AdsConfigurationManager.awaitLoaded()
-                Log.i(TAG, "Ad startup config: $networks")
-                if (networks.startIo) StartAppAdManager.preloadAds(this@SplashActivity)
-                if (networks.unity) UnityAdManager.preloadAds(this@SplashActivity)
-                if (networks.inmobi) InMobiAdManager.preloadAds(this@SplashActivity)
-                if (networks.wortise) WortiseAdManager.preloadAds(this@SplashActivity)
-                if (networks.admob) {
-                    AdManager.initAndAwait(this@SplashActivity) { adsConsentHandled = true }
-                } else {
-                    adsConsentHandled = true
-                }
-            }
-        }
-
-        // Like the Google samples, initialize immediately if UMP's stored
-        // consent from a previous session already permits ad requests.
-        if (ConsentManager.canRequestAds(this)) {
-            lifecycleScope.launch {
-                val networks = AdsConfigurationManager.awaitLoaded()
-                if (networks.admob) AdManager.initAndAwait(this@SplashActivity) {}
-                if (networks.inmobi) InMobiAdManager.preloadAds(this@SplashActivity)
             }
         }
 
@@ -541,7 +497,7 @@ class SplashActivity : ComponentActivity() {
      * Navigate to MainActivity and finish this splash screen.
      * Guards against navigation while any blocking condition is still active:
      * an update dialog is open, permissions haven't been resolved, sync is
-     * still running, ad consent is pending, or the Firebase device-version check
+     * still running, or the Firebase device-version check
      * has not completed.
      * The Compose layer also prevents onTimeout() from being called in those
      * states, but this is a second safety net at the Activity level so that
@@ -567,10 +523,6 @@ class SplashActivity : ComponentActivity() {
             Log.i(TAG, "Device version check still in progress — suppressing navigation")
             return
         }
-        if (!adsConsentHandled) {
-            Log.i(TAG, "Ad consent still in progress — suppressing navigation")
-            return
-        }
         if (adBlockingDnsDetected) {
             Log.i(TAG, "Ad-blocking DNS detected — suppressing navigation")
             NetworkConnectivityChecker.showAdBlockingDnsDialogIfNeeded(this)
@@ -581,9 +533,6 @@ class SplashActivity : ComponentActivity() {
         mainNavigationStarted = true
 
         Log.i(TAG, "Navigating to MainActivity...")
-        // AppOpenAdObserver owns foreground app-open opportunities after the
-        // initial route. Never stack an app-open ad on the splash transition.
-        AppOpenAdObserver.markInitialLaunchComplete()
         openMainActivity()
     }
 
@@ -874,7 +823,6 @@ class SplashActivity : ComponentActivity() {
 
         val installIntent = UpdateUtil.getInstallIntent(this, apkFile)
         if (installIntent != null) {
-            AppOpenAdObserver.suppressForExternalActivity()
             installLauncher.launch(installIntent)
         } else {
             // Fallback to direct installation if intent creation fails
@@ -1025,7 +973,6 @@ class SplashActivity : ComponentActivity() {
         permissionHandled: Boolean,
         remoteVersion: String?,
         syncCompleted: Boolean,
-        adsConsentHandled: Boolean,
         syncProgress: Int,
         syncMessage: String,
         adBlockingDnsDetected: Boolean,
@@ -1033,7 +980,7 @@ class SplashActivity : ComponentActivity() {
     ) {
         // Progress pauses while startup gates are pending.
         val isPaused = updateAvailable || !permissionHandled || !syncCompleted ||
-            !versionCheckHandled || !adsConsentHandled || adBlockingDnsDetected
+            !versionCheckHandled || adBlockingDnsDetected
 
         val barProgress = remember { Animatable(0f) }
 
@@ -1083,8 +1030,6 @@ class SplashActivity : ComponentActivity() {
                 "Requesting permissions..." to Color(0xFFBFC6D1)
             !versionCheckHandled ->
                 "Verifying app version..." to Color(0xFFBFC6D1)
-            !adsConsentHandled ->
-                "Preparing ads..." to Color(0xFFBFC6D1)
             !syncCompleted ->
                 "Syncing data..." to Color(0xFFBFC6D1)
             else ->

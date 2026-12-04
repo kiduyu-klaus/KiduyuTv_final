@@ -17,7 +17,6 @@ import com.kiduyuk.klausk.kiduyutv.data.model.StreamProviderManager
 import com.kiduyuk.klausk.kiduyutv.data.repository.MyListManager
 import com.kiduyuk.klausk.kiduyutv.network.AndroidApp
 import com.kiduyuk.klausk.kiduyutv.network.NetworkConnectivityChecker
-import com.kiduyuk.klausk.kiduyutv.util.AppOpenAdObserver
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 import com.kiduyuk.klausk.kiduyutv.util.FirebaseManager
 import com.kiduyuk.klausk.kiduyutv.util.LogcatManager
@@ -73,9 +72,6 @@ class KiduyuTvApp : MultiDexApplication(), ImageLoaderFactory {
         // Initialize Firebase Realtime Database with persistence
         FirebaseDatabase.getInstance().setPersistenceEnabled(true)
 
-        // Ad-network enablement and Google ad-unit IDs are local. Do not wait
-        // for Firebase configuration during application startup.
-
         // 1. Initialize AuthManager FIRST to restore persisted login from SharedPreferences
         // This ensures isSignedIn and currentUid are populated before Firebase services start
         Log.i("KiduyuTvApp", "Initializing AuthManager...")
@@ -108,10 +104,6 @@ class KiduyuTvApp : MultiDexApplication(), ImageLoaderFactory {
 
         // Initialize AndroidApp reference for singleton access
         AndroidApp.instance = this
-
-        // App-open observation starts here, while actual ad requests remain
-        // consent-gated and are loaded after the SplashActivity consent flow.
-        AppOpenAdObserver.install(this)
 
         // Register ActivityLifecycleCallback to track current Activity for dialog display
         registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {

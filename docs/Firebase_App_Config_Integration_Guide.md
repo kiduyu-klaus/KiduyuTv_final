@@ -44,7 +44,6 @@ The following files currently contain hardcoded configuration values that should
 | `ScheduleApiService.kt` | Network Settings | Base URL, timeout |
 | `ApiClient.kt` | Cache Settings | Cache size, max age, stale duration |
 | `AdvancedAdBlocker.kt` | Filter URLs | Easylist, Easyprivacy URLs |
-| `AdUnitIds.kt` | Ad Unit IDs | Banner, Interstitial, Rewarded IDs |
 
 ### Example of Current Hardcoded Implementation
 
@@ -94,11 +93,6 @@ The `app_config` node in Firebase Realtime Database contains the following struc
   },
   "google_ads_Configuration": {
     "enable_test_ads": false,
-    "phone_banner_ad_unit_id": "",
-    "phone_interstitial_ad_unit_id": "",
-    "phone_rewarded_ad_unit_id": "",
-    "tv_banner_ad_unit_id": "",
-    "tv_interstitial_ad_unit_id": "",
     "use_test_ads": false
   },
   "network_settings_Configuration": {
@@ -192,11 +186,6 @@ data class FilterListsConfiguration(
 @IgnoreExtraProperties
 data class GoogleAdsConfiguration(
     val enable_test_ads: Boolean = false,
-    val phone_banner_ad_unit_id: String = "",
-    val phone_interstitial_ad_unit_id: String = "",
-    val phone_rewarded_ad_unit_id: String = "",
-    val tv_banner_ad_unit_id: String = "",
-    val tv_interstitial_ad_unit_id: String = "",
     val use_test_ads: Boolean = false
 )
 

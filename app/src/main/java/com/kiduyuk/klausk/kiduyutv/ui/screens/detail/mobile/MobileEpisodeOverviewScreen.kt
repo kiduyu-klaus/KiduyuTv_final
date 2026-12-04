@@ -61,7 +61,6 @@ import com.kiduyuk.klausk.kiduyutv.data.model.CrewMember
 import com.kiduyuk.klausk.kiduyutv.data.model.Episode
 import com.kiduyuk.klausk.kiduyutv.ui.components.CastRow
 import com.kiduyuk.klausk.kiduyutv.ui.components.CrewRow
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.rememberPhoneInterstitialBackClick
 import com.kiduyuk.klausk.kiduyutv.ui.components.shimmer.MobileMovieDetailSkeleton
 import com.kiduyuk.klausk.kiduyutv.ui.navigation.Screen
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
@@ -89,8 +88,7 @@ fun MobileEpisodeOverviewScreen(
     viewModel: EpisodeOverviewViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
-    val handleBackClick = rememberPhoneInterstitialBackClick(onBackClick)
-    BackHandler(onBack = handleBackClick)
+    BackHandler(onBack = onBackClick)
     LaunchedEffect(tvId, seasonNumber, episodeNumber) {
         viewModel.loadEpisode(tvId, seasonNumber, episodeNumber)
     }

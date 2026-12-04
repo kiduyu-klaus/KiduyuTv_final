@@ -50,7 +50,6 @@ import com.kiduyuk.klausk.kiduyutv.data.repository.TmdbRepository
 import com.kiduyuk.klausk.kiduyutv.ui.components.LottieLoadingView
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileMovieCard
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileTvShowCard
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.rememberPhoneInterstitialBackClick
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextPrimary
 import kotlinx.coroutines.launch
@@ -72,9 +71,8 @@ fun MobileGenreContentScreen(
     val context = LocalContext.current
     val repository = remember { TmdbRepository() }
     val scope = rememberCoroutineScope()
-    val handleBackClick = rememberPhoneInterstitialBackClick(onBackClick)
 
-    BackHandler(onBack = handleBackClick)
+    BackHandler(onBack = onBackClick)
 
     var movies by remember { mutableStateOf<List<Movie>>(emptyList()) }
     var tvShows by remember { mutableStateOf<List<TvShow>>(emptyList()) }

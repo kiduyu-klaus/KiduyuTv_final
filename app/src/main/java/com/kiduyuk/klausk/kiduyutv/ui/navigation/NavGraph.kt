@@ -26,7 +26,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.kiduyuk.klausk.kiduyutv.BuildConfig
 import com.kiduyuk.klausk.kiduyutv.data.model.CastMember
-import com.kiduyuk.klausk.kiduyutv.ui.components.TvBannerAdView
 import com.kiduyuk.klausk.kiduyutv.ui.player.iptv.IptvPlayerActivity
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.DirectStreamActivity
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.DirectStreamLauncher
@@ -739,7 +738,6 @@ fun NavGraph(
         // Keep the banner outside NavHost so route changes don't dispose its
         // network view or issue another request.
         if (BuildConfig.FLAVOR == "tv") {
-            TvBannerAdView(modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
 }

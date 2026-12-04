@@ -34,7 +34,7 @@ Recommended implementation order:
 
 | Area | Evidence in the project | Cost/risk | Improvement |
 | --- | --- | --- | --- |
-| Startup | `KiduyuTvApp.onCreate()` initializes Room, My List, Firebase Realtime persistence, Firebase config sync, auth, Trakt, provider sync, connectivity monitoring, app-open ads and log capture. | Adds disk I/O, binder work and network listeners before first content. | Keep only prerequisites synchronous; defer feature work. |
+| Startup | `KiduyuTvApp.onCreate()` initializes Room, My List, Firebase Realtime persistence, Firebase config sync, auth, Trakt, provider sync, connectivity monitoring, and log capture. | Adds disk I/O, binder work and network listeners before first content. | Keep only prerequisites synchronous; defer feature work. |
 | Database | `AppDatabase.buildDatabase()` calls `allowMainThreadQueries()`. | A cache/history query can block rendering or D-pad input. | Remove it and expose suspend/Flow DAO APIs. |
 | Networking | `ApiClient` builds a cached client for Coil but a second lazy Retrofit client without that cache; stream checks and repositories also own clients/caches. | Extra sockets, cache fragmentation, duplicate DNS work and inconsistent timeouts. | Inject named, shared clients by traffic type. |
 | Streams | `StreamResolver.load()` limits concurrent provider requests to 7, but currently calls `ProvidersApi.enabledProviderNames()` rather than the category-aware provider selection API. | A movie/TV request may launch every enabled provider, including irrelevant providers, increasing latency, radio use and backend load. | Select one enabled category before creating coroutines. |
@@ -144,7 +144,6 @@ class KiduyuTvApp : Application() {
             // Yield so the first activity can draw before non-critical startup work.
             yield()
             launch(Dispatchers.IO) { DatabaseManager.cleanExpiredCache() }
-            launch { AdUnitIds.startFirebaseSync() }
             launch { StreamProviderManager.startFirebaseSync() }
         }
     }

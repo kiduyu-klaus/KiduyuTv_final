@@ -1,9 +1,6 @@
 package com.kiduyuk.klausk.kiduyutv.ui.screens.settings.mobile
 
 import android.content.Intent
-import android.os.Handler
-import android.os.Looper
-import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -36,7 +33,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
@@ -51,7 +47,6 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PictureInPicture
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.PlaylistRemove
-import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Tv
@@ -111,9 +106,6 @@ import com.kiduyuk.klausk.kiduyutv.data.model.StreamProviderManager
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.StreamCatalog
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.StreamProviderChoice
 import com.kiduyuk.klausk.kiduyutv.data.repository.MyListManager
-import com.kiduyuk.klausk.kiduyutv.ui.components.StartAppNativeAdView
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.findActivity
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.rememberPhoneInterstitialBackClick
 import com.kiduyuk.klausk.kiduyutv.ui.screens.trakt.TraktAuthActivity
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.CardDark
@@ -122,24 +114,16 @@ import com.kiduyuk.klausk.kiduyutv.ui.theme.SurfaceDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextPrimary
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextSecondary
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextTertiary
-import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
-import com.kiduyuk.klausk.kiduyutv.util.AdManager
-import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
-import com.kiduyuk.klausk.kiduyutv.util.ConsentManager
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
 import com.kiduyuk.klausk.kiduyutv.util.SettingsManager
 import com.kiduyuk.klausk.kiduyutv.util.TraktAuthManager
-import com.kiduyuk.klausk.kiduyutv.util.UnityAdManager
 import com.kiduyuk.klausk.kiduyutv.viewmodel.LiveTvViewModel
 import com.kiduyuk.klausk.kiduyutv.viewmodel.SettingsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.util.concurrent.atomic.AtomicBoolean
 
-private const val MOBILE_UNITY_AD_LOAD_TIMEOUT_MS = 5_000L
-private const val MOBILE_UNITY_AD_LOAD_POLL_MS = 100L
 
 private fun String.displayDirectStreamCategory(): String = when (lowercase()) {
     "movies" -> "Movies"
@@ -158,7 +142,6 @@ fun MobileSettingsScreen(
     viewModel: SettingsViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    val activity = context.findActivity()
     val liveTvViewModel: LiveTvViewModel = viewModel()
     val liveTvUiState by liveTvViewModel.uiState.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
@@ -204,9 +187,6 @@ fun MobileSettingsScreen(
     var showWhatsNewDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     var showSignInError by remember { mutableStateOf<String?>(null) }
-    var showAdLoadingDialog by remember { mutableStateOf(false) }
-    var adLoadingMessage by remember { mutableStateOf("Loading a Unity rewarded ad…") }
-    var showAdFailureDialog by remember { mutableStateOf(false) }
 
     // Auth state from AuthManager
     val isSignedIn by AuthManager.isSignedIn.collectAsState()
@@ -217,101 +197,7 @@ fun MobileSettingsScreen(
     // TV Login state
     var tvCodeInput by remember { mutableStateOf("") }
     var isAuthorizingTv by remember { mutableStateOf(false) }
-    val handleBackClick = rememberPhoneInterstitialBackClick(onBackClick)
-
-    BackHandler(onBack = handleBackClick)
-
-    fun startUnityAdFlow() {
-        val adActivity = activity ?: return
-        showAdFailureDialog = false
-        adLoadingMessage = "Loading a Unity rewarded ad…"
-        showAdLoadingDialog = true
-
-        val mainHandler = Handler(Looper.getMainLooper())
-        val terminal = AtomicBoolean(false)
-        fun finish(success: Boolean) {
-            if (!terminal.compareAndSet(false, true)) return
-            mainHandler.post {
-                showAdLoadingDialog = false
-                if (success) {
-                    Toast.makeText(context, "Thank you for your support!", Toast.LENGTH_SHORT).show()
-                } else {
-                    showAdFailureDialog = true
-                }
-            }
-        }
-
-        if (!AdsConfigurationManager.isEnabled(AdsConfigurationManager.Network.UNITY_ADS) ||
-            !AdEligibility.canRequestSecondaryAds(adActivity)
-        ) {
-            finish(false)
-            return
-        }
-
-        fun waitForInventory(isReady: () -> Boolean, onReady: () -> Unit, onTimeout: () -> Unit) {
-            val deadline = SystemClock.uptimeMillis() + MOBILE_UNITY_AD_LOAD_TIMEOUT_MS
-            val poll = object : Runnable {
-                override fun run() {
-                    if (terminal.get()) return
-                    if (adActivity.isFinishing || adActivity.isDestroyed ||
-                        !AdEligibility.canRequestSecondaryAds(adActivity)
-                    ) {
-                        finish(false)
-                        return
-                    }
-                    if (isReady()) {
-                        onReady()
-                    } else if (SystemClock.uptimeMillis() >= deadline) {
-                        onTimeout()
-                    } else {
-                        mainHandler.postDelayed(this, MOBILE_UNITY_AD_LOAD_POLL_MS)
-                    }
-                }
-            }
-            mainHandler.post(poll)
-        }
-
-        fun tryUnityInterstitial() {
-            if (terminal.get()) return
-            if (adActivity.isFinishing || adActivity.isDestroyed ||
-                !AdEligibility.canRequestSecondaryAds(adActivity)
-            ) {
-                finish(false)
-                return
-            }
-            adLoadingMessage = "Unity rewarded ad unavailable. Loading a Unity interstitial…"
-            UnityAdManager.preloadAds(adActivity)
-            waitForInventory(
-                isReady = { UnityAdManager.isInterstitialReady },
-                onReady = {
-                    Toast.makeText(adActivity, "interstitial ad loaded", Toast.LENGTH_LONG).show()
-                    UnityAdManager.showInterstitial(
-                        activity = adActivity,
-                        onDismissed = { finish(true) },
-                        onUnavailable = { finish(false) },
-                        ignoreCooldown = true
-                    )
-                },
-                onTimeout = { finish(false) }
-            )
-        }
-
-        UnityAdManager.preloadAds(adActivity)
-        waitForInventory(
-            isReady = { UnityAdManager.isRewardedReady },
-            onReady = {
-                Toast.makeText(adActivity, "rewarded ad loaded", Toast.LENGTH_LONG).show()
-                UnityAdManager.showRewarded(
-                    activity = adActivity,
-                    onRewarded = {},
-                    onDismissed = { finish(true) },
-                    onUnavailable = { mainHandler.post { tryUnityInterstitial() } },
-                    ignoreCooldown = true
-                )
-            },
-            onTimeout = { tryUnityInterstitial() }
-        )
-    }
+    BackHandler(onBack = onBackClick)
 
     // Google Sign-In launcher
     val googleSignInLauncher = rememberLauncherForActivityResult(
@@ -588,42 +474,6 @@ fun MobileSettingsScreen(
                     )
                 }
 
-                if (activity != null && ConsentManager.isPrivacyOptionsRequired(context)) {
-                    SettingsItem(
-                        icon = Icons.Default.PrivacyTip,
-                        title = "Privacy Options",
-                        subtitle = "Review or update your ad privacy choices",
-                        onClick = {
-                            ConsentManager.showPrivacyOptionsForm(activity) { formError ->
-                                formError?.let {
-                                    Toast.makeText(context, it.message, Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        }
-                    )
-                }
-
-                if (BuildConfig.DEBUG) {
-                    SettingsItem(
-                        icon = Icons.Default.Info,
-                        title = "Ad Inspector",
-                        subtitle = "Open Google Mobile Ads debugging tools",
-                        onClick = {
-                            AdManager.openAdInspector(context) { error ->
-                                error?.let {
-                                    Toast.makeText(context, it.message, Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-                StartAppNativeAdView(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                )
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -875,21 +725,6 @@ fun MobileSettingsScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // ── App Settings Section ───────────────────────────────────────────
-            // Support section with rewarded ad (phone only)
-            if (BuildConfig.FLAVOR == "phone") {
-                SettingsGroup(title = "Support KiduyuTV") {
-                    SettingsItem(
-                        icon = Icons.Default.CardGiftcard,
-                        title = "Watch an Ad",
-                        subtitle = "Support us by watching a short ad",
-                        onClick = {
-                            if (activity != null) {
-                                startUnityAdFlow()
-                            }
-                        }
-                    )
-                }
-                Spacer(modifier = Modifier.height(16.dp))
             }
 
             SettingsGroup(title = "App Settings") {
@@ -1402,66 +1237,7 @@ fun MobileSettingsScreen(
         )
     }
 
-    if (showAdLoadingDialog) {
-        AlertDialog(
-            onDismissRequest = {},
-            containerColor = CardDark,
-            title = {
-                Text(
-                    "Ad loading",
-                    color = TextPrimary,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = PrimaryRed,
-                        strokeWidth = 3.dp
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        adLoadingMessage,
-                        color = TextSecondary,
-                        fontSize = 14.sp
-                    )
-                }
-            },
-            confirmButton = {}
-        )
-    }
-    if (showAdFailureDialog) {
-        AlertDialog(
-            onDismissRequest = { showAdFailureDialog = false },
-            containerColor = CardDark,
-            title = {
-                Text(
-                    "Ad failed",
-                    color = TextPrimary,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(
-                    "The Unity rewarded and interstitial ads could not be loaded or shown. Please try again.",
-                    color = TextSecondary,
-                    fontSize = 14.sp
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { startUnityAdFlow() }) {
-                    Text("Try again", color = PrimaryRed)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showAdFailureDialog = false }) {
-                    Text("Cancel", color = TextSecondary)
-                }
-            }
-        )
-    }
-}
+
 
 @Composable
 private fun AccountSignInCard(

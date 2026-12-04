@@ -45,7 +45,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kiduyuk.klausk.kiduyutv.ui.components.LottieLoadingView
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileMovieCard
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileTvShowCard
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.rememberPhoneInterstitialBackClick
 import com.kiduyuk.klausk.kiduyutv.ui.components.shimmer.MobileMediaListSkeleton
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.SurfaceDark
@@ -83,9 +82,8 @@ fun MobileMediaListScreen(
     val context = LocalContext.current
     // Tracks scroll position and powers infinite-scroll pagination.
     val listState = rememberLazyListState()
-    val handleBackClick = rememberPhoneInterstitialBackClick(onBackClick)
 
-    BackHandler(onBack = handleBackClick)
+    BackHandler(onBack = onBackClick)
 
     // Load content when parameters change
     LaunchedEffect(type, id, name) {

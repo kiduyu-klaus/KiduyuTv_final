@@ -19,34 +19,6 @@ def streamApiToken = providers.gradleProperty("STREAM_API_TOKEN")
         .orElse(providers.environmentVariable("STREAM_API_TOKEN"))
         .getOrElse("")
 def escapedStreamApiToken = streamApiToken.replace("\\", "\\\\").replace("\"", "\\\"")
-def inmobiAccountId = providers.gradleProperty("INMOBI_ACCOUNT_ID")
-        .orElse(providers.environmentVariable("INMOBI_ACCOUNT_ID"))
-        .getOrElse("")
-def escapedInmobiAccountId = inmobiAccountId.replace("\\", "\\\\").replace("\"", "\\\"")
-def startIoAppId = "207814611"
-def startIoTestAds = providers.gradleProperty("START_IO_TEST_ADS")
-        .orElse(providers.environmentVariable("START_IO_TEST_ADS"))
-        .getOrElse("false")
-def unityAdsGameId = providers.gradleProperty("UNITY_ADS_GAME_ID")
-        .orElse(providers.environmentVariable("UNITY_ADS_GAME_ID"))
-        .getOrElse("6186149")
-def unityAdsTestMode = providers.gradleProperty("UNITY_ADS_TEST_MODE")
-        .orElse(providers.environmentVariable("UNITY_ADS_TEST_MODE"))
-        .getOrElse("false")
-def escapedUnityAdsGameId = unityAdsGameId.replace("\\", "\\\\").replace("\"", "\\\"")
-def unityInterstitialPlacementId = providers.gradleProperty("UNITY_ADS_INTERSTITIAL_ID")
-        .orElse(providers.environmentVariable("UNITY_ADS_INTERSTITIAL_ID"))
-        .getOrElse("Interstitial_Android")
-def unityRewardedPlacementId = providers.gradleProperty("UNITY_ADS_REWARDED_ID")
-        .orElse(providers.environmentVariable("UNITY_ADS_REWARDED_ID"))
-        .getOrElse("Rewarded_Android")
-def unityBannerPlacementId = providers.gradleProperty("UNITY_ADS_BANNER_ID")
-        .orElse(providers.environmentVariable("UNITY_ADS_BANNER_ID"))
-        .getOrElse("Banner_Android")
-def escapedUnityInterstitialPlacementId = unityInterstitialPlacementId.replace("\\", "\\\\").replace("\"", "\\\"")
-def escapedUnityRewardedPlacementId = unityRewardedPlacementId.replace("\\", "\\\\").replace("\"", "\\\"")
-def escapedUnityBannerPlacementId = unityBannerPlacementId.replace("\\", "\\\\").replace("\"", "\\\"")
-def wortiseAppId = "e3b208f6-4b47-45d1-8842-5eb647581cb5"
 def roomVersion = '2.8.5'
 def nativeAbis = ['arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64']
 
@@ -70,17 +42,6 @@ android {
         buildConfigField "String", "SUBDL_API_KEY", "\"${escapedSubdlApiKey}\""
         buildConfigField "String", "OPENSUBTITLES_API_KEY", "\"${escapedOpenSubtitlesApiKey}\""
         buildConfigField "String", "STREAM_API_TOKEN", "\"${escapedStreamApiToken}\""
-        buildConfigField "String", "INMOBI_ACCOUNT_ID", "\"${escapedInmobiAccountId}\""
-        buildConfigField "String", "START_IO_APP_ID", "\"${startIoAppId}\""
-        buildConfigField "boolean", "START_IO_TEST_ADS", "${startIoTestAds.toBoolean()}"
-        buildConfigField "String", "UNITY_ADS_GAME_ID", "\"${escapedUnityAdsGameId}\""
-        buildConfigField "boolean", "UNITY_ADS_TEST_MODE", "${unityAdsTestMode.toBoolean()}"
-        buildConfigField "String", "UNITY_ADS_INTERSTITIAL_ID", "\"${escapedUnityInterstitialPlacementId}\""
-        buildConfigField "String", "UNITY_ADS_REWARDED_ID", "\"${escapedUnityRewardedPlacementId}\""
-        buildConfigField "String", "UNITY_ADS_BANNER_ID", "\"${escapedUnityBannerPlacementId}\""
-        manifestPlaceholders = [
-            wortiseAppId: wortiseAppId
-        ]
     }
 
     // Produce one APK per supported device ABI.
@@ -109,31 +70,21 @@ android {
             applicationIdSuffix ".phone"
             versionNameSuffix "-phone"
             resValue "string", "app_name", "KiduyuTV"
-            manifestPlaceholders = [
-                wortiseAppId: wortiseAppId,
-                admobAppId: "ca-app-pub-3803477439180910~6736398964"
-            ]
         }
         tv {
             dimension "formfactor"
             applicationIdSuffix ".tv"
             versionNameSuffix "-tv"
             resValue "string", "app_name", "KiduyuTV"
-            manifestPlaceholders = [
-                wortiseAppId: wortiseAppId,
-                admobAppId: "ca-app-pub-3803477439180910~6736398964"
-            ]
         }
     }
 
     buildTypes {
         debug {
-            buildConfigField "boolean", "UNITY_ADS_TEST_MODE", "false"
         }
 
         release {
             signingConfig signingConfigs.release
-            buildConfigField "boolean", "UNITY_ADS_TEST_MODE", "false"
 
             // ✅ ENABLE R8
             minifyEnabled true
@@ -191,15 +142,11 @@ dependencies {
     implementation 'androidx.activity:activity-compose:1.9.3'
     implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
     implementation 'androidx.multidex:multidex:2.0.1'
-    // InMobi opens external destinations through Chrome Custom Tabs.
     implementation 'androidx.browser:browser:1.8.0'
     implementation 'androidx.webkit:webkit:1.15.0'
     implementation 'androidx.recyclerview:recyclerview:1.3.2'
     implementation 'androidx.tvprovider:tvprovider:1.0.0'
     implementation 'androidx.work:work-runtime-ktx:2.10.0'
-    // InMobi Android SDK 11.5.1; current SDK supports API 21+ and this app
-    // retains its existing API 24 minimum.
-    implementation 'com.inmobi.monetization:inmobi-ads-kotlin:11.5.1'
     // Native EasyList-compatible filtering for WebView requests, cosmetic rules,
     // and scriptlet injection. The legacy AdvancedAdBlocker remains as fallback.
     implementation('com.github.Edsuns.AdblockAndroid:ad-filter:0.9.1') {
@@ -248,7 +195,6 @@ dependencies {
     implementation 'com.squareup.retrofit2:retrofit:2.11.0'
     implementation 'com.squareup.retrofit2:converter-gson:2.11.0'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
-    // Explicit InMobi-required Okio dependency; OkHttp also brings a compatible version transitively.
     implementation 'com.squareup.okio:okio:3.7.0'
     implementation 'com.squareup.okhttp3:logging-interceptor:4.12.0' // Logs HTTP requests/responses
     implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:4.12.0")
@@ -262,7 +208,6 @@ dependencies {
     // ─────────────────────────────────────────────
     // Image Loading
     // ─────────────────────────────────────────────
-    // Required by InMobi for ad asset loading and interstitial requests.
     implementation 'com.squareup.picasso:picasso:2.8'
     implementation 'io.coil-kt:coil-compose:2.7.0'           // Compose-native image loading
     implementation 'io.coil-kt:coil-svg:2.7.0'               // Country flag SVG decoding
@@ -296,34 +241,6 @@ dependencies {
     implementation 'com.google.android.material:material:1.12.0'      // Material Design components
     implementation 'com.airbnb.android:lottie-compose:6.6.2'          // JSON-based animations
     implementation 'com.github.skydoves:balloon:1.6.13'
-
-    // ─────────────────────────────────────────────
-    // Ads
-    // ─────────────────────────────────────────────
-    implementation 'com.google.android.gms:play-services-ads:25.5.0'
-    // Required by InMobi for Google Advertising ID targeting.
-    implementation 'com.google.android.gms:play-services-ads-identifier:18.0.1'
-    // Meta Audience Network is bidding-only; this adapter requires GMA 25.4.0.
-    implementation 'com.google.ads.mediation:facebook:6.22.0.1'
-
-    // ── Consent SDK (both flavours, required for EEA users) ───────────────
-    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
-
-    // ─────────────────────────────────────────────
-    // Ads — Secondary Networks
-    // ─────────────────────────────────────────────
-    implementation('com.startapp:inapp-sdk:5.3.1') {
-        exclude group: 'com.startapp', module: 'json'
-    }
-    implementation 'com.startapp:json:1.0.2'
-    // Direct Unity Ads integration. Do not also include mediation adapters:
-    // the app performs its own network fallback in AdFallbackDispatcher.
-    implementation('com.unity3d.ads:unity-ads:4.21.0') {
-        exclude group: 'com.unity3d.coherence', module: 'coherencelib'
-    }
-    implementation 'com.unity3d.coherence:coherencelib:0.2.0'
-    implementation 'com.wortise:android-sdk:1.8.0'
-
 
     // ─────────────────────────────────────────────
     // media3
@@ -367,6 +284,5 @@ configurations.all {
         force 'androidx.core:core:1.15.0'
         force "androidx.appcompat:appcompat:1.7.0"
         force "androidx.activity:activity-ktx:1.9.3"
-        force 'com.startapp:inapp-sdk:5.3.1'
     }
 }

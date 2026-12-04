@@ -70,7 +70,6 @@ import com.kiduyuk.klausk.kiduyutv.data.remote.TraktApiClient
 import com.kiduyuk.klausk.kiduyutv.data.repository.MyListManager
 import com.kiduyuk.klausk.kiduyutv.data.repository.TraktRepository
 import com.kiduyuk.klausk.kiduyutv.ui.components.MovieCard
-import com.kiduyuk.klausk.kiduyutv.ui.components.SectionNativeAd
 import com.kiduyuk.klausk.kiduyutv.ui.components.TopBar
 import com.kiduyuk.klausk.kiduyutv.ui.components.TvShowCard
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
@@ -990,7 +989,6 @@ fun MyListScreen(
                     // list still receives one unobtrusive placement at its end.
                     if (chunk.size == 10 || currentList.size < 10) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            SectionNativeAd(tvFocusable = true)
                         }
                     }
                     }

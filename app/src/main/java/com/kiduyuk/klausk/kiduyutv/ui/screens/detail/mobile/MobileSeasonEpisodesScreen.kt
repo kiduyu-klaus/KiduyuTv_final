@@ -51,7 +51,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
 import com.kiduyuk.klausk.kiduyutv.data.model.Episode
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.rememberPhoneInterstitialBackClick
 import com.kiduyuk.klausk.kiduyutv.ui.navigation.Screen
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.CardDark
@@ -84,9 +83,8 @@ fun MobileSeasonEpisodesScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
     var selectedSeason by remember { mutableIntStateOf(1) }
-    val handleBackClick = rememberPhoneInterstitialBackClick(onBackClick)
 
-    BackHandler(onBack = handleBackClick)
+    BackHandler(onBack = onBackClick)
 
     LaunchedEffect(tvShowId, selectedSeason) {
         viewModel.loadSeasonEpisodes(tvShowId, selectedSeason)

@@ -35,7 +35,7 @@ The process starts in `KiduyuTvApp`, declared through the Android manifest as th
 
 The image pipeline is centralized through a shared Coil `ImageLoader`. The loader uses memory and disk caches and creates its OkHttp client through the project API client. This is a sensible consolidation because Compose screens and legacy playback/UI components can share consistent caching behavior.[2]
 
-`SplashActivity` then performs the user-facing startup gate. It establishes the Compose splash UI before initializing SDKs, starts Firebase synchronization, waits for ad consent before initializing the advertising SDKs, checks notification permission on supported mobile versions, validates the device type against Firebase-configured phone/TV package information, and checks Firebase-configured app updates. The splash can download and install an APK update using a `FileProvider`, while `UpdateReceiver` handles package replacement events.[3]
+`SplashActivity` then performs the user-facing startup gate. It establishes the Compose splash UI before initializing SDKs, starts Firebase synchronization, checks notification permission on supported mobile versions, validates the device type against Firebase-configured phone/TV package information, and checks Firebase-configured app updates. The splash can download and install an APK update using a `FileProvider`, while `UpdateReceiver` handles package replacement events.[3]
 
 `MainActivity` owns the root Compose content. It checks storage/media permissions, performs an initial connectivity check, installs a back-press callback, handles notification deep links, observes navigation state, and selects either the TV or mobile graph based on `UiModeManager.currentModeType`. TV devices use `NavGraph`; non-TV devices use `MobileNavGraph`.[4]
 
@@ -56,9 +56,9 @@ The navigation model passes compact identifiers and metadata through typed route
 | Search | `SearchScreen` and `SearchViewModel` query TMDB-backed search functionality |
 | Save content | Room/My List manager, with Firebase synchronization when available |
 | Connected viewing | Trakt profile, history, collection, watchlist, recommendations, and scrobbling |
-| Configure behavior | Settings screen controls playback, provider, sync, Trakt, ads, and IPTV-related options |
+| Configure behavior | Settings screen controls playback, provider, sync, Trakt, and IPTV-related options |
 
-The mobile graph mirrors the product concept but uses phone-oriented screens and bottom navigation. The TV graph additionally overlays a TV banner ad view on every destination when the build flavor is `tv`.[5]
+The mobile graph mirrors the product concept but uses phone-oriented screens and bottom navigation.
 
 ## Data and persistence architecture
 
@@ -90,7 +90,7 @@ The preferred movie/episode path is native playback. The stream-links route chec
 
 The player supports HLS, DASH, and progressive media, provider headers/cookies, stream switching, video/audio/subtitle track selection, subtitle search/download through SubDL, WebVTT/SRT handoff, buffering/progress UI, resize modes, TV D-pad seeking, previous/next episode navigation, and recovery flows for playback failures. The activity periodically persists watch progress; its code defines a recurring progress tick and uses local/Firebase history to restore positions.
 
-When direct playback is disabled or unsuitable, `PlayerActivity` remains the provider WebView player. `WebViewStreamSniffer` can inspect WebView requests for HLS, DASH, direct media, and subtitle URLs, carrying request headers and cookies into the native player. `AdBlockerWebViewClient` and the advanced ad-blocking utilities are used to reduce provider-page popups and advertising. This fallback preserves compatibility with providers that cannot be represented as clean direct media URLs, but it increases exposure to provider HTML/JavaScript changes and WebView security concerns.
+When direct playback is disabled or unsuitable, `PlayerActivity` remains the provider WebView player. `WebViewStreamSniffer` can inspect WebView requests for HLS, DASH, direct media, and subtitle URLs, carrying request headers and cookies into the native player. `AdBlockerWebViewClient` and the advanced ad-blocking utilities are used to reduce provider-page popups. This fallback preserves compatibility with providers that cannot be represented as clean direct media URLs, but it increases exposure to provider HTML/JavaScript changes and WebView security concerns.
 
 ## Build and platform variants
 
@@ -109,9 +109,9 @@ The repository also contains a Windows Compose Desktop application. `DesktopServ
 
 ## Dependency profile
 
-The Android dependency set is broad. It includes Compose/Material 3, Navigation Compose, Lifecycle/ViewModel, Retrofit, OkHttp, Volley, Gson, Coil, Glide, Room/KSP, coroutines, Firebase Analytics/Database/Firestore/Auth/Messaging, Google Sign-In, Lottie, Media3 ExoPlayer with HLS/DASH/UI/data-source modules, YouTube playback, UMP consent, AdMob, StartApp, Unity Ads, Wortise, and mediation adapters.[9]
+The Android dependency set is broad. It includes Compose/Material 3, Navigation Compose, Lifecycle/ViewModel, Retrofit, OkHttp, Volley, Gson, Coil, Glide, Room/KSP, coroutines, Firebase Analytics/Database/Firestore/Auth/Messaging, Google Sign-In, Lottie, Media3 ExoPlayer with HLS/DASH/UI/data-source modules, YouTube playback, [9]
 
-This stack gives the app significant capability, but it also raises maintenance and supply-chain complexity. Several libraries overlap in responsibility, notably Coil and Glide, Retrofit/OkHttp and Volley, and multiple advertising SDKs. A future cleanup could reduce binary size and the number of initialization paths by standardizing image loading, HTTP, and advertising abstractions.
+This stack gives the app significant capability, but it also raises maintenance and supply-chain complexity. Several libraries overlap in responsibility, notably Coil and Glide, and Retrofit/OkHttp and Volley. A future cleanup could reduce binary size and the number of initialization paths by standardizing image loading, HTTP, and advertising abstractions.
 
 ## Findings and risks
 
@@ -138,7 +138,7 @@ Second, harden networking. Remove global cleartext traffic if possible, constrai
 
 Third, improve data safety. Remove `allowMainThreadQueries()`, ensure all Room access remains on IO dispatchers, replace destructive migration fallback with tested migrations, and add conflict-resolution tests for simultaneous phone/TV updates. A repository-level test suite should cover auth transitions from device ID to Firebase UID and back.
 
-Fourth, reduce release complexity. Consolidate image and HTTP clients where practical, isolate advertising SDK initialization behind a single interface, and use feature-level remote configuration rather than allowing a single Firebase failure to affect startup. Add automated smoke tests for splash gating, notification deep links, direct-stream failure, WebView fallback, IPTV playback, and update installation.
+Fourth, reduce release complexity. Consolidate image and HTTP clients where practical, use feature-level remote configuration rather than allowing a single Firebase failure to affect startup. Add automated smoke tests for splash gating, notification deep links, direct-stream failure, WebView fallback, IPTV playback, and update installation.
 
 ## References
 

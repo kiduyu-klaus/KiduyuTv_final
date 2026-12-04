@@ -40,7 +40,6 @@ import com.kiduyuk.klausk.kiduyutv.ui.navigation.Screen
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.KiduyuTvTheme
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
-import com.kiduyuk.klausk.kiduyutv.util.InterstitialFallbackDispatcher
 
 class MainActivity : ComponentActivity() {
 
@@ -96,7 +95,6 @@ class MainActivity : ComponentActivity() {
                 val navController = rememberNavController()
                 var currentRoute by remember { mutableStateOf(startDestination) }
                 var hasReceivedInitialDestination by remember { mutableStateOf(false) }
-                var suppressNextDestinationInterstitial by remember { mutableStateOf(false) }
                 val appPrefs = remember {
                     getSharedPreferences("app_prefs", MODE_PRIVATE)
                 }
@@ -105,27 +103,9 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(appPrefs.getBoolean("kiduyutv_terms_accepted", false))
                 }
 
-                // Every in-app destination change is a standard interstitial
-                // opportunity. The initial route is excluded, and the shared
-                // policy enforces the two-minute cross-network cooldown.
                 LaunchedEffect(navController) {
                     navController.currentBackStackEntryFlow.collect { entry ->
                         currentRoute = entry.destination.route ?: Screen.Home.route
-                        when {
-                            !hasReceivedInitialDestination -> {
-                                hasReceivedInitialDestination = true
-                            }
-                            suppressNextDestinationInterstitial -> {
-                                suppressNextDestinationInterstitial = false
-                            }
-                            else -> {
-                                InterstitialFallbackDispatcher.show(
-                                    activity = this@MainActivity,
-                                    placement = InterstitialFallbackDispatcher.Placement.CONTENT_TRANSITION,
-                                    onDismissed = {}
-                                )
-                            }
-                        }
                     }
                 }
 
@@ -134,35 +114,16 @@ class MainActivity : ComponentActivity() {
                     handleNotificationIntent(navController)
                 }
 
-                // Handle back press for exit confirmation
+                // Handle back press for ordinary navigation and exit confirmation.
                 DisposableEffect(navController) {
                     val callback = object : OnBackPressedCallback(true) {
                         override fun handleOnBackPressed() {
-                            // Show before a system-level Back transition. Compose
-                            // BackHandlers that pop directly are covered by the
-                            // destination observer above.
                             if (navController.previousBackStackEntry != null) {
-                                suppressNextDestinationInterstitial = true
-                                InterstitialFallbackDispatcher.show(
-                                    activity = this@MainActivity,
-                                    placement = InterstitialFallbackDispatcher.Placement.CONTENT_TRANSITION,
-                                    onDismissed = { navController.popBackStack() }
-                                )
+                                navController.popBackStack()
                             } else if (finishWhenRootIsPopped) {
-                                // DirectStreamActivity opens Settings in a separate task entry so
-                                // leaving Settings returns to the still-open player instead of
-                                // presenting an exit prompt from this transient MainActivity.
-                                InterstitialFallbackDispatcher.show(
-                                    activity = this@MainActivity,
-                                    placement = InterstitialFallbackDispatcher.Placement.CONTENT_TRANSITION,
-                                    onDismissed = { finish() }
-                                )
+                                finish()
                             } else {
-                                InterstitialFallbackDispatcher.show(
-                                    activity = this@MainActivity,
-                                    placement = InterstitialFallbackDispatcher.Placement.CONTENT_TRANSITION,
-                                    onDismissed = { showExitConfirmationDialog() }
-                                )
+                                showExitConfirmationDialog()
                             }
                         }
                     }
@@ -186,14 +147,8 @@ class MainActivity : ComponentActivity() {
                             navController = navController,
                             startDestination = startDestination,
                             onRootBack = {
-                                InterstitialFallbackDispatcher.show(
-                                    activity = this@MainActivity,
-                                    placement = InterstitialFallbackDispatcher.Placement.CONTENT_TRANSITION,
-                                    onDismissed = {
-                                        if (finishWhenRootIsPopped) finish()
-                                        else showExitConfirmationDialog()
-                                    }
-                                )
+                                if (finishWhenRootIsPopped) finish()
+                                else showExitConfirmationDialog()
                             }
                         )
                     } else {
@@ -201,14 +156,8 @@ class MainActivity : ComponentActivity() {
                             navController = navController,
                             startDestination = startDestination,
                             onRootBack = {
-                                InterstitialFallbackDispatcher.show(
-                                    activity = this@MainActivity,
-                                    placement = InterstitialFallbackDispatcher.Placement.CONTENT_TRANSITION,
-                                    onDismissed = {
-                                        if (finishWhenRootIsPopped) finish()
-                                        else showExitConfirmationDialog()
-                                    }
-                                )
+                                if (finishWhenRootIsPopped) finish()
+                                else showExitConfirmationDialog()
                             }
                         )
                     }

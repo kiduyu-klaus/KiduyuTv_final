@@ -58,14 +58,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.kiduyuk.klausk.kiduyutv.BuildConfig
 import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
 import com.kiduyuk.klausk.kiduyutv.data.model.StreamProviderManager
 import com.kiduyuk.klausk.kiduyutv.ui.components.CastRow
 import com.kiduyuk.klausk.kiduyutv.ui.components.ContentRow
 import com.kiduyuk.klausk.kiduyutv.ui.components.CrewRow
 import com.kiduyuk.klausk.kiduyutv.ui.components.TvShowCard
-import com.kiduyuk.klausk.kiduyutv.ui.components.SectionNativeAd
 import com.kiduyuk.klausk.kiduyutv.ui.components.shimmer.TvMovieDetailSkeleton
 import com.kiduyuk.klausk.kiduyutv.ui.navigation.Screen
 import com.kiduyuk.klausk.kiduyutv.ui.player.webview.PlayerActivity
@@ -77,7 +75,6 @@ import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextPrimary
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextSecondary
 import com.kiduyuk.klausk.kiduyutv.util.SettingsManager
-import com.kiduyuk.klausk.kiduyutv.util.TvInterstitialManager
 import com.kiduyuk.klausk.kiduyutv.viewmodel.DetailViewModel
 import com.kiduyuk.klausk.kiduyutv.viewmodel.StreamLinksViewModel
 
@@ -190,16 +187,9 @@ fun TvShowDetailScreen(
                         )
 
                         // Back button
-                        val activity = context as? android.app.Activity
                         IconButton(
                             onClick = {
-                                if (BuildConfig.FLAVOR == "tv" && activity != null) {
-                                    TvInterstitialManager.showAndThen(activity) {
-                                        onBackClick()
-                                    }
-                                } else {
-                                    onBackClick()
-                                }
+                                onBackClick()
                             },
                             modifier = Modifier
                                 .align(Alignment.TopStart)
@@ -550,10 +540,6 @@ fun TvShowDetailScreen(
                             TvShowCard(tvShow = tvShow, isSelected = isFocused, onClick = onClick)
                         }
                     }
-                }
-
-                item {
-                    SectionNativeAd(tvFocusable = true)
                 }
 
                 // Bottom spacing

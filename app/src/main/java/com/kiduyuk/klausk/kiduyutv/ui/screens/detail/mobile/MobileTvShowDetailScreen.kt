@@ -56,8 +56,6 @@ import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
 import com.kiduyuk.klausk.kiduyutv.data.model.StreamProviderManager
 import com.kiduyuk.klausk.kiduyutv.ui.components.CastRow
 import com.kiduyuk.klausk.kiduyutv.ui.components.CrewRow
-import com.kiduyuk.klausk.kiduyutv.ui.components.SectionNativeAd
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.rememberPhoneInterstitialBackClick
 import com.kiduyuk.klausk.kiduyutv.ui.components.shimmer.MobileMovieDetailSkeleton
 import com.kiduyuk.klausk.kiduyutv.ui.navigation.Screen
 import com.kiduyuk.klausk.kiduyutv.ui.player.webview.PlayerActivity
@@ -94,9 +92,7 @@ fun MobileTvShowDetailScreen(
         viewModel.loadTvShowDetail(context, tvId)
     }
 
-    // Override back navigation to show an interstitial (phone flavour only)
-    val handleBackClick = rememberPhoneInterstitialBackClick(onBackClick)
-    BackHandler(onBack = handleBackClick)
+    BackHandler(onBack = onBackClick)
 
     Box(
         modifier = Modifier
@@ -441,9 +437,6 @@ fun MobileTvShowDetailScreen(
                             onItemClick = { onTvShowClick(it.id) }
                         )
                     }
-
-                    SectionNativeAd()
-
                     Spacer(modifier = Modifier.height(32.dp))
                 }
             }

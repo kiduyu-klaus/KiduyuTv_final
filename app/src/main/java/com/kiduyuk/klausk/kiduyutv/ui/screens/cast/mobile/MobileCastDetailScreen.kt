@@ -68,8 +68,6 @@ import com.kiduyuk.klausk.kiduyutv.data.model.ProfileImage
 import com.kiduyuk.klausk.kiduyutv.data.repository.MyListManager
 import com.kiduyuk.klausk.kiduyutv.data.repository.TmdbRepository
 import com.kiduyuk.klausk.kiduyutv.ui.components.LottieLoadingView
-import com.kiduyuk.klausk.kiduyutv.ui.components.SectionNativeAd
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.rememberPhoneInterstitialBackClick
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.CardDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
@@ -221,9 +219,8 @@ fun MobileCastDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
-    val handleBackClick = rememberPhoneInterstitialBackClick(onBackClick)
 
-    BackHandler(onBack = handleBackClick)
+    BackHandler(onBack = onBackClick)
 
     LaunchedEffect(castMember) {
         viewModel.loadCastDetails(castMember)
@@ -464,7 +461,6 @@ val horizontalPadding = 16.dp
             }
         } else {
             val visualRowCount = (mediaItems.size + columns - 1) / columns
-            val nativeAdCount = if (visualRowCount < 10) 1 else visualRowCount / 10
             val itemsPerAdBlock = columns * 10
 
             // Grid layout using LazyVerticalGrid
@@ -477,7 +473,7 @@ val horizontalPadding = 16.dp
                     .fillMaxWidth()
                     .height(
                         (cardHeight + cardSpacing) * visualRowCount +
-                            220.dp * nativeAdCount + 80.dp
+                            80.dp
                     )
             ) {
                 mediaItems.chunked(itemsPerAdBlock).forEach { mediaChunk ->
@@ -495,7 +491,6 @@ val horizontalPadding = 16.dp
                     // gets its single placement at the end instead.
                     if (mediaChunk.size == itemsPerAdBlock || visualRowCount < 10) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            SectionNativeAd()
                         }
                     }
                 }
