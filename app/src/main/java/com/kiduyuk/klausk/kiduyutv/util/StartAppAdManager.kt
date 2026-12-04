@@ -52,8 +52,9 @@ object StartAppAdManager {
         }
         initializationStarted = true
         try {
-            // The official demo enables this only during development/testing.
-            if (BuildConfig.START_IO_TEST_ADS) StartAppSDK.setTestAdsEnabled(true)
+            // Testing is intentionally enabled for release-build verification.
+            // Remove or gate this call before publishing a monetized build.
+            StartAppSDK.setTestAdsEnabled(true)
             StartAppSDK.initParams(context.applicationContext, BuildConfig.START_IO_APP_ID)
                 .setReturnAdsEnabled(false)
                 .setCallback {
