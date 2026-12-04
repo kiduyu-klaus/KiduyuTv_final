@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -97,6 +98,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.kiduyuk.klausk.kiduyutv.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -136,6 +138,7 @@ import org.json.JSONObject
  * shares the resolver and Media3 engine but presents source, track and playback
  * controls through a compact Material 3 Compose surface suited to touch input.
  */
+@OptIn(androidx.media3.common.util.UnstableApi::class)
 class MobileDirectStreamActivity : ComponentActivity() {
 
     enum class ProviderStatus { PENDING, CHECKING, RETRYING, FOUND, EMPTY, FAILED }
@@ -180,6 +183,20 @@ class MobileDirectStreamActivity : ComponentActivity() {
     private var isPictureInPicture by mutableStateOf(false)
     private var isEnteringPictureInPicture = false
     private var isLaunchingInternalActivity = false
+    private var resizeModeIndex by mutableStateOf(0)
+
+    private data class ResizeModeOption(
+        val resizeMode: Int,
+        val label: Int
+    )
+
+    private val resizeModes = listOf(
+        ResizeModeOption(AspectRatioFrameLayout.RESIZE_MODE_FIT, R.string.player_fit),
+        ResizeModeOption(AspectRatioFrameLayout.RESIZE_MODE_FILL, R.string.player_fill),
+        ResizeModeOption(AspectRatioFrameLayout.RESIZE_MODE_ZOOM, R.string.player_zoom),
+        ResizeModeOption(AspectRatioFrameLayout.RESIZE_MODE_FIXED_WIDTH, R.string.player_fixed_width),
+        ResizeModeOption(AspectRatioFrameLayout.RESIZE_MODE_FIXED_HEIGHT, R.string.player_fixed_height)
+    )
 
     private data class MobileSubtitleChoice(
         val label: String,
@@ -374,7 +391,9 @@ class MobileDirectStreamActivity : ComponentActivity() {
                     onSearchSubtitles = ::searchExternalSubtitles,
                     onRetry = ::loadStreams,
                     isPictureInPictureMode = isPictureInPicture,
-                    onRotate = ::rotatePlayer
+                    onRotate = ::rotatePlayer,
+                    resizeMode = resizeModes[resizeModeIndex].resizeMode,
+                    onCycleResizeMode = ::cycleResizeMode
                 )
             }
         }
@@ -469,6 +488,12 @@ class MobileDirectStreamActivity : ComponentActivity() {
         } else {
             ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         }
+    }
+
+    private fun cycleResizeMode() {
+        resizeModeIndex = (resizeModeIndex + 1) % resizeModes.size
+        val mode = resizeModes[resizeModeIndex]
+        Toast.makeText(this, getString(mode.label), Toast.LENGTH_SHORT).show()
     }
 
     override fun onPause() {
@@ -1192,7 +1217,7 @@ private fun ProviderWheel(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.media3.common.util.UnstableApi::class)
 @Composable
 private fun MobileDirectStreamPlayer(
     state: MobileDirectStreamActivity.MobilePlayerState,
@@ -1216,7 +1241,9 @@ private fun MobileDirectStreamPlayer(
     onSearchSubtitles: () -> Unit,
     onRetry: () -> Unit,
     isPictureInPictureMode: Boolean,
-    onRotate: () -> Unit
+    onRotate: () -> Unit,
+    resizeMode: Int,
+    onCycleResizeMode: () -> Unit
 ) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     BackHandler(enabled = !isPictureInPictureMode, onBack = onBack)
@@ -1228,10 +1255,14 @@ private fun MobileDirectStreamPlayer(
             factory = { viewContext ->
                 PlayerView(viewContext).apply {
                     useController = false
+                    resizeMode = resizeMode
                     player = engine.player
                 }
             },
-            update = { it.player = engine.player }
+            update = {
+                it.resizeMode = resizeMode
+                it.player = engine.player
+            }
         )
     } else if (isLandscape) {
         Box(
@@ -1244,10 +1275,14 @@ private fun MobileDirectStreamPlayer(
                 factory = { viewContext ->
                     PlayerView(viewContext).apply {
                         useController = true
+                        resizeMode = resizeMode
                         player = engine.player
                     }
                 },
-                update = { it.player = engine.player }
+                update = {
+                    it.resizeMode = resizeMode
+                    it.player = engine.player
+                }
             )
             Column(
                 modifier = Modifier
@@ -1295,6 +1330,12 @@ private fun MobileDirectStreamPlayer(
                     },
                     actions = {
                         IconButton(
+                            onClick = onCycleResizeMode,
+                            colors = IconButtonDefaults.iconButtonColors(contentColor = TextPrimary)
+                        ) {
+                            Icon(Icons.Default.AspectRatio, "Change resize mode")
+                        }
+                        IconButton(
                             onClick = onRotate,
                             colors = IconButtonDefaults.iconButtonColors(contentColor = TextPrimary)
                         ) {
@@ -1332,6 +1373,7 @@ private fun MobileDirectStreamPlayer(
                     factory = { viewContext ->
                         PlayerView(viewContext).apply {
                             useController = true
+                            resizeMode = resizeMode
                             player = engine.player
                             layoutParams = ViewGroup.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -1339,7 +1381,10 @@ private fun MobileDirectStreamPlayer(
                             )
                         }
                     },
-                    update = { it.player = engine.player }
+                    update = {
+                        it.resizeMode = resizeMode
+                        it.player = engine.player
+                    }
                 )
                 if (state.isBuffering && !state.isLoading) {
                     Surface(
