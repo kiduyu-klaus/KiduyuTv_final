@@ -242,7 +242,7 @@ fun LiveTvScreen(
                 }
             } else {
                 val cachedChannels = ScrapedChannelsCache.loadChannels(context)
-                    .filter { it.watchPageUrl.startsWith("https://dlive.sx/") }
+                    .filter { it.watchPageUrl.startsWith("https://thedaddy.li/") }
                 daddyliveChannels = cachedChannels.map { it.toIptvChannel() }
                 daddyliveHasLoaded = true
                 daddyliveError = if (daddyliveChannels.isEmpty()) {

@@ -22,7 +22,7 @@ class ScheduleApiService {
 
     companion object {
         private const val TAG = "ScheduleApi"
-        const val BASE_URL = "https://dlive.sx/"
+        const val BASE_URL = "https://thedaddy.li/"
         private const val SCHEDULE_URL = BASE_URL
         private const val TIMEOUT_SECONDS = 30L
     }

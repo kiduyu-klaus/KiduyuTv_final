@@ -119,7 +119,7 @@ class SchedulePlayerActivity : ComponentActivity() {
 
     companion object {
         private const val TAG = "SchedulePlayer"
-        private const val SCHEDULE_HOST = "dlive.sx"
+        private const val SCHEDULE_HOST = "thedaddy.li"
         private const val DIRECT_IFRAME_LOADING_DELAY_MS = 1_200L
 
         // Intent extras

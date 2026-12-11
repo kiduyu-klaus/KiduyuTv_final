@@ -155,7 +155,7 @@ fun MobileLiveTvScreen(
         if (selectedTab == 2 && scrapedChannels.isEmpty() && !scrapedChannelsLoading) {
             scrapedChannelsLoading = true
             val cached = ScrapedChannelsCache.loadChannels(context)
-                .filter { it.watchPageUrl.startsWith("https://dlive.sx/") }
+                .filter { it.watchPageUrl.startsWith("https://thedaddy.li/") }
             scrapedChannels = cached.map { it.toMobileIptvChannel() }
             scrapedChannelsError = if (scrapedChannels.isEmpty()) {
                 "No cached channels yet. Tap Scrape Channels to load DaddyLive."
@@ -567,7 +567,7 @@ fun MobileLiveTvScreen(
                                         } else null
                                     } else {
                                         val cachedChannels = ScrapedChannelsCache.loadChannels(context)
-                                            .filter { it.watchPageUrl.startsWith("https://dlive.sx/") }
+                                            .filter { it.watchPageUrl.startsWith("https://thedaddy.li/") }
                                         scrapedChannels = cachedChannels.map { it.toMobileIptvChannel() }
                                         scrapedChannelsError = if (scrapedChannels.isEmpty()) {
                                             result.exceptionOrNull()?.message
