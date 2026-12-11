@@ -134,7 +134,6 @@ class DirectStreamActivity : AppCompatActivity() {
     private var streamAdPromptDialog: AlertDialog? = null
     private var adLoadingDialog: AlertDialog? = null
     private var adFailureDialog: AlertDialog? = null
-    private var adFailureRetryCount = 0
     private val playerTooltips = mutableMapOf<View, Balloon>()
     private var activePlayerTooltip: Balloon? = null
     private var cloudflareProbeJob: Job? = null
@@ -816,9 +815,8 @@ class DirectStreamActivity : AppCompatActivity() {
         }
     }
 
-    private fun showStreamAdPrompt(onContinue: () -> Unit, resetRetryCount: Boolean = true) {
+    private fun showStreamAdPrompt(onContinue: () -> Unit) {
         if (isFinishing || isDestroyed || streamAdPromptDialog?.isShowing == true) return
-        if (resetRetryCount) adFailureRetryCount = 0
 
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("Watch an ad to continue")
@@ -939,20 +937,14 @@ class DirectStreamActivity : AppCompatActivity() {
     private fun showUnityAdFailureDialog(onContinue: () -> Unit) {
         if (isFinishing || isDestroyed) return
         adFailureDialog?.takeIf { it.isShowing }?.dismiss()
-        val canRetry = adFailureRetryCount < 2
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("Ad failed")
-            .setMessage("The Unity rewarded and interstitial ads could not be loaded or shown. Please try again.")
+            .setMessage("The Unity rewarded and interstitial ads could not be loaded or shown.")
             .setCancelable(false)
-            .setPositiveButton(if (canRetry) "Try again" else "Continue") { currentDialog, _ ->
+            .setPositiveButton("Continue") { currentDialog, _ ->
                 if (adFailureDialog === currentDialog) adFailureDialog = null
                 currentDialog.dismiss()
-                if (canRetry) {
-                    adFailureRetryCount++
-                    showStreamAdPrompt(onContinue, resetRetryCount = false)
-                } else {
-                    onContinue()
-                }
+                onContinue()
             }
             .create()
         adFailureDialog = dialog
