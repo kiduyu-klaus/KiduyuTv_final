@@ -603,12 +603,14 @@ class SplashActivity : ComponentActivity() {
 
             val update = fetchFirebaseAppUpdate()
             if (update == null) {
-                Log.w(TAG, "Firebase app_update is unavailable; continuing without an update dialog")
+                Log.w(TAG, "Firebase app_update is unavailable; checking GitHub latest release")
+                checkForGitHubUpdateFallback()
                 return@launch
             }
 
             if (!update.enabled) {
-                Log.i(TAG, "Firebase app_update is disabled")
+                Log.i(TAG, "Firebase app_update is disabled; checking GitHub latest release")
+                checkForGitHubUpdateFallback()
                 return@launch
             }
 
@@ -625,18 +627,79 @@ class SplashActivity : ComponentActivity() {
                     "Installed version is ${if (isLocalVersionMatchingRemote(update.version)) "equal to" else "higher than"} Firebase update.version " +
                         "(${update.version}); skipping update dialog."
                 )
+                checkForGitHubUpdateFallback()
                 return@launch
             }
 
             if (update.downloadUrl.isBlank()) {
-                Log.e(TAG, "Firebase app_update is enabled but the device download link is empty")
+                Log.e(TAG, "Firebase app_update is enabled but the device download link is empty; checking GitHub latest release")
+                checkForGitHubUpdateFallback()
                 return@launch
             }
 
-            currentRemoteVersion = update.version.takeIf { it.isNotBlank() }
-            updateAvailable = true
-            showUpdateDialog(update)
+            showUpdatePrompt(update)
         }
+    }
+
+    /**
+     * Checks GitHub when Firebase does not result in an applicable update.
+     *
+     * The APK lookup is device-aware: it selects the newest non-prerelease
+     * release containing a release APK for the installed phone/TV flavor and
+     * a supported ABI. This prevents a phone from being offered a TV APK (or
+     * an APK for an unsupported CPU architecture).
+     */
+    private suspend fun checkForGitHubUpdateFallback() {
+        val githubUpdate = withTimeoutOrNull(VERSION_CHECK_TIMEOUT_MS) {
+            fetchGitHubUpdateFallback()
+        }
+
+        if (githubUpdate == null) {
+            Log.w(TAG, "GitHub latest release check timed out or failed")
+            return
+        }
+
+        if (!isRemoteVersionHigherThanLocal(githubUpdate.version)) {
+            Log.i(
+                TAG,
+                "GitHub release ${githubUpdate.version} is not newer than the installed version; skipping update dialog"
+            )
+            return
+        }
+
+        Log.i(TAG, "GitHub release ${githubUpdate.version} is newer; showing update dialog")
+        showUpdatePrompt(githubUpdate)
+    }
+
+    /**
+     * Builds the same update-dialog model used by Firebase from the latest
+     * compatible GitHub APK. The actual download path will perform its normal
+     * GitHub asset lookup again, while this URL provides a non-empty source
+     * for the fallback model and diagnostics.
+     */
+    private suspend fun fetchGitHubUpdateFallback(): FirebaseAppUpdate? {
+        val apkInfo = UpdateUtil.fetchBestApkInfo(this) ?: return null
+        val version = apkInfo.version?.trim().orEmpty()
+        if (version.isBlank() || apkInfo.url.isBlank()) {
+            Log.w(TAG, "GitHub latest compatible APK is missing version or download URL")
+            return null
+        }
+
+        return FirebaseAppUpdate(
+            enabled = true,
+            version = version,
+            updateTitle = "Update Available",
+            message = "A newer ${getDeviceTypeString()} version is available.\n\n" +
+                "Version: $version" +
+                if (apkInfo.buildNumber > 0) "\nBuild: ${apkInfo.buildNumber}" else "",
+            downloadUrl = apkInfo.url
+        )
+    }
+
+    private fun showUpdatePrompt(update: FirebaseAppUpdate) {
+        currentRemoteVersion = update.version.takeIf { it.isNotBlank() }
+        updateAvailable = true
+        showUpdateDialog(update)
     }
 
     /**
