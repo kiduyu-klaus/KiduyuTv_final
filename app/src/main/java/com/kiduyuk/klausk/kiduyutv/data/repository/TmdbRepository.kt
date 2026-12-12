@@ -33,7 +33,6 @@ import com.kiduyuk.klausk.kiduyutv.data.model.TvShowDetail
 import com.kiduyuk.klausk.kiduyutv.data.model.TvShowResponse
 import com.kiduyuk.klausk.kiduyutv.data.model.Video
 import com.kiduyuk.klausk.kiduyutv.data.model.WatchHistoryItem
-import com.kiduyuk.klausk.kiduyutv.util.SingletonDnsResolver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -103,8 +102,12 @@ class TmdbRepository {
 
             return OkHttpClient.Builder()
                 .cache(cache)
-                .dns(SingletonDnsResolver.getDns()) // Cloudflare DNS over HTTPS
-// Longer timeouts for fetching larger JSON payloads
+                // GitHub raw content is used for the optional curated home rows.
+                // Use Android's system DNS here instead of the app-wide DoH
+                // resolver: some mobile networks/VPNs block or interfere with
+                // the DoH bootstrap request, causing every curated list to be
+                // converted into an empty list by the caller.
+                // Longer timeouts suitable for fetching larger JSON payloads
                 .connectTimeout(30, TimeUnit.SECONDS)
                 .readTimeout(30, TimeUnit.SECONDS)
                 .writeTimeout(30, TimeUnit.SECONDS)
@@ -764,6 +767,8 @@ class TmdbRepository {
                 )
 
                 movies
+            }.onFailure { error ->
+                Log.e(TAG, "Failed to fetch GitHub movie list: $urlString", error)
             }
         }
 
@@ -811,6 +816,8 @@ class TmdbRepository {
                 )
 
                 tvShows
+            }.onFailure { error ->
+                Log.e(TAG, "Failed to fetch GitHub TV list: $urlString", error)
             }
         }
 
@@ -850,6 +857,8 @@ class TmdbRepository {
                 //Log.i(TAG, "Fetched companies/networks from GitHub")
 
                 result
+            }.onFailure { error ->
+                Log.e(TAG, "Failed to fetch GitHub companies/networks: $urlString", error)
             }
         }
 

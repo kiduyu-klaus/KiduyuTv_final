@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 
 /**
  * Represents the UI state for the home screen.
@@ -241,6 +242,7 @@ class HomeViewModel : ViewModel() {
                     secondaryError = null
                 )
                 val secondaryJob = viewModelScope.launch {
+                    supervisorScope {
                     val oscarWinnersDeferred = async {
                         repository.getGitHubMovieList(appContext, "https://raw.githubusercontent.com/kiduyu-klaus/KiduyuTv_final/refs/heads/main/lists/oscar_winners_2026.json").getOrNull() ?: emptyList()
                     }
@@ -350,11 +352,32 @@ class HomeViewModel : ViewModel() {
                     val sortedBibleMovies = bibleMovies.sortedByDescending { it.voteAverage }
                     val sortedChristianTvShows = christianTvShows.sortedByDescending { it.voteAverage }
                     val sortedDoctorWhoSpecials = doctorWhoSpecials.sortedByDescending { it.voteAverage }
+                    val hasSecondaryContent = listOf(
+                        oscarWinners2026,
+                        marvelCinematicUniverse,
+                        harryPotterCollection,
+                        animeToWatch,
+                        popularHorror,
+                        shutUpAndWatch,
+                        jamesBondCollection,
+                        piratesOfTheCaribbean,
+                        hallmarkMovies,
+                        trueStoryMovies,
+                        bestSitcoms,
+                        bestClassics,
+                        spyMovies,
+                        stathamMovies,
+                        timeTravelMovies,
+                        christianMovies,
+                        bibleMovies,
+                        christianTvShows,
+                        doctorWhoSpecials
+                    ).any { it.isNotEmpty() } || networks.isNotEmpty() || companies.isNotEmpty()
 
                     // Update UI with all secondary content at once
                     _uiState.value = _uiState.value.copy(
                         isSecondaryLoading = false,
-                        secondaryError = null,
+                        secondaryError = if (hasSecondaryContent) null else "No curated recommendations were loaded",
                         oscarWinners2026 = sortedOscarWinners,
                         // Keep the curator's MCU viewing order from the Trakt list.
                         marvelCinematicUniverse = marvelCinematicUniverse,
@@ -379,6 +402,7 @@ class HomeViewModel : ViewModel() {
                         popularNetworks = networks,
                         popularCompanies = companies
                     )
+                    }
                 }
                 secondaryJob.invokeOnCompletion { cause ->
                     if (cause != null && cause !is CancellationException) {
