@@ -43,6 +43,7 @@ object DatabaseManager {
     private lateinit var database: AppDatabase
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val gson = Gson()
+    private val legacyMyListType = TypeToken.getParameterized(List::class.java, MyListItem::class.java).type
 
     private const val LEGACY_PREFS_NAME = "kiduyu_tv_prefs"
     private const val LEGACY_KEY_MY_LIST = "my_list"
@@ -586,8 +587,7 @@ object DatabaseManager {
         if (myListJson != null) {
             applicationScope.launch {
                 try {
-                    val type = object : TypeToken<List<MyListItem>>() {}.type
-                    val legacyList: List<MyListItem> = gson.fromJson(myListJson, type)
+                    val legacyList: List<MyListItem> = gson.fromJson(myListJson, legacyMyListType)
 
                     val entities = legacyList.map { item ->
                         SavedMediaEntity(

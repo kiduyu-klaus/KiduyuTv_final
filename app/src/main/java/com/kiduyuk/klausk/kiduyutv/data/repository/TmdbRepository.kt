@@ -62,6 +62,8 @@ class TmdbRepository {
 
     private val api = ApiClient.tmdbApiService
     private val gson = Gson()
+    private val movieListType = TypeToken.getParameterized(List::class.java, Movie::class.java).type
+    private val tvShowListType = TypeToken.getParameterized(List::class.java, TvShow::class.java).type
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val skipDbService: SkipDbApiService by lazy {
         Retrofit.Builder()
@@ -754,8 +756,7 @@ class TmdbRepository {
 
                 response.close()
 
-                val type = object : TypeToken<List<Movie>>() {}.type
-                val movies: List<Movie> = gson.fromJson(responseBody, type)
+                val movies: List<Movie> = gson.fromJson(responseBody, movieListType)
 
                 //Log.i(TAG, "Fetched ${movies.size} movies from GitHub")
 
@@ -803,8 +804,7 @@ class TmdbRepository {
 
                 response.close()
 
-                val type = object : TypeToken<List<TvShow>>() {}.type
-                val tvShows: List<TvShow> = gson.fromJson(responseBody, type)
+                val tvShows: List<TvShow> = gson.fromJson(responseBody, tvShowListType)
 
                 //Log.i(TAG, "Fetched ${tvShows.size} TV shows from GitHub")
 
