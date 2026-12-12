@@ -159,26 +159,10 @@ class HomeViewModel : ViewModel() {
                 val sortedTopRatedMovies = topRatedMovies.take(30).sortedByDescending { it.voteAverage }
                 val sortedTopRatedTv = topRatedTv.take(30).sortedByDescending { it.voteAverage }
 
-                // Update initial state with primary content first to free up the UI thread
-                _uiState.value = _uiState.value.copy(
-                    isLoading = false,
-                    trendingTvShows = sortedTrendingTv,
-                    trendingMovies = sortedTrendingMovies,
-                    trendingMoviesThisWeek = sortedTrendingMoviesThisWeek,
-                    nowPlayingMovies = sortedNowPlaying,
-                    continueWatching = sortedWatchHistory,
-                    latestMovies = sortedTopRatedMovies,
-                    topTvShows = sortedTopRatedTv,
-                    timeTravelTvShows = timeTravelTv,
-                    selectedItem = sortedNowPlaying.firstOrNull() ?: sortedTrendingTv.firstOrNull() ?: sortedTrendingMovies.firstOrNull()
-                )
-                // Primary content is now available. Subsequent composition of
-                // Home must retain this state rather than launching another
-                // complete load while secondary rows finish in the background.
-                hasLoadedHomeContent = true
-
-                // Trigger a random recommendation notification if we have content
-                triggerRandomRecommendation(appContext, sortedTrendingMovies, sortedTrendingTv)
+                // Do not publish a partial state here. The home screens must enter
+                // their ready state only after both TMDB and curated sections have
+                // finished, otherwise later rows can be composed outside the
+                // initial screen tree and disappear on some devices.
 
                 // Refresh watch history images and enrich items with TMDB details in background
                 // This ensures "Continue Watching" row displays complete and accurate information
@@ -234,15 +218,10 @@ class HomeViewModel : ViewModel() {
                     }
                 }
 
-                // Load secondary content in background to avoid blocking the UI.
-                // Keep a separate state flag because primary content is marked ready
-                // before these curated rows finish loading.
-                _uiState.value = _uiState.value.copy(
-                    isSecondaryLoading = true,
-                    secondaryError = null
-                )
-                val secondaryJob = viewModelScope.launch {
-                    supervisorScope {
+                // Load curated content in the same coordinated job as the primary
+                // content. The deferred requests still run concurrently, but the
+                // UI is published only once all sections have been assembled.
+                supervisorScope {
                     val oscarWinnersDeferred = async {
                         repository.getGitHubMovieList(appContext, "https://raw.githubusercontent.com/kiduyu-klaus/KiduyuTv_final/refs/heads/main/lists/oscar_winners_2026.json").getOrNull() ?: emptyList()
                     }
@@ -374,10 +353,23 @@ class HomeViewModel : ViewModel() {
                         doctorWhoSpecials
                     ).any { it.isNotEmpty() } || networks.isNotEmpty() || companies.isNotEmpty()
 
-                    // Update UI with all secondary content at once
+                    // Publish the complete home state atomically. This is the first
+                    // state that turns off the full-page loading gate.
                     _uiState.value = _uiState.value.copy(
+                        isLoading = false,
                         isSecondaryLoading = false,
                         secondaryError = if (hasSecondaryContent) null else "No curated recommendations were loaded",
+                        trendingTvShows = sortedTrendingTv,
+                        trendingMovies = sortedTrendingMovies,
+                        trendingMoviesThisWeek = sortedTrendingMoviesThisWeek,
+                        nowPlayingMovies = sortedNowPlaying,
+                        continueWatching = sortedWatchHistory,
+                        latestMovies = sortedTopRatedMovies,
+                        topTvShows = sortedTopRatedTv,
+                        timeTravelTvShows = timeTravelTv,
+                        selectedItem = sortedNowPlaying.firstOrNull()
+                            ?: sortedTrendingTv.firstOrNull()
+                            ?: sortedTrendingMovies.firstOrNull(),
                         oscarWinners2026 = sortedOscarWinners,
                         // Keep the curator's MCU viewing order from the Trakt list.
                         marvelCinematicUniverse = marvelCinematicUniverse,
@@ -402,16 +394,13 @@ class HomeViewModel : ViewModel() {
                         popularNetworks = networks,
                         popularCompanies = companies
                     )
-                    }
                 }
-                secondaryJob.invokeOnCompletion { cause ->
-                    if (cause != null && cause !is CancellationException) {
-                        _uiState.value = _uiState.value.copy(
-                            isSecondaryLoading = false,
-                            secondaryError = cause.message ?: "Unable to load recommendations"
-                        )
-                    }
-                }
+
+                hasLoadedHomeContent = true
+
+                // Trigger a random recommendation notification after the complete
+                // home state has been assembled.
+                triggerRandomRecommendation(appContext, sortedTrendingMovies, sortedTrendingTv)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -72,7 +72,6 @@ import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileNetworkCard
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileSearchTopBar
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileTvShowCard
 import com.kiduyuk.klausk.kiduyutv.ui.components.shimmer.MobileHomeSkeleton
-import com.kiduyuk.klausk.kiduyutv.ui.components.shimmer.MobilePosterRowSkeleton
 import com.kiduyuk.klausk.kiduyutv.ui.navigation.Screen
 import com.kiduyuk.klausk.kiduyutv.ui.player.webview.PlayerActivity
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
@@ -166,7 +165,7 @@ fun MobileHomeScreen(
                 .background(BackgroundDark)
                 .padding(innerPadding)
         ) {
-            if (uiState.isLoading && uiState.trendingTvShows.isEmpty()) {
+            if (uiState.isLoading) {
                 MobileHomeSkeleton()
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -405,21 +404,10 @@ fun MobileHomeScreen(
                     // Oscar Winners
                     item { SectionNativeAd() }
 
-                    // Curated GitHub-backed rows load after the primary TMDB rows.
-                    // Keep their space visible while they load so the screen does
-                    // not appear to end at Time Travel TV Shows.
-                    if (uiState.isSecondaryLoading) {
-                        item {
-                            Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                                repeat(5) { index ->
-                                    MobilePosterRowSkeleton(
-                                        titleWidth = if (index % 2 == 0) 180.dp else 140.dp,
-                                        cardsPerRow = 4
-                                    )
-                                }
-                            }
-                        }
-                    } else if (uiState.secondaryError != null) {
+                    // All curated rows are already part of the single ready
+                    // state. Only show an error message after that complete load
+                    // if every curated request returned no content.
+                    if (uiState.secondaryError != null) {
                         item {
                             Text(
                                 text = "Curated recommendations could not be loaded. Primary recommendations are still available.",

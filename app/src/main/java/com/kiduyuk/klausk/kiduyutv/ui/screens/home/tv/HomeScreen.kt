@@ -43,7 +43,6 @@ import com.kiduyuk.klausk.kiduyutv.ui.components.SectionNativeAd
 import com.kiduyuk.klausk.kiduyutv.ui.components.TopBar
 import com.kiduyuk.klausk.kiduyutv.ui.components.TvShowCard
 import com.kiduyuk.klausk.kiduyutv.ui.components.shimmer.TvHomeSkeleton
-import com.kiduyuk.klausk.kiduyutv.ui.components.shimmer.TvPosterRowSkeleton
 import com.kiduyuk.klausk.kiduyutv.ui.navigation.Screen
 import com.kiduyuk.klausk.kiduyutv.ui.player.webview.PlayerActivity
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
@@ -115,7 +114,7 @@ fun HomeScreen(
             .fillMaxSize()
             .background(BackgroundDark)
     ) {
-        if (uiState.isLoading && uiState.trendingTvShows.isEmpty()) {
+        if (uiState.isLoading) {
             TvHomeSkeleton()
         } else if (uiState.error != null && uiState.trendingTvShows.isEmpty()) {
             ErrorContent(error = uiState.error!!)
@@ -509,12 +508,9 @@ private fun HomeContent(
                     SectionNativeAd(tvFocusable = true)
 
                     when {
-                        uiState.isSecondaryLoading -> {
-                            repeat(6) {
-                                TvPosterRowSkeleton(cardsPerRow = 8)
-                            }
-                        }
-
+                        // Secondary requests are coordinated with the primary
+                        // requests, so this branch is evaluated only after the
+                        // complete home state has been published.
                         uiState.secondaryError != null && !uiState.hasSecondaryContent() -> {
                             SecondaryContentFallback(
                                 message = "Recommendations are temporarily unavailable."
