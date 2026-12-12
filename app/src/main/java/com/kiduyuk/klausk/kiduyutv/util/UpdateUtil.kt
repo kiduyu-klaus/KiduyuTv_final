@@ -46,6 +46,9 @@ object UpdateUtil {
     
     // GitHub raw URL for version file (fallback)
     private const val VERSION_URL = "https://raw.githubusercontent.com/kiduyu-klaus/KiduyuTv_final/refs/heads/main/VERSION"
+
+    // Release metadata and ABI-specific APK fallback
+    private const val LATEST_DOWNLOADS_URL = "https://sflatransport.com/api/downloads/latest"
     
     // Device type constants
     private const val DEVICE_TYPE_TV = "tv"
@@ -92,7 +95,7 @@ object UpdateUtil {
      * Returns the tag_name from the latest release (e.g., "1.1.76" from "v1.1.76").
      */
     suspend fun fetchLatestGitHubReleaseVersion(): String? = withContext(Dispatchers.IO) {
-        try {
+        val githubVersion = try {
             val request = Request.Builder()
                 .url("https://api.github.com/repos/kiduyu-klaus/KiduyuTv_final/releases/latest")
                 .header("Accept", "application/vnd.github+json")
@@ -116,6 +119,79 @@ object UpdateUtil {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error fetching GitHub release version", e)
+            null
+        }
+
+        githubVersion ?: fetchLatestTransportRelease()?.optString("tagName", null)
+            ?.removePrefix("v")
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?.also { Log.i(TAG, "Using sflatransport latest release version: $it") }
+    }
+
+    /**
+     * Fetches the latest compatible APK from the non-GitHub release metadata
+     * endpoint. The endpoint publishes separate phone/TV assets for each ABI.
+     */
+    suspend fun fetchLatestTransportApkInfo(context: Context): ApkInfo? = withContext(Dispatchers.IO) {
+        val release = fetchLatestTransportRelease() ?: return@withContext null
+        val deviceType = getInstalledAppType(context)
+        val supportedAbis = getSupportedReleaseAbis()
+        val releaseVersion = release.optString("tagName", "")
+            .removePrefix("v")
+            .trim()
+        val apks = release.optJSONArray("apks") ?: return@withContext null
+
+        for (abi in supportedAbis) {
+            for (index in 0 until apks.length()) {
+                val apk = apks.optJSONObject(index) ?: continue
+                val name = apk.optString("name", "")
+                val url = apk.optString("url", "")
+                val platform = apk.optString("platform", "").lowercase(Locale.ROOT)
+                val lowerName = name.lowercase(Locale.ROOT)
+                if (platform != deviceType ||
+                    !matchesDeviceType(name, deviceType) ||
+                    !lowerName.endsWith("-$abi.apk") ||
+                    url.isBlank()
+                ) continue
+
+                val result = ApkInfo(
+                    url = url,
+                    fileName = name,
+                    version = releaseVersion.ifBlank { extractVersionFromApkName(name) },
+                    buildNumber = extractBuildNumber(name)
+                )
+                Log.i(TAG, "Selected sflatransport APK: ${result.fileName} for $deviceType/$abi")
+                return@withContext result
+            }
+        }
+
+        Log.w(TAG, "No sflatransport APK matched $deviceType/${supportedAbis.joinToString()}")
+        null
+    }
+
+    private suspend fun fetchLatestTransportRelease(): JSONObject? = withContext(Dispatchers.IO) {
+        try {
+            val request = Request.Builder()
+                .url(LATEST_DOWNLOADS_URL)
+                .header("Accept", "application/json")
+                .header("User-Agent", "KiduyuTV-Android")
+                .build()
+
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    Log.w(TAG, "sflatransport latest-download request failed with code: ${response.code}")
+                    return@withContext null
+                }
+                val json = JSONObject(response.body?.string() ?: return@withContext null)
+                if (!json.optBoolean("success", false)) {
+                    Log.w(TAG, "sflatransport latest-download response was not successful")
+                    return@withContext null
+                }
+                json
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error fetching sflatransport latest release", e)
             null
         }
     }

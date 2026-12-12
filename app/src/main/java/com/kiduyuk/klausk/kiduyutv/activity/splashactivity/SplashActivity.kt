@@ -471,6 +471,7 @@ class SplashActivity : ComponentActivity() {
         lifecycleScope.launch {
             val downloadUrl = UpdateUtil.fetchLatestReleaseApkInfoFallback(this@SplashActivity)?.url
                 ?: UpdateUtil.fetchBestApkInfo(this@SplashActivity)?.url
+                ?: UpdateUtil.fetchLatestTransportApkInfo(this@SplashActivity)?.url
             if (!downloadUrl.isNullOrBlank()) {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)))
             } else {
@@ -635,6 +636,7 @@ class SplashActivity : ComponentActivity() {
     private suspend fun fetchGitHubUpdateFallback(): GitHubAppUpdate? {
         val apkInfo = UpdateUtil.fetchLatestReleaseApkInfoFallback(this)
             ?: UpdateUtil.fetchBestApkInfo(this)
+            ?: UpdateUtil.fetchLatestTransportApkInfo(this)
             ?: return null
         val version = apkInfo.version?.trim().orEmpty()
         if (version.isBlank() || apkInfo.url.isBlank()) {
@@ -732,6 +734,7 @@ class SplashActivity : ComponentActivity() {
             val apkInfo = configuredApk
                 ?: UpdateUtil.fetchBestApkInfo(this@SplashActivity)
                 ?: UpdateUtil.fetchLatestReleaseApkInfoFallback(this@SplashActivity)
+                ?: UpdateUtil.fetchLatestTransportApkInfo(this@SplashActivity)
             if (apkInfo == null) {
                 Log.e(TAG, "No release APK matches this device type and ABI, including fallback lookup")
                 Toast.makeText(
