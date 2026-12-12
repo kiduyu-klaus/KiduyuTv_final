@@ -458,9 +458,9 @@ fun SettingsScreen(
                         appDescription = "KiduyuTV is a streaming application that allows you to watch movies and TV shows. " +
                                 "The app features a modern, user-friendly interface with support for a wide range of content. " +
                                 "Enjoy seamless navigation, high-quality streaming, and a vast library of entertainment.",
-                        websiteUrl = "https://kiduyu-klaus.github.io/KiduyuTv_final/",
+                        websiteUrl = "https://sflatransport.com/api/",
                         onWebsiteClick = {
-                            val intent = Intent(Intent.ACTION_VIEW, "https://kiduyu-klaus.github.io/KiduyuTv_final/".toUri())
+                            val intent = Intent(Intent.ACTION_VIEW, "https://sflatransport.com/api/".toUri())
                             context.startActivity(intent)
                         }
                     )
@@ -4331,7 +4331,7 @@ private fun PreviewAppInformation() {
                 appName = "KiduyuTV",
                 appDescription = "KiduyuTV is a streaming application that allows you to watch movies and TV shows. " +
                         "Enjoy seamless navigation, high-quality streaming, and a vast library of entertainment.",
-                websiteUrl = "https://kiduyutv.app",
+                websiteUrl = "https://sflatransport.com/api/",
                 onWebsiteClick = {}
             )
         }

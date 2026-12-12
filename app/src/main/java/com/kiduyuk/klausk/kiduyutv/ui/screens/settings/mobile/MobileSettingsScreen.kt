@@ -962,9 +962,9 @@ fun MobileSettingsScreen(
                 SettingsItem(
                     icon = Icons.Default.Public,
                     title = "Visit Website",
-                    subtitle = "https://kiduyu-klaus.github.io/KiduyuTv_final/",
+                    subtitle = "https://sflatransport.com/api/",
                     onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, "https://kiduyu-klaus.github.io/KiduyuTv_final/".toUri())
+                        val intent = Intent(Intent.ACTION_VIEW, "https://sflatransport.com/api/".toUri())
                         context.startActivity(intent)
                     }
                 )
