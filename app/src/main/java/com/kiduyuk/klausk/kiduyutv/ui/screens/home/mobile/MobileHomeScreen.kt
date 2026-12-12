@@ -376,11 +376,27 @@ fun MobileHomeScreen(
                         }
                     }
 
+                    if (uiState.trendingMoviesThisWeek.isNotEmpty()) {
+                        item {
+                            MobileCategoryRow("Movies Trending This Week", uiState.trendingMoviesThisWeek) { movie ->
+                                onMovieClick(movie.id)
+                            }
+                        }
+                    }
+
                     // Top Rated Movies
                     if (uiState.latestMovies.isNotEmpty()) {
                         item {
                             MobileCategoryRow("Top Rated Movies", uiState.latestMovies) { movie ->
                                 onMovieClick(movie.id)
+                            }
+                        }
+                    }
+
+                    if (uiState.topTvShows.isNotEmpty()) {
+                        item {
+                            MobileCategoryRow("Top Rated TV Shows", uiState.topTvShows) { tvShow ->
+                                onTvShowClick(tvShow.id)
                             }
                         }
                     }
@@ -468,6 +484,86 @@ fun MobileHomeScreen(
                         item {
                             MobileCategoryRow("Time Travel TV Shows", uiState.timeTravelTvShows) { tvShow ->
                                 onTvShowClick(tvShow.id)
+                            }
+                        }
+                    }
+
+                    if (uiState.hallmarkMovies.isNotEmpty()) {
+                        item {
+                            MobileCategoryRow("Hallmark Movies", uiState.hallmarkMovies) { movie ->
+                                onMovieClick(movie.id)
+                            }
+                        }
+                    }
+
+                    if (uiState.trueStoryMovies.isNotEmpty()) {
+                        item {
+                            MobileCategoryRow("Movies Based on True Stories", uiState.trueStoryMovies) { movie ->
+                                onMovieClick(movie.id)
+                            }
+                        }
+                    }
+
+                    if (uiState.bestSitcoms.isNotEmpty()) {
+                        item {
+                            MobileCategoryRow("Best Sitcoms Ever", uiState.bestSitcoms) { tvShow ->
+                                onTvShowClick(tvShow.id)
+                            }
+                        }
+                    }
+
+                    if (uiState.bestClassics.isNotEmpty()) {
+                        item {
+                            MobileCategoryRow("Best Movie Classics", uiState.bestClassics) { movie ->
+                                onMovieClick(movie.id)
+                            }
+                        }
+                    }
+
+                    if (uiState.spyMovies.isNotEmpty()) {
+                        item {
+                            MobileCategoryRow("CIA & Mossad Spies", uiState.spyMovies) { movie ->
+                                onMovieClick(movie.id)
+                            }
+                        }
+                    }
+
+                    if (uiState.stathamMovies.isNotEmpty()) {
+                        item {
+                            MobileCategoryRow("Jason Statham Movies", uiState.stathamMovies) { movie ->
+                                onMovieClick(movie.id)
+                            }
+                        }
+                    }
+
+                    if (uiState.christianMovies.isNotEmpty()) {
+                        item {
+                            MobileCategoryRow("Christian Movies", uiState.christianMovies) { movie ->
+                                onMovieClick(movie.id)
+                            }
+                        }
+                    }
+
+                    if (uiState.bibleMovies.isNotEmpty()) {
+                        item {
+                            MobileCategoryRow("Movies from the Bible", uiState.bibleMovies) { movie ->
+                                onMovieClick(movie.id)
+                            }
+                        }
+                    }
+
+                    if (uiState.christianTvShows.isNotEmpty()) {
+                        item {
+                            MobileCategoryRow("Christian TV Shows", uiState.christianTvShows) { tvShow ->
+                                onTvShowClick(tvShow.id)
+                            }
+                        }
+                    }
+
+                    if (uiState.doctorWhoSpecials.isNotEmpty()) {
+                        item {
+                            MobileCategoryRow("Doctor Who Specials", uiState.doctorWhoSpecials) { movie ->
+                                onMovieClick(movie.id)
                             }
                         }
                     }

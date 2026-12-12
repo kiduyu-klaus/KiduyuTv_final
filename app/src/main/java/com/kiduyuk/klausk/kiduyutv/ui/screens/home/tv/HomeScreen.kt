@@ -806,6 +806,106 @@ private fun HomeContent(
                         }
                     }
 
+                    if (uiState.timeTravelTvShows.isNotEmpty()) {
+                        ContentRow(
+                            title = "Time Travel TV Shows",
+                            items = uiState.timeTravelTvShows,
+                            restoreFocusItemId = lastClickedItemId,
+                            getItemId = { it.id },
+                            onItemFocus = { tvShow -> onSelectItem(tvShow) },
+                            onItemClick = { tvShow ->
+                                onSetLastClickedItemId(tvShow.id)
+                                onTvShowClick(tvShow.id)
+                            }
+                        ) { tvShow, isFocused, onClick ->
+                            TvShowCard(
+                                tvShow = tvShow,
+                                isSelected = isFocused,
+                                onClick = onClick
+                            )
+                        }
+                    }
+
+                    if (uiState.christianMovies.isNotEmpty()) {
+                        ContentRow(
+                            title = "Christian Movies",
+                            items = uiState.christianMovies,
+                            restoreFocusItemId = lastClickedItemId,
+                            getItemId = { it.id },
+                            onItemFocus = { movie -> onSelectItem(movie) },
+                            onItemClick = { movie ->
+                                onSetLastClickedItemId(movie.id)
+                                onMovieClick(movie.id)
+                            }
+                        ) { movie, isFocused, onClick ->
+                            MovieCard(
+                                movie = movie,
+                                isSelected = isFocused,
+                                onClick = onClick
+                            )
+                        }
+                    }
+
+                    if (uiState.bibleMovies.isNotEmpty()) {
+                        ContentRow(
+                            title = "Movies from the Bible",
+                            items = uiState.bibleMovies,
+                            restoreFocusItemId = lastClickedItemId,
+                            getItemId = { it.id },
+                            onItemFocus = { movie -> onSelectItem(movie) },
+                            onItemClick = { movie ->
+                                onSetLastClickedItemId(movie.id)
+                                onMovieClick(movie.id)
+                            }
+                        ) { movie, isFocused, onClick ->
+                            MovieCard(
+                                movie = movie,
+                                isSelected = isFocused,
+                                onClick = onClick
+                            )
+                        }
+                    }
+
+                    if (uiState.christianTvShows.isNotEmpty()) {
+                        ContentRow(
+                            title = "Christian TV Shows",
+                            items = uiState.christianTvShows,
+                            restoreFocusItemId = lastClickedItemId,
+                            getItemId = { it.id },
+                            onItemFocus = { tvShow -> onSelectItem(tvShow) },
+                            onItemClick = { tvShow ->
+                                onSetLastClickedItemId(tvShow.id)
+                                onTvShowClick(tvShow.id)
+                            }
+                        ) { tvShow, isFocused, onClick ->
+                            TvShowCard(
+                                tvShow = tvShow,
+                                isSelected = isFocused,
+                                onClick = onClick
+                            )
+                        }
+                    }
+
+                    if (uiState.doctorWhoSpecials.isNotEmpty()) {
+                        ContentRow(
+                            title = "Doctor Who Specials",
+                            items = uiState.doctorWhoSpecials,
+                            restoreFocusItemId = lastClickedItemId,
+                            getItemId = { it.id },
+                            onItemFocus = { movie -> onSelectItem(movie) },
+                            onItemClick = { movie ->
+                                onSetLastClickedItemId(movie.id)
+                                onMovieClick(movie.id)
+                            }
+                        ) { movie, isFocused, onClick ->
+                            MovieCard(
+                                movie = movie,
+                                isSelected = isFocused,
+                                onClick = onClick
+                            )
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(15.dp))
                 }
 
