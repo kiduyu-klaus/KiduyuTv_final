@@ -90,7 +90,7 @@ import java.io.File
 @SuppressLint("CustomSplashScreen")
 class SplashActivity : ComponentActivity() {
 
-    private data class FirebaseAppUpdate(
+    private data class GitHubAppUpdate(
         val enabled: Boolean,
         val version: String,
         val updateTitle: String,
@@ -112,7 +112,7 @@ class SplashActivity : ComponentActivity() {
     private var versionCheckHandled by mutableStateOf(false)
     private var adsConsentHandled by mutableStateOf(false)
     private var adBlockingDnsDetected by mutableStateOf(false)
-    private var pendingUpdateDialog by mutableStateOf<FirebaseAppUpdate?>(null)
+    private var pendingUpdateDialog by mutableStateOf<GitHubAppUpdate?>(null)
 
     // Remote version shown in the status chip
     private var currentRemoteVersion by mutableStateOf<String?>(null)
@@ -352,7 +352,7 @@ class SplashActivity : ComponentActivity() {
             }
         }
 
-        checkForUpdatesFromFirebase()
+        checkForUpdatesFromGitHub()
         checkNotificationPermission()
     }
 
@@ -469,17 +469,8 @@ class SplashActivity : ComponentActivity() {
 
     private fun openConfiguredUpdateLinkAndExit() {
         lifecycleScope.launch {
-            val update = fetchFirebaseAppUpdate()
-            val configuredUrl = update
-                ?.takeIf { UpdateUtil.isApkUrlCompatible(this@SplashActivity, it.downloadUrl) }
-                ?.downloadUrl
-            val fallbackUrl = if (configuredUrl == null) {
-                UpdateUtil.fetchBestApkInfo(this@SplashActivity)?.url
-                    ?: UpdateUtil.fetchLatestReleaseApkInfoFallback(this@SplashActivity)?.url
-            } else {
-                null
-            }
-            val downloadUrl = configuredUrl ?: fallbackUrl
+            val downloadUrl = UpdateUtil.fetchLatestReleaseApkInfoFallback(this@SplashActivity)?.url
+                ?: UpdateUtil.fetchBestApkInfo(this@SplashActivity)?.url
             if (!downloadUrl.isNullOrBlank()) {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)))
             } else {
@@ -606,116 +597,44 @@ class SplashActivity : ComponentActivity() {
         finish()
     }
 
-    // ── Firebase app update check ─────────────────────────────────────────────
+    // ── GitHub app update check ───────────────────────────────────────────────
 
-    private fun checkForUpdatesFromFirebase() {
+    private fun checkForUpdatesFromGitHub() {
         lifecycleScope.launch {
-            Log.i(TAG, "Fetching Firebase app_update for ${getDeviceTypeString()} device...")
-
-            val update = fetchFirebaseAppUpdate()
-            if (update == null) {
-                Log.w(TAG, "Firebase app_update is unavailable; checking GitHub latest release")
-                checkForGitHubUpdateFallback()
-                return@launch
+            Log.i(TAG, "Fetching latest GitHub release for ${getDeviceTypeString()} device...")
+            val githubUpdate = withTimeoutOrNull(VERSION_CHECK_TIMEOUT_MS) {
+                fetchGitHubUpdateFallback()
             }
 
-            if (!update.enabled) {
-                Log.i(TAG, "Firebase app_update is disabled; checking GitHub latest release")
-                checkForGitHubUpdateFallback()
-                return@launch
-            }
-
-            // Suppress the update dialog when the installed APK is at the same
-            // version OR newer than the remote version reported by Firebase.
-            // This protects users on a brand-new build from being prompted to
-            // "update" to the version they are already running (or have surpassed),
-            // which can happen right after a release if Firebase is updated before
-            // the rollout is paused. The comparison is semantic-version based so
-            // that any local version >= remote is treated as up-to-date.
-            if (!isRemoteVersionHigherThanLocal(update.version)) {
-                Log.i(
-                    TAG,
-                    "Installed version is ${if (isLocalVersionMatchingRemote(update.version)) "equal to" else "higher than"} Firebase update.version " +
-                        "(${update.version}); skipping update dialog."
-                )
-                checkForGitHubUpdateFallback()
-                return@launch
-            }
-
-            val resolvedUpdate = resolveFirebaseUpdateDownload(update)
-            if (resolvedUpdate == null) {
-                Log.e(TAG, "Firebase APK is not compatible and no GitHub ABI fallback was found")
+            if (githubUpdate == null) {
+                Log.w(TAG, "GitHub latest release check timed out or failed")
                 versionCheckHandled = true
                 return@launch
             }
 
-            showUpdatePrompt(resolvedUpdate)
+            if (!isRemoteVersionHigherThanLocal(githubUpdate.version)) {
+                Log.i(
+                    TAG,
+                    "GitHub release ${githubUpdate.version} is not newer than the installed version; continuing"
+                )
+                versionCheckHandled = true
+                return@launch
+            }
+
+            Log.i(TAG, "GitHub release ${githubUpdate.version} is newer; showing update dialog")
+            showUpdatePrompt(githubUpdate)
         }
     }
 
     /**
-     * Firebase stores one phone URL and one TV URL, not one URL per ABI.
-     * Keep that URL when its filename matches this device; otherwise resolve
-     * the matching ABI asset directly from the latest GitHub release.
-     */
-    private suspend fun resolveFirebaseUpdateDownload(update: FirebaseAppUpdate): FirebaseAppUpdate? {
-        if (update.downloadUrl.isNotBlank() &&
-            UpdateUtil.isApkUrlCompatible(this, update.downloadUrl)
-        ) {
-            return update
-        }
-
-        Log.i(
-            TAG,
-            "Firebase ${getDeviceTypeString()} APK URL is missing or ABI-incompatible; " +
-                "fetching the matching GitHub release asset"
-        )
-        val githubUpdate = withTimeoutOrNull(VERSION_CHECK_TIMEOUT_MS) {
-            fetchGitHubUpdateFallback()
-        } ?: return null
-
-        return update.copy(downloadUrl = githubUpdate.downloadUrl)
-    }
-
-    /**
-     * Checks GitHub when Firebase does not result in an applicable update.
-     *
-     * The APK lookup is device-aware: it selects the newest non-prerelease
-     * release containing a release APK for the installed phone/TV flavor and
-     * a supported ABI. This prevents a phone from being offered a TV APK (or
-     * an APK for an unsupported CPU architecture).
-     */
-    private suspend fun checkForGitHubUpdateFallback() {
-        val githubUpdate = withTimeoutOrNull(VERSION_CHECK_TIMEOUT_MS) {
-            fetchGitHubUpdateFallback()
-        }
-
-        if (githubUpdate == null) {
-            Log.w(TAG, "GitHub latest release check timed out or failed")
-            return
-        }
-
-        if (!isRemoteVersionHigherThanLocal(githubUpdate.version)) {
-            Log.i(
-                TAG,
-                "GitHub release ${githubUpdate.version} is not newer than the installed version; skipping update dialog"
-            )
-            return
-        }
-
-        Log.i(TAG, "GitHub release ${githubUpdate.version} is newer; showing update dialog")
-        showUpdatePrompt(githubUpdate)
-    }
-
-    /**
-     * Builds the same update-dialog model used by Firebase from the latest
+     * Builds the update-dialog model from the latest
      * compatible GitHub APK. The actual download path will perform its normal
      * GitHub asset lookup again, while this URL provides a non-empty source
      * for the fallback model and diagnostics.
      */
-    private suspend fun fetchGitHubUpdateFallback(): FirebaseAppUpdate? {
-        val apkInfo = UpdateUtil.fetchBestApkInfo(this)
-            ?: UpdateUtil.fetchLatestReleaseApkInfoFallback(this)
+    private suspend fun fetchGitHubUpdateFallback(): GitHubAppUpdate? {
+        val apkInfo = UpdateUtil.fetchLatestReleaseApkInfoFallback(this)
+            ?: UpdateUtil.fetchBestApkInfo(this)
             ?: return null
         val version = apkInfo.version?.trim().orEmpty()
         if (version.isBlank() || apkInfo.url.isBlank()) {
@@ -723,7 +642,7 @@ class SplashActivity : ComponentActivity() {
             return null
         }
 
-        return FirebaseAppUpdate(
+        return GitHubAppUpdate(
             enabled = true,
             version = version,
             updateTitle = "Update Available",
@@ -734,7 +653,7 @@ class SplashActivity : ComponentActivity() {
         )
     }
 
-    private fun showUpdatePrompt(update: FirebaseAppUpdate) {
+    private fun showUpdatePrompt(update: GitHubAppUpdate) {
         currentRemoteVersion = update.version.takeIf { it.isNotBlank() }
         updateAvailable = true
         showUpdateDialog(update)
@@ -743,10 +662,10 @@ class SplashActivity : ComponentActivity() {
     /**
      * Returns true when the base part of the installed APK's `versionName`
      * (e.g. "1.1.71" — the flavor suffix "-phone" / "-tv" added at build time
-     * is stripped) exactly matches the remote version string from Firebase.
+     * is stripped) exactly matches the remote version string from GitHub.
      *
      * Empty / blank inputs on either side never match, so a misconfigured
-     * Firebase field will not silently suppress the dialog.
+     * malformed release tag will not silently suppress the dialog.
      */
     private fun isLocalVersionMatchingRemote(remoteVersion: String): Boolean {
         val remote = remoteVersion.trim()
@@ -763,7 +682,7 @@ class SplashActivity : ComponentActivity() {
     }
 
     /**
-     * Returns true when the remote (Firebase) version is strictly higher than
+     * Returns true when the remote GitHub version is strictly higher than
      * the locally installed version. Both versions are compared as semantic
      * version numbers (MAJOR.MINOR.PATCH).
      *
@@ -799,45 +718,15 @@ class SplashActivity : ComponentActivity() {
         return false
     }
 
-    private suspend fun fetchFirebaseAppUpdate(): FirebaseAppUpdate? {
-        return try {
-            val snapshot = withTimeoutOrNull(VERSION_CHECK_TIMEOUT_MS) {
-                FirebaseManager.getFirebaseDatabaseInstance()
-                    .getReference("app_config/app_update")
-                    .get()
-                    .await()
-            }
-
-            if (snapshot == null || !snapshot.exists()) {
-                Log.w(TAG, "Firebase app_config/app_update is missing or timed out")
-                return null
-            }
-
-            val isTvDevice = UpdateUtil.isTvDevice(this)
-            val downloadKey = if (isTvDevice) "download_link_tv" else "download_link_phone"
-
-            FirebaseAppUpdate(
-                enabled = snapshot.child("enabled").getValue(Boolean::class.java) ?: false,
-                version = snapshot.child("version").getValue(String::class.java).orEmpty().trim(),
-                updateTitle = snapshot.child("update_title").getValue(String::class.java).orEmpty().trim(),
-                message = snapshot.child("message").getValue(String::class.java).orEmpty().trim(),
-                downloadUrl = snapshot.child(downloadKey).getValue(String::class.java).orEmpty().trim()
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to fetch Firebase app_update", e)
-            null
-        }
-    }
-
     // ── Dialogs ───────────────────────────────────────────────────────────────
 
-    private fun showUpdateDialog(update: FirebaseAppUpdate) {
+    private fun showUpdateDialog(update: GitHubAppUpdate) {
         pendingUpdateDialog = update
     }
 
-    private fun downloadUpdate(firebaseUpdate: FirebaseAppUpdate? = null) {
+    private fun downloadUpdate(githubUpdate: GitHubAppUpdate? = null) {
         lifecycleScope.launch {
-            val configuredApk = firebaseUpdate
+            val configuredApk = githubUpdate
                 ?.takeIf { UpdateUtil.isApkUrlCompatible(this@SplashActivity, it.downloadUrl) }
                 ?.let { UpdateUtil.apkInfoFromUrl(it.downloadUrl, it.version) }
             val apkInfo = configuredApk
@@ -1040,7 +929,7 @@ class SplashActivity : ComponentActivity() {
      */
     @Composable
     private fun UpdateAvailableDialog(
-        update: FirebaseAppUpdate,
+        update: GitHubAppUpdate,
         onDownload: () -> Unit,
         onExit: () -> Unit
     ) {

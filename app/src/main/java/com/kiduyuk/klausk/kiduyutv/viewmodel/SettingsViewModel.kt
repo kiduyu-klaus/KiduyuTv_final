@@ -639,12 +639,9 @@ class SettingsViewModel : ViewModel() {
 
         viewModelScope.launch {
             try {
-                // Try GitHub API first (same as SplashActivity)
-                var remoteVersion = UpdateUtil.fetchLatestGitHubReleaseVersion()
-                if (remoteVersion == null) {
-                    // Fallback to VERSION file
-                    remoteVersion = UpdateUtil.fetchRemoteVersion()
-                }
+                // Read the published GitHub latest-release tag directly.
+                // Do not use Firebase or the legacy VERSION file for update checks.
+                val remoteVersion = UpdateUtil.fetchLatestGitHubReleaseVersion()
 
                 val localVersionName = BuildConfig.VERSION_NAME
                 Log.i("SettingsViewModel", "Remote version: $remoteVersion, Local version: $localVersionName")

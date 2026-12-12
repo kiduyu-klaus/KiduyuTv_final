@@ -94,7 +94,7 @@ object UpdateUtil {
     suspend fun fetchLatestGitHubReleaseVersion(): String? = withContext(Dispatchers.IO) {
         try {
             val request = Request.Builder()
-                .url(GITHUB_RELEASES_API_URL)
+                .url("https://api.github.com/repos/kiduyu-klaus/KiduyuTv_final/releases/latest")
                 .header("Accept", "application/vnd.github+json")
                 .header("User-Agent", "KiduyuTV-Android")
                 .build()
@@ -106,20 +106,13 @@ object UpdateUtil {
                 }
 
                 val jsonString = response.body?.string() ?: return@withContext null
-                val releases = JSONArray(jsonString)
+                val release = JSONObject(jsonString)
+                if (release.optBoolean("prerelease", false)) return@withContext null
 
-                // Find the latest non-prerelease version
-                for (i in 0 until releases.length()) {
-                    val release = releases.getJSONObject(i)
-                    if (release.optBoolean("prerelease", false)) continue
-                    
-                    val tagName = release.optString("tag_name", null)
-                    if (!tagName.isNullOrBlank()) {
-                        // Remove 'v' prefix if present
-                        return@withContext tagName.removePrefix("v").trim()
-                    }
-                }
-                null
+                release.optString("tag_name", null)
+                    ?.removePrefix("v")
+                    ?.trim()
+                    ?.takeIf { it.isNotBlank() }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error fetching GitHub release version", e)
@@ -561,7 +554,9 @@ object UpdateUtil {
                         val result = ApkInfo(
                             url = url,
                             fileName = name,
-                            version = extractVersionFromApkName(name) ?: releaseVersion,
+                            // The GitHub release tag is authoritative. APK filenames
+                            // can lag behind the tag when assets are replaced.
+                            version = releaseVersion.ifBlank { extractVersionFromApkName(name).orEmpty() },
                             buildNumber = extractBuildNumber(name),
                             sizeBytes = asset.optLong("size", -1L)
                         )
