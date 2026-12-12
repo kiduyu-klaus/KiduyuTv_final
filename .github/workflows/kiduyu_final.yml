@@ -263,6 +263,11 @@ jobs:
     needs: [prepare_release, build_apk]
 
     steps:
+      - name: Checkout code for release metadata
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
       - name: Download Phone APK artifact
         uses: actions/download-artifact@v4
         with:
@@ -275,6 +280,66 @@ jobs:
           name: tv-release
           path: ./apks/tv-release
 
+      - name: Prepare release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
+          RELEASE_TAG: ${{ needs.prepare_release.outputs.tag }}
+        run: |
+          git fetch --force --tags
+          PREVIOUS_TAG="$(gh release list \
+            --repo "${GITHUB_REPOSITORY}" \
+            --limit 1 \
+            --exclude-drafts \
+            --exclude-pre-releases \
+            --json tagName \
+            --jq '.[0].tagName // ""')"
+
+          # Format commits like the GitHub release view: linked short SHA,
+          # subject, and the author mention used for contributor attribution.
+          FORMAT='
+            ((.author.login // "") | if endswith("[bot]") then "" else . end) as $login |
+            "- [`" + .sha[0:7] + "`](https://github.com/" + $repo + "/commit/" + .sha + ") " +
+              (.commit.message | split("\n")[0]) +
+              (if $login != "" then " @" + $login else "" end) + "  "
+          '
+
+          if [ -n "${PREVIOUS_TAG}" ]; then
+            gh api --paginate --slurp \
+              "repos/${GITHUB_REPOSITORY}/compare/${PREVIOUS_TAG}...${GITHUB_SHA}" \
+              > commits.json
+
+            jq -r --arg repo "${GITHUB_REPOSITORY}" \
+              "[.[].commits[]] | reverse[] | ${FORMAT}" \
+              commits.json > commits.md
+          else
+            # First release: include the complete history up to this build.
+            gh api --paginate --slurp \
+              "repos/${GITHUB_REPOSITORY}/commits?sha=${GITHUB_SHA}&per_page=100" \
+              > commits.json
+
+            jq -r --arg repo "${GITHUB_REPOSITORY}" \
+              "[.[].[]] | reverse[] | ${FORMAT}" \
+              commits.json > commits.md
+          fi
+
+          if [ ! -s commits.md ]; then
+            echo '- No commit changes since the previous release.' > commits.md
+          fi
+
+          # Keep the release body minimal: commit list followed by the contributor.
+          cp commits.md release-notes.md
+
+          cat >> release-notes.md <<'EOF'
+
+          ## Contributors
+
+          <a href="https://github.com/kiduyu-klaus"><img src="https://github.com/kiduyu-klaus.png?size=96" width="96" height="96" alt="kiduyu-klaus"></a>
+
+          [@kiduyu-klaus](https://github.com/kiduyu-klaus)
+          EOF
+
       # ── Single GitHub Release with Android APK artifacts ─────────────────────────
       - name: Create GitHub Release
         id: create_release
@@ -282,33 +347,7 @@ jobs:
         with:
           tag_name: ${{ needs.prepare_release.outputs.tag }}
           name: "${{ needs.prepare_release.outputs.title }} — ${{ needs.prepare_release.outputs.tag }}"
-          body: |
-            ## KiduyuTV ${{ needs.prepare_release.outputs.tag }}
-
-            **Commit:** [`${{ needs.prepare_release.outputs.short_sha }}`](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }})
-            **Branch:** `${{ github.ref_name }}`
-
-            ---
-            ${{ needs.prepare_release.outputs.full_message }}
-            ---
-
-            ### Downloads
-
-            #### Android Devices
-            Each phone and TV package is built as separate ABI APKs. Download **one APK** whose suffix matches the device ABI: `arm64-v8a`, `armeabi-v7a`, `x86`, or `x86_64`.
-
-            Check a connected device's primary ABI with `adb shell getprop ro.product.cpu.abi`.
-
-            **Sideload via ADB (Phone; replace `<abi>` with the device ABI):**
-            ```bash
-            adb install KiduyuTV-phone-release-<version>-build<run>-<abi>.apk
-            ```
-
-            **Sideload via ADB (TV / Fire TV; replace `<abi>` with the device ABI):**
-            ```bash
-            adb connect <device-ip>:5555
-            adb install KiduyuTV-tv-release-<version>-build<run>-<abi>.apk
-            ```
+          body_path: release-notes.md
 
           files: |
             ./apks/phone-release/*.apk
