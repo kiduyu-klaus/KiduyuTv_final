@@ -294,8 +294,9 @@ class SplashActivity : ComponentActivity() {
                         UpdateAvailableDialog(
                             update = update,
                             onDownload = {
+                                val selectedUpdate = update
                                 pendingUpdateDialog = null
-                                downloadUpdate()
+                                downloadUpdate(selectedUpdate)
                             },
                             onExit = {
                                 pendingUpdateDialog = null
@@ -469,12 +470,22 @@ class SplashActivity : ComponentActivity() {
     private fun openConfiguredUpdateLinkAndExit() {
         lifecycleScope.launch {
             val update = fetchFirebaseAppUpdate()
-            if (update != null && update.downloadUrl.isNotBlank()) {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.downloadUrl)))
+            val configuredUrl = update
+                ?.takeIf { UpdateUtil.isApkUrlCompatible(this@SplashActivity, it.downloadUrl) }
+                ?.downloadUrl
+            val fallbackUrl = if (configuredUrl == null) {
+                UpdateUtil.fetchBestApkInfo(this@SplashActivity)?.url
+                    ?: UpdateUtil.fetchLatestReleaseApkInfoFallback(this@SplashActivity)?.url
+            } else {
+                null
+            }
+            val downloadUrl = configuredUrl ?: fallbackUrl
+            if (!downloadUrl.isNullOrBlank()) {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)))
             } else {
                 Toast.makeText(
                     this@SplashActivity,
-                    "No download link is configured for this device.",
+                    "No compatible download link is available for this device.",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -631,14 +642,39 @@ class SplashActivity : ComponentActivity() {
                 return@launch
             }
 
-            if (update.downloadUrl.isBlank()) {
-                Log.e(TAG, "Firebase app_update is enabled but the device download link is empty; checking GitHub latest release")
-                checkForGitHubUpdateFallback()
+            val resolvedUpdate = resolveFirebaseUpdateDownload(update)
+            if (resolvedUpdate == null) {
+                Log.e(TAG, "Firebase APK is not compatible and no GitHub ABI fallback was found")
+                versionCheckHandled = true
                 return@launch
             }
 
-            showUpdatePrompt(update)
+            showUpdatePrompt(resolvedUpdate)
         }
+    }
+
+    /**
+     * Firebase stores one phone URL and one TV URL, not one URL per ABI.
+     * Keep that URL when its filename matches this device; otherwise resolve
+     * the matching ABI asset directly from the latest GitHub release.
+     */
+    private suspend fun resolveFirebaseUpdateDownload(update: FirebaseAppUpdate): FirebaseAppUpdate? {
+        if (update.downloadUrl.isNotBlank() &&
+            UpdateUtil.isApkUrlCompatible(this, update.downloadUrl)
+        ) {
+            return update
+        }
+
+        Log.i(
+            TAG,
+            "Firebase ${getDeviceTypeString()} APK URL is missing or ABI-incompatible; " +
+                "fetching the matching GitHub release asset"
+        )
+        val githubUpdate = withTimeoutOrNull(VERSION_CHECK_TIMEOUT_MS) {
+            fetchGitHubUpdateFallback()
+        } ?: return null
+
+        return update.copy(downloadUrl = githubUpdate.downloadUrl)
     }
 
     /**
@@ -799,9 +835,13 @@ class SplashActivity : ComponentActivity() {
         pendingUpdateDialog = update
     }
 
-    private fun downloadUpdate() {
+    private fun downloadUpdate(firebaseUpdate: FirebaseAppUpdate? = null) {
         lifecycleScope.launch {
-            val apkInfo = UpdateUtil.fetchBestApkInfo(this@SplashActivity)
+            val configuredApk = firebaseUpdate
+                ?.takeIf { UpdateUtil.isApkUrlCompatible(this@SplashActivity, it.downloadUrl) }
+                ?.let { UpdateUtil.apkInfoFromUrl(it.downloadUrl, it.version) }
+            val apkInfo = configuredApk
+                ?: UpdateUtil.fetchBestApkInfo(this@SplashActivity)
                 ?: UpdateUtil.fetchLatestReleaseApkInfoFallback(this@SplashActivity)
             if (apkInfo == null) {
                 Log.e(TAG, "No release APK matches this device type and ABI, including fallback lookup")

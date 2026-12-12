@@ -268,6 +268,42 @@ object UpdateUtil {
     }
 
     /**
+     * Returns whether a configured Firebase APK URL is for this device flavor
+     * and one of the ABIs supported by the installed device.
+     */
+    fun isApkUrlCompatible(context: Context, url: String): Boolean {
+        val fileName = Uri.parse(url).lastPathSegment.orEmpty().lowercase(Locale.ROOT)
+        if (fileName.isBlank() || !fileName.endsWith(".apk")) return false
+
+        val deviceType = getDeviceType(context)
+        val supportedAbis = Build.SUPPORTED_ABIS
+            .map { it.lowercase(Locale.ROOT) }
+            .filter { it in RELEASE_APK_ABIS }
+
+        val matchesDevice = fileName.contains("kiduyutv-$deviceType-")
+        val matchesAbi = supportedAbis.any { fileName.endsWith("-$it.apk") }
+        val compatible = matchesDevice && matchesAbi
+        Log.i(
+            TAG,
+            "Firebase APK compatibility: file=$fileName, device=$deviceType, " +
+                "supportedAbis=${supportedAbis.joinToString()}, compatible=$compatible"
+        )
+        return compatible
+    }
+
+    /** Creates download metadata for a validated direct APK URL. */
+    fun apkInfoFromUrl(url: String, version: String? = null): ApkInfo? {
+        val fileName = Uri.parse(url).lastPathSegment?.takeIf { it.endsWith(".apk", ignoreCase = true) }
+            ?: return null
+        return ApkInfo(
+            url = url,
+            fileName = fileName,
+            version = extractVersionFromApkName(fileName) ?: version,
+            buildNumber = extractBuildNumber(fileName)
+        )
+    }
+
+    /**
      * Uses the installed product flavor when it is available. This avoids relying
      * on hardware heuristics when a TV build is running on non-TV hardware (or
      * vice versa), while retaining those heuristics for non-flavored builds.
