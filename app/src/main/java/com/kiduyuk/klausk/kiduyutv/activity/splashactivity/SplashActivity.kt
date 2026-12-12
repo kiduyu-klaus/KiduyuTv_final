@@ -678,7 +678,9 @@ class SplashActivity : ComponentActivity() {
      * for the fallback model and diagnostics.
      */
     private suspend fun fetchGitHubUpdateFallback(): FirebaseAppUpdate? {
-        val apkInfo = UpdateUtil.fetchBestApkInfo(this) ?: return null
+        val apkInfo = UpdateUtil.fetchBestApkInfo(this)
+            ?: UpdateUtil.fetchLatestReleaseApkInfoFallback(this)
+            ?: return null
         val version = apkInfo.version?.trim().orEmpty()
         if (version.isBlank() || apkInfo.url.isBlank()) {
             Log.w(TAG, "GitHub latest compatible APK is missing version or download URL")
@@ -800,8 +802,9 @@ class SplashActivity : ComponentActivity() {
     private fun downloadUpdate() {
         lifecycleScope.launch {
             val apkInfo = UpdateUtil.fetchBestApkInfo(this@SplashActivity)
+                ?: UpdateUtil.fetchLatestReleaseApkInfoFallback(this@SplashActivity)
             if (apkInfo == null) {
-                Log.e(TAG, "No release APK matches this app flavor and device ABI")
+                Log.e(TAG, "No release APK matches this device type and ABI, including fallback lookup")
                 Toast.makeText(
                     this@SplashActivity,
                     "No compatible update APK is available for this device.",

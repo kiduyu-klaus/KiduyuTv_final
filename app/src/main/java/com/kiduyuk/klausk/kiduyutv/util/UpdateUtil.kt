@@ -469,6 +469,81 @@ object UpdateUtil {
     }
 
     /**
+     * Fallback lookup for devices whose generated flavor or ABI list cannot be
+     * matched by [fetchBestApkInfo]. It uses the runtime device type and the
+     * latest non-prerelease release, then selects a matching asset URL.
+     */
+    suspend fun fetchLatestReleaseApkInfoFallback(context: Context): ApkInfo? = withContext(Dispatchers.IO) {
+        try {
+            val deviceType = getDeviceType(context)
+            val supportedAbis = Build.SUPPORTED_ABIS
+                .asSequence()
+                .map { it.lowercase(Locale.ROOT) }
+                .filter { it in RELEASE_APK_ABIS }
+                .distinct()
+                .toList()
+                .ifEmpty {
+                    listOfNotNull(Build.CPU_ABI?.lowercase(Locale.ROOT)?.takeIf { it in RELEASE_APK_ABIS })
+                }
+
+            if (supportedAbis.isEmpty()) {
+                Log.w(TAG, "Fallback GitHub lookup has no supported ABI for ${Build.SUPPORTED_ABIS.joinToString()}")
+                return@withContext null
+            }
+
+            val request = Request.Builder()
+                .url("https://api.github.com/repos/kiduyu-klaus/KiduyuTv_final/releases/latest")
+                .header("Accept", "application/vnd.github+json")
+                .header("User-Agent", "KiduyuTV-Android")
+                .build()
+
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    Log.w(TAG, "Fallback GitHub release request failed with code: ${response.code}")
+                    return@withContext null
+                }
+
+                val release = JSONObject(response.body?.string() ?: return@withContext null)
+                if (release.optBoolean("prerelease", false)) return@withContext null
+                val releaseVersion = release.optString("tag_name", "").removePrefix("v").trim()
+                val assets = release.optJSONArray("assets") ?: return@withContext null
+
+                for (abi in supportedAbis) {
+                    for (index in 0 until assets.length()) {
+                        val asset = assets.optJSONObject(index) ?: continue
+                        val name = asset.optString("name", "")
+                        val lowerName = name.lowercase(Locale.ROOT)
+                        if (!lowerName.endsWith(".apk") ||
+                            lowerName.contains("debug") ||
+                            !lowerName.contains("release") ||
+                            !lowerName.contains("kiduyutv-$deviceType-") ||
+                            !lowerName.endsWith("-$abi.apk")
+                        ) continue
+
+                        val url = asset.optString("browser_download_url", "").takeIf { it.isNotBlank() }
+                            ?: continue
+                        val result = ApkInfo(
+                            url = url,
+                            fileName = name,
+                            version = extractVersionFromApkName(name) ?: releaseVersion,
+                            buildNumber = extractBuildNumber(name),
+                            sizeBytes = asset.optLong("size", -1L)
+                        )
+                        Log.i(TAG, "Fallback selected GitHub APK: ${result.fileName} for $deviceType/$abi")
+                        return@withContext result
+                    }
+                }
+
+                Log.w(TAG, "No fallback GitHub APK matched $deviceType/${supportedAbis.joinToString()}")
+                null
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error fetching fallback GitHub APK", e)
+            null
+        }
+    }
+
+    /**
      * Legacy method for backward compatibility.
      * Fetches the best APK URL from GitHub releases based on device type.
      */

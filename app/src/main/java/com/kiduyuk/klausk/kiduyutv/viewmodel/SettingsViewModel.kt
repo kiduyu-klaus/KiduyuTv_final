@@ -696,6 +696,7 @@ class SettingsViewModel : ViewModel() {
             try {
                 // Get device-specific APK info (same as SplashActivity)
                 val apkInfo = UpdateUtil.fetchBestApkInfo(context)
+                    ?: UpdateUtil.fetchLatestReleaseApkInfoFallback(context)
                 if (apkInfo != null) {
                     // Check for existing cached APK before downloading (same as SplashActivity)
                     val localFile = UpdateUtil.getLocalApkFile(context)
