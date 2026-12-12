@@ -328,17 +328,9 @@ jobs:
             echo '- No commit changes since the previous release.' > commits.md
           fi
 
-          # Keep the release body minimal: commit list followed by the contributor.
+          # Keep the release body limited to the commit list. GitHub renders
+          # its own circular-avatar Contributors section below the body.
           cp commits.md release-notes.md
-
-          cat >> release-notes.md <<'EOF'
-
-          ## Contributors
-
-          <a href="https://github.com/kiduyu-klaus"><img src="https://github.com/kiduyu-klaus.png?size=96" width="96" height="96" alt="kiduyu-klaus"></a>
-
-          [@kiduyu-klaus](https://github.com/kiduyu-klaus)
-          EOF
 
       # ── Single GitHub Release with Android APK artifacts ─────────────────────────
       - name: Create GitHub Release
