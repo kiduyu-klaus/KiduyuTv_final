@@ -795,7 +795,8 @@ data class SettingsUiState(
     // WebView default provider preference
     val defaultProvider: String = com.kiduyuk.klausk.kiduyutv.util.SettingsManager.AUTO,
     // Direct-stream default provider preference
-    val defaultDirectStreamProvider: String = com.kiduyuk.klausk.kiduyutv.util.SettingsManager.AUTO,
+    val defaultDirectStreamProvider: String =
+        com.kiduyuk.klausk.kiduyutv.util.SettingsManager.DEFAULT_DIRECT_STREAM_PROVIDER,
     // Native direct-stream playback engine preference
     val directStreamPlayer: String = com.kiduyuk.klausk.kiduyutv.util.SettingsManager.PLAYER_EXOPLAYER,
     // Direct-stream backend preference

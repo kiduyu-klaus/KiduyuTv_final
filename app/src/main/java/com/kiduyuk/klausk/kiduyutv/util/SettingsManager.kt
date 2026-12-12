@@ -44,9 +44,12 @@ class SettingsManager(context: Context) {
         preferences.edit().putString(KEY_DEFAULT_DIRECT_STREAM_PROVIDER, provider).apply()
     }
 
-    /** Returns the selected direct-stream provider, or [AUTO] to aggregate enabled providers. */
+    /** Returns the selected direct-stream provider, defaulting to [DEFAULT_DIRECT_STREAM_PROVIDER]. */
     fun getDefaultDirectStreamProvider(): String {
-        return preferences.getString(KEY_DEFAULT_DIRECT_STREAM_PROVIDER, AUTO) ?: AUTO
+        return preferences.getString(
+            KEY_DEFAULT_DIRECT_STREAM_PROVIDER,
+            DEFAULT_DIRECT_STREAM_PROVIDER
+        ) ?: DEFAULT_DIRECT_STREAM_PROVIDER
     }
 
     /** Keeps the legacy preference key migrated to the only Android player. */
@@ -207,6 +210,8 @@ class SettingsManager(context: Context) {
 
         /** Sentinel value meaning "ask me each time" — no automatic selection. */
         const val AUTO = "Auto"
+        /** Provider selected for direct streams when the user has not chosen one. */
+        const val DEFAULT_DIRECT_STREAM_PROVIDER = "moviebox"
         const val PLAYER_EXOPLAYER = "exoplayer"
         const val DIRECT_STREAM_ACTIVITY_MOBILE = "mobile"
         const val DIRECT_STREAM_ACTIVITY_NORMAL = "normal"
