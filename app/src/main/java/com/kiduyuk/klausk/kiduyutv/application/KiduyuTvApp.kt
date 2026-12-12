@@ -17,6 +17,7 @@ import com.kiduyuk.klausk.kiduyutv.data.model.StreamProviderManager
 import com.kiduyuk.klausk.kiduyutv.data.repository.MyListManager
 import com.kiduyuk.klausk.kiduyutv.network.AndroidApp
 import com.kiduyuk.klausk.kiduyutv.network.NetworkConnectivityChecker
+import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.api.ProvidersApi
 import com.kiduyuk.klausk.kiduyutv.util.AppOpenAdObserver
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 import com.kiduyuk.klausk.kiduyutv.util.FirebaseManager
@@ -105,6 +106,24 @@ class KiduyuTvApp : MultiDexApplication(), ImageLoaderFactory {
 
         // Load stream provider configuration from Firebase, with local fallbacks.
         StreamProviderManager.startFirebaseSync()
+
+        // Confirm MovieBox is enabled before replacing the legacy aggregate
+        // direct-stream selection during every application startup.
+        appScope.launch {
+            runCatching {
+                val movieBoxEnabled = ProvidersApi.enabledProviders().any {
+                    it.name.equals(SettingsManager.DEFAULT_DIRECT_STREAM_PROVIDER, ignoreCase = true)
+                }
+                val migrated = SettingsManager(this@KiduyuTvApp)
+                    .migrateAggregateDirectStreamProvider(movieBoxEnabled)
+                Log.i(
+                    "KiduyuTvApp",
+                    "Direct-stream default startup check: movieboxEnabled=$movieBoxEnabled, migrated=$migrated"
+                )
+            }.onFailure { error ->
+                Log.w("KiduyuTvApp", "Unable to validate the default direct-stream provider", error)
+            }
+        }
 
         // Initialize AndroidApp reference for singleton access
         AndroidApp.instance = this

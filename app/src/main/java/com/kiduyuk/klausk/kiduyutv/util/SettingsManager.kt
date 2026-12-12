@@ -44,6 +44,28 @@ class SettingsManager(context: Context) {
         preferences.edit().putString(KEY_DEFAULT_DIRECT_STREAM_PROVIDER, provider).apply()
     }
 
+    /**
+     * Replaces the legacy aggregate selection with MovieBox when it is available.
+     *
+     * The old default was [AUTO], which is also represented as "All Providers" in
+     * some callers. A named provider selected by the user is left unchanged.
+     *
+     * @param providerAvailable whether MovieBox exists in the live provider catalog.
+     * @return true when the stored preference was changed.
+     */
+    fun migrateAggregateDirectStreamProvider(providerAvailable: Boolean): Boolean {
+        if (!providerAvailable) return false
+
+        val storedProvider = preferences.getString(KEY_DEFAULT_DIRECT_STREAM_PROVIDER, null)
+        val isAggregateSelection = storedProvider.isNullOrBlank() ||
+            storedProvider.equals(AUTO, ignoreCase = true) ||
+            storedProvider.equals("All Providers", ignoreCase = true)
+        if (!isAggregateSelection) return false
+
+        saveDefaultDirectStreamProvider(DEFAULT_DIRECT_STREAM_PROVIDER)
+        return true
+    }
+
     /** Returns the selected direct-stream provider, defaulting to [DEFAULT_DIRECT_STREAM_PROVIDER]. */
     fun getDefaultDirectStreamProvider(): String {
         return preferences.getString(
