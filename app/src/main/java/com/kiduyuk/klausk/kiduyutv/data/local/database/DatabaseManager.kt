@@ -422,12 +422,26 @@ object DatabaseManager {
             backdropPath = entity.backdropPath,
             voteAverage = entity.voteAverage,
             releaseDate = entity.releaseDate ?: "",
-            genreIds = entity.genreIdsJson?.let {
-                val type = object : TypeToken<List<Int>>() {}.type
-                gson.fromJson(it, type)
-            },
+            genreIds = parseGenreIds(entity.genreIdsJson),
             popularity = entity.popularity
         )
+    }
+
+    /**
+     * Parse cached TMDB genre IDs without an anonymous generic TypeToken.
+     *
+     * R8 can remove the generic signature used by TypeToken<List<Int>>, which
+     * makes Gson throw before it can read the cached movie/show. A concrete
+     * primitive array has no generic signature to preserve. Invalid legacy
+     * cache JSON is treated as a missing genre list so the media item remains
+     * usable and the home section is not discarded.
+     */
+    private fun parseGenreIds(json: String?): List<Int>? {
+        if (json.isNullOrBlank()) return null
+
+        return runCatching {
+            gson.fromJson(json, IntArray::class.java)?.toList()
+        }.getOrNull()
     }
 
     /**
@@ -493,10 +507,7 @@ object DatabaseManager {
             backdropPath = entity.backdropPath,
             voteAverage = entity.voteAverage,
             firstAirDate = entity.firstAirDate ?: "",
-            genreIds = entity.genreIdsJson?.let {
-                val type = object : TypeToken<List<Int>>() {}.type
-                gson.fromJson(it, type)
-            },
+            genreIds = parseGenreIds(entity.genreIdsJson),
             popularity = entity.popularity
         )
     }
