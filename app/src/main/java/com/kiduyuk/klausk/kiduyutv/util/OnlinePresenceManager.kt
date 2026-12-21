@@ -70,6 +70,8 @@ class OnlinePresenceManager private constructor(context: Context) :
     private val appContext = context.applicationContext
     private val database = FirebaseDatabase.getInstance()
     private val onlineUsersRef = database.getReference("online_users")
+    // Legacy export data contains this separate root key with two trailing spaces.
+    private val legacyOnlineUsersRef = database.getReference("online_users  ")
     private val connectedRef = database.getReference(".info/connected")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -167,13 +169,75 @@ class OnlinePresenceManager private constructor(context: Context) :
             .addOnCompleteListener { task ->
                 if (activeUid != uid) return@addOnCompleteListener
                 if (task.isSuccessful) {
-                    writeCurrentStatus(uid)
+                    migrateLegacyPresence(uid) {
+                        if (activeUid == uid) writeCurrentStatus(uid)
+                    }
                 } else {
                     // Do not advertise online presence if the server could not
                     // guarantee stale-presence cleanup on disconnect.
                     Log.w(TAG, "Could not register Firebase disconnect cleanup", task.exception)
                 }
             }
+    }
+
+    /**
+     * Move only this authenticated user's legacy record into the canonical node.
+     * The old export used padded "online_users  " and "status " keys; new writes
+     * always use the canonical, unpadded path above.
+     */
+    private fun migrateLegacyPresence(uid: String, onComplete: () -> Unit) {
+        val legacyUserRef = legacyOnlineUsersRef.child(uid)
+        legacyUserRef.addListenerForSingleValueEvent(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                if (activeUid != uid || !snapshot.exists()) {
+                    onComplete()
+                    return
+                }
+
+                val locationSnapshot = snapshot.children.firstOrNull {
+                    it.key?.trim() == "location"
+                }
+                val locationUpdates = hashMapOf<String, Any>()
+                locationSnapshot?.children?.forEach { coordinate ->
+                    val coordinateName = coordinate.key?.trim()
+                    val value = coordinate.value
+                    if ((coordinateName == "lat" || coordinateName == "long") &&
+                        (value is Number || value is String)
+                    ) {
+                        locationUpdates["location/$coordinateName"] = value
+                    }
+                }
+
+                val removeLegacyRecord = {
+                    legacyUserRef.removeValue().addOnCompleteListener { removeTask ->
+                        if (!removeTask.isSuccessful) {
+                            Log.w(TAG, "Could not remove migrated legacy presence", removeTask.exception)
+                        }
+                        onComplete()
+                    }
+                }
+
+                if (locationUpdates.isEmpty()) {
+                    removeLegacyRecord()
+                    return
+                }
+
+                onlineUsersRef.child(uid).updateChildren(locationUpdates)
+                    .addOnCompleteListener { updateTask ->
+                        if (updateTask.isSuccessful) {
+                            removeLegacyRecord()
+                        } else {
+                            Log.w(TAG, "Could not migrate legacy presence location", updateTask.exception)
+                            onComplete()
+                        }
+                    }
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                Log.w(TAG, "Could not read legacy presence; continuing with canonical path", error.toException())
+                onComplete()
+            }
+        })
     }
 
     private fun writeCurrentStatus(uid: String) {
@@ -196,6 +260,10 @@ class OnlinePresenceManager private constructor(context: Context) :
         onlineUsersRef.child(uid).updateChildren(offlineUpdates)
             .addOnFailureListener { error ->
                 Log.w(TAG, "Could not clear Firebase presence on sign-out", error)
+            }
+        legacyOnlineUsersRef.child(uid).removeValue()
+            .addOnFailureListener { error ->
+                Log.w(TAG, "Could not remove legacy Firebase presence on sign-out", error)
             }
     }
 
