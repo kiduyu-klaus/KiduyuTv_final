@@ -63,6 +63,7 @@ import com.airbnb.lottie.compose.*
 import com.kiduyuk.klausk.kiduyutv.BuildConfig
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.activity.mainactivity.MainActivity
+import com.kiduyuk.klausk.kiduyutv.activity.signin.PhoneSignInActivity
 import com.kiduyuk.klausk.kiduyutv.ui.theme.KiduyuTvTheme
 import com.kiduyuk.klausk.kiduyutv.util.ApkInfo
 import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
@@ -608,6 +609,16 @@ class SplashActivity : ComponentActivity() {
         // AppOpenAdObserver owns foreground app-open opportunities after the
         // initial route. Never stack an app-open ad on the splash transition.
         AppOpenAdObserver.markInitialLaunchComplete()
+
+        if (BuildConfig.FLAVOR == "phone" && !AuthManager.isSignedIn.value) {
+            Log.i(TAG, "Phone user is not signed in — opening PhoneSignInActivity")
+            startActivity(Intent(this, PhoneSignInActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            })
+            finish()
+            return
+        }
+
         openMainActivity()
     }
 
