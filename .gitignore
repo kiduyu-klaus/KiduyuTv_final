@@ -38,6 +38,9 @@ app/release/baselineProfiles/0/app-release.dm
 
 *.tmp
 /docs
+!/docs/
+/docs/*
+!/docs/ADS_IMPLEMENTATION_REMEDIATION_GUIDE.md
 test.py
 response.html
 JetpackComposeDemo
@@ -59,3 +62,8 @@ ADS_IMPLEMENTATION_REVIEW_AND_IMPROVEMENT_GUIDE.md
 /.work
 /outputs
 /state
+/.manus
+/manus-slides
+app_screenshots/app_ad_music.mp3
+/docs
+/exports
