@@ -244,15 +244,11 @@ class SettingsManager(context: Context) {
 
         private const val ENDPOINT_DISCOVERY_URL = "https://sflatransport.com/api/getEndpoints"
 
-        /**
-         * Secondary discovery source. The primary route can occasionally
-         * return a bot-protection response instead of the endpoint JSON, so
-         * Firebase mirrors the same payload and is tried when the primary fails.
-         */
+        /** Secondary endpoint catalog; its entries are merged with the primary API response. */
         private const val ENDPOINT_FIREBASE_URL =
             "https://kiduyutvfinal-default-rtdb.firebaseio.com/app_config/endpoints.json"
 
-        /** Tried in order; the first source to return a usable list wins. */
+        /** Both sources are queried in order; duplicate URLs keep the primary source's label. */
         private val ENDPOINT_DISCOVERY_SOURCES =
             listOf(ENDPOINT_DISCOVERY_URL, ENDPOINT_FIREBASE_URL)
 
@@ -345,20 +341,20 @@ class SettingsManager(context: Context) {
                 val cached = getCachedDirectStreamEndpointOptions(context)
                 val fetched = runCatching {
                     var lastError: Throwable? = null
-                    var discovered: List<DirectStreamEndpoint>? = null
+                    val discovered = mutableListOf<DirectStreamEndpoint>()
                     for (sourceUrl in ENDPOINT_DISCOVERY_SOURCES) {
-                        if (discovered != null) break
                         try {
                             val options = fetchEndpointOptionsFrom(sourceUrl)
-                            Log.i(TAG, "Loaded direct-stream endpoints from $sourceUrl")
-                            discovered = options
+                            Log.i(TAG, "Loaded ${options.size} direct-stream endpoints from $sourceUrl")
+                            discovered.addAll(options)
                         } catch (error: Throwable) {
                             lastError = error
                             Log.w(TAG, "Endpoint discovery source failed: $sourceUrl", error)
                         }
                     }
-                    discovered ?: throw (lastError
-                        ?: IllegalStateException("Endpoint discovery failed"))
+                    discovered.distinctBy { it.url }.ifEmpty {
+                        throw (lastError ?: IllegalStateException("Endpoint discovery failed"))
+                    }
                 }.onFailure { error ->
                     Log.w(TAG, "Could not load direct-stream endpoints", error)
                 }.getOrElse { cached }
