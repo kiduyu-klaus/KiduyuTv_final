@@ -259,6 +259,7 @@
                     <li><strong>Account Information:</strong> If you sign in via Google or phone authorization, we collect your basic profile information (UID, display name, and email) to sync your data across devices.</li>
                     <li><strong>Usage Data:</strong> We may collect information about how you interact with the app, such as watch history and "My List" selections, to personalize your experience.</li>
                     <li><strong>Device Information:</strong> We collect a unique device ID to manage anonymous sessions and ensure secure TV authorization.</li>
+                    <li><strong>Approximate Location (Phone/Tablet):</strong> If you grant approximate location permission, KiduyuTV may obtain a location fix after sign-in and when the app returns to the foreground, then store latitude and longitude with your UID in Firebase Realtime Database under <code>online_users/{uid}/location</code> for online presence. Requests are throttled and are not continuous. The app does not request background location permission. Location updates stop if permission is denied or revoked; the stored coordinates are cleared when you sign out, exit the app, or the Firebase connection disconnects.</li>
                 </ul>
             </div>
         </section>

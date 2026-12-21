@@ -21,6 +21,7 @@ import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.api.ProvidersApi
 import com.kiduyuk.klausk.kiduyutv.util.AppOpenAdObserver
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 import com.kiduyuk.klausk.kiduyutv.util.FirebaseManager
+import com.kiduyuk.klausk.kiduyutv.util.OnlinePresenceManager
 import com.kiduyuk.klausk.kiduyutv.util.LogcatManager
 import com.kiduyuk.klausk.kiduyutv.util.NotificationHelper
 import com.kiduyuk.klausk.kiduyutv.util.RecommendationScheduler
@@ -81,6 +82,7 @@ class KiduyuTvApp : MultiDexApplication(), ImageLoaderFactory {
         // This ensures isSignedIn and currentUid are populated before Firebase services start
         Log.i("KiduyuTvApp", "Initializing AuthManager...")
         AuthManager.init(this, webClientId = "109926033937-dsl207opc1lsa3fnonim2sfmnc0o9hjk.apps.googleusercontent.com")
+        OnlinePresenceManager.install(this)
 
         // 2. Determine the correct user ID (authenticated UID or device ID)
         // CRITICAL: AuthManager.init() has already restored persisted login and updated StateFlows

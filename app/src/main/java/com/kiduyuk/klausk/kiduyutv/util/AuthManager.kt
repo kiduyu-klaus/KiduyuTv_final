@@ -369,9 +369,17 @@ object AuthManager {
     fun signOut(onComplete: (() -> Unit)? = null) {
         _isLoading.value = true
 
+        OnlinePresenceManager.markUserOffline(_userUid.value)
         firebaseAuth?.signOut()
         googleSignInClient?.signOut()
         clearPersistedLogin()
+
+        _authStateFlow.value = null
+        _isSignedIn.value = false
+        _userDisplayName.value = null
+        _userEmail.value = null
+        _userPhotoUrl.value = null
+        _userUid.value = null
 
         if (applicationContext != null) {
             val deviceId = SettingsManager(applicationContext!!).getDeviceId()

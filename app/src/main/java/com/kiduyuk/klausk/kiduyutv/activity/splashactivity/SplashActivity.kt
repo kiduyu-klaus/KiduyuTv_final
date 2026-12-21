@@ -70,6 +70,7 @@ import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 import com.kiduyuk.klausk.kiduyutv.util.FirebaseManager
 import com.kiduyuk.klausk.kiduyutv.util.FirebaseSyncManager
+import com.kiduyuk.klausk.kiduyutv.util.OnlinePresenceManager
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
 import com.kiduyuk.klausk.kiduyutv.util.UpdateUtil
 import com.kiduyuk.klausk.kiduyutv.util.ConsentManager
@@ -239,6 +240,7 @@ class SplashActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { isGranted: Boolean ->
         Log.i(TAG, "Approximate location permission ${if (isGranted) "granted" else "denied"}")
+        if (isGranted) OnlinePresenceManager.refreshCurrentLocationIfAllowed()
         permissionHandled = true
     }
 
@@ -270,6 +272,7 @@ class SplashActivity : ComponentActivity() {
 
         val permission = android.Manifest.permission.ACCESS_COARSE_LOCATION
         if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
+            OnlinePresenceManager.refreshCurrentLocationIfAllowed()
             permissionHandled = true
         } else {
             requestLocationPermissionLauncher.launch(permission)
