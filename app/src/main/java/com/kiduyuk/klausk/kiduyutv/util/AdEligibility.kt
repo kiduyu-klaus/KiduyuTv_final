@@ -6,8 +6,8 @@ import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 
 /**
- * The single consent eligibility decision used before advertising SDKs load
- * or display inventory. Product ad preferences do not disable ad serving;
+ * The single eligibility decision used before advertising SDKs load or display
+ * inventory. The authorized user's opt-out suppresses all ad networks, and
  * unresolved or denied UMP eligibility still fails closed.
  */
 object AdEligibility {
@@ -15,6 +15,10 @@ object AdEligibility {
     @Volatile private var googlePlayServicesAvailable: Boolean? = null
 
     fun canRequestAds(context: Context): Boolean {
+        if (SettingsManager(context).isAdsDisabled()) {
+            Log.i(TAG, "Ad request suppressed by the authorized user's ad preference")
+            return false
+        }
         val allowed = try {
             ConsentManager.canRequestAds(context).also { consentAllowsRequests ->
                 if (!consentAllowsRequests) {
@@ -37,6 +41,7 @@ object AdEligibility {
      * to use [canRequestAds] and is never enabled by this method.
      */
     fun canRequestSecondaryAds(context: Context): Boolean {
+        if (SettingsManager(context).isAdsDisabled()) return false
         return try {
             canRequestAds(context) ||
                 (UpdateUtil.isFireTvDevice(context) && ConsentManager.hasCompletedConsentFlow())
@@ -50,6 +55,7 @@ object AdEligibility {
         context: Context,
         network: AdsConfigurationManager.Network
     ): Boolean {
+        if (SettingsManager(context).isAdsDisabled()) return false
         if (!AdsConfigurationManager.isEnabled(network)) return false
         return isNetworkEligible(
             context = context,
@@ -59,6 +65,7 @@ object AdEligibility {
     }
 
     fun canRequestAnyNetwork(context: Context): Boolean {
+        if (SettingsManager(context).isAdsDisabled()) return false
         val enabledNetworks = AdsConfigurationManager.Network.values()
             .filter { AdsConfigurationManager.isEnabled(it) }
         if (enabledNetworks.isEmpty()) return false

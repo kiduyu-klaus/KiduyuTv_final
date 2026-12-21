@@ -229,6 +229,10 @@ class SettingsManager(context: Context) {
         private const val KEY_HIDE_18_PLUS_CHANNELS = "hide_18_plus_channels"
         private const val KEY_AUTO_SKIP_SEGMENTS = "auto_skip_segments"
         private const val KEY_PICTURE_IN_PICTURE_ENABLED = "picture_in_picture_enabled"
+        private const val KEY_DISABLE_ADS = "disable_ads"
+
+        /** Only this signed-in Firebase UID may disable ad requests. */
+        const val ADS_DISABLE_AUTHORIZED_UID = "dIRRFr9dVHYMQNMboP9RZrrB5ww2"
 
         /** Sentinel value meaning "ask me each time" — no automatic selection. */
         const val AUTO = "Auto"
@@ -480,4 +484,18 @@ class SettingsManager(context: Context) {
 
     fun isPictureInPictureEnabled(): Boolean =
         preferences.getBoolean(KEY_PICTURE_IN_PICTURE_ENABLED, true)
+
+    /** Returns true only when the signed-in account is authorized to change ad serving. */
+    fun canCurrentUserDisableAds(): Boolean =
+        (AuthManager.currentUser?.uid ?: AuthManager.currentUid) == ADS_DISABLE_AUTHORIZED_UID
+
+    /** Saves the ad opt-out only for the explicitly authorized account. */
+    fun setAdsDisabled(disabled: Boolean) {
+        if (!canCurrentUserDisableAds()) return
+        preferences.edit().putBoolean(KEY_DISABLE_ADS, disabled).apply()
+    }
+
+    /** Ads remain enabled by default and for every account except the authorized UID. */
+    fun isAdsDisabled(): Boolean =
+        canCurrentUserDisableAds() && preferences.getBoolean(KEY_DISABLE_ADS, false)
 }

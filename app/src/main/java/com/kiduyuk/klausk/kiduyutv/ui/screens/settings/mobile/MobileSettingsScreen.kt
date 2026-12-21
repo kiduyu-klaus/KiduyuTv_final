@@ -213,7 +213,11 @@ fun MobileSettingsScreen(
     val userDisplayName by AuthManager.userDisplayName.collectAsState()
     val userEmail by AuthManager.userEmail.collectAsState()
     val userPhotoUrl by AuthManager.userPhotoUrl.collectAsState()
+    val userUid by AuthManager.userUid.collectAsState()
     val isAuthLoading by AuthManager.isLoading.collectAsState()
+    var disableAds by remember(userUid) { mutableStateOf(settingsManager.isAdsDisabled()) }
+    val canDisableAds = userUid == SettingsManager.ADS_DISABLE_AUTHORIZED_UID &&
+        settingsManager.canCurrentUserDisableAds()
     // TV Login state
     var tvCodeInput by remember { mutableStateOf("") }
     var isAuthorizingTv by remember { mutableStateOf(false) }
@@ -500,6 +504,40 @@ fun MobileSettingsScreen(
                         modifier = Modifier.padding(vertical = 12.dp)
                     )
                 }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+            SettingsGroup(title = "Ads") {
+                SettingsItem(
+                    icon = Icons.Default.PrivacyTip,
+                    title = "Disable ads",
+                    subtitle = when {
+                        !canDisableAds -> "Ads are on by default; this setting is locked for this account"
+                        disableAds -> "Ads are disabled on this device"
+                        else -> "Ads are on; switch on to disable them"
+                    },
+                    onClick = {
+                        if (canDisableAds) {
+                            settingsManager.setAdsDisabled(!disableAds)
+                            disableAds = settingsManager.isAdsDisabled()
+                        }
+                    },
+                    clickEnabled = canDisableAds,
+                    trailingContent = {
+                        Switch(
+                            checked = disableAds,
+                            onCheckedChange = { checked ->
+                                settingsManager.setAdsDisabled(checked)
+                                disableAds = settingsManager.isAdsDisabled()
+                            },
+                            enabled = canDisableAds,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = PrimaryRed
+                            )
+                        )
+                    }
+                )
             }
 
             // ── TV Login Section (Only if signed in) ───────────────────────────
@@ -1669,12 +1707,13 @@ private fun SettingsItem(
     isLoading: Boolean = false,
     isSuccess: Boolean = false,
     progress: Float? = null,
-    trailingContent: (@Composable () -> Unit)? = null
+    trailingContent: (@Composable () -> Unit)? = null,
+    clickEnabled: Boolean = true
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = !isLoading) { onClick() }
+            .clickable(enabled = !isLoading && clickEnabled) { onClick() }
     ) {
         Row(
             modifier = Modifier
