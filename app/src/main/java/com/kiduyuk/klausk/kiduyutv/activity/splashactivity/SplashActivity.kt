@@ -80,6 +80,7 @@ import com.kiduyuk.klausk.kiduyutv.util.AppOpenAdObserver
 import com.kiduyuk.klausk.kiduyutv.util.UnityAdManager
 import com.kiduyuk.klausk.kiduyutv.util.WortiseAdManager
 import com.kiduyuk.klausk.kiduyutv.util.InMobiAdManager
+import com.kiduyuk.klausk.kiduyutv.util.SettingsManager
 import com.kiduyuk.klausk.kiduyutv.network.NetworkConnectivityChecker
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
@@ -284,6 +285,11 @@ class SplashActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         resetHomeDialogShownFlag()
+        val adsDisabledAtStartup = SettingsManager(this).isAdsDisabled()
+        if (adsDisabledAtStartup) {
+            adsConsentHandled = true
+            Log.i(TAG, "Ads are disabled in Settings; skipping consent and ad SDK initialization")
+        }
 
         // ── First: Check if device version matches Firebase app_info ─────────────────
         checkDeviceVersionFromFirebase()
@@ -346,31 +352,33 @@ class SplashActivity : ComponentActivity() {
             }
         }
 
-        // Request GDPR consent before initializing ads
-        // Initialize all ad networks only after consent is resolved.
-        ConsentManager.requestConsent(this) {
-            lifecycleScope.launch {
-                val networks = AdsConfigurationManager.awaitLoaded()
-                Log.i(TAG, "Ad startup config: $networks")
-                if (networks.startIo) StartAppAdManager.preloadAds(this@SplashActivity)
-                if (networks.unity) UnityAdManager.preloadAds(this@SplashActivity)
-                if (networks.inmobi) InMobiAdManager.preloadAds(this@SplashActivity)
-                if (networks.wortise) WortiseAdManager.preloadAds(this@SplashActivity)
-                if (networks.admob) {
-                    AdManager.initAndAwait(this@SplashActivity) { adsConsentHandled = true }
-                } else {
-                    adsConsentHandled = true
+        if (!adsDisabledAtStartup) {
+            // Request GDPR consent before initializing ads
+            // Initialize all ad networks only after consent is resolved.
+            ConsentManager.requestConsent(this) {
+                lifecycleScope.launch {
+                    val networks = AdsConfigurationManager.awaitLoaded()
+                    Log.i(TAG, "Ad startup config: $networks")
+                    if (networks.startIo) StartAppAdManager.preloadAds(this@SplashActivity)
+                    if (networks.unity) UnityAdManager.preloadAds(this@SplashActivity)
+                    if (networks.inmobi) InMobiAdManager.preloadAds(this@SplashActivity)
+                    if (networks.wortise) WortiseAdManager.preloadAds(this@SplashActivity)
+                    if (networks.admob) {
+                        AdManager.initAndAwait(this@SplashActivity) { adsConsentHandled = true }
+                    } else {
+                        adsConsentHandled = true
+                    }
                 }
             }
-        }
 
-        // Like the Google samples, initialize immediately if UMP's stored
-        // consent from a previous session already permits ad requests.
-        if (ConsentManager.canRequestAds(this)) {
-            lifecycleScope.launch {
-                val networks = AdsConfigurationManager.awaitLoaded()
-                if (networks.admob) AdManager.initAndAwait(this@SplashActivity) {}
-                if (networks.inmobi) InMobiAdManager.preloadAds(this@SplashActivity)
+            // Like the Google samples, initialize immediately if UMP's stored
+            // consent from a previous session already permits ad requests.
+            if (ConsentManager.canRequestAds(this)) {
+                lifecycleScope.launch {
+                    val networks = AdsConfigurationManager.awaitLoaded()
+                    if (networks.admob) AdManager.initAndAwait(this@SplashActivity) {}
+                    if (networks.inmobi) InMobiAdManager.preloadAds(this@SplashActivity)
+                }
             }
         }
 

@@ -128,9 +128,14 @@ class KiduyuTvApp : MultiDexApplication(), ImageLoaderFactory {
         // Initialize AndroidApp reference for singleton access
         AndroidApp.instance = this
 
-        // App-open observation starts here, while actual ad requests remain
-        // consent-gated and are loaded after the SplashActivity consent flow.
-        AppOpenAdObserver.install(this)
+        // Do not install the app-open observer when the authorized user has
+        // opted out; it can otherwise retry ad SDK initialization on resume.
+        if (SettingsManager(this).isAdsDisabled()) {
+            Log.i("KiduyuTvApp", "Ads are disabled in Settings; app-open ad observer not installed")
+        } else {
+            // Actual ad requests remain consent-gated and load after SplashActivity.
+            AppOpenAdObserver.install(this)
+        }
 
         // Register ActivityLifecycleCallback to track current Activity for dialog display
         registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {

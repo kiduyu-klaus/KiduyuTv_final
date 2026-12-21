@@ -141,6 +141,34 @@ import java.util.concurrent.atomic.AtomicBoolean
 private const val MOBILE_UNITY_AD_LOAD_TIMEOUT_MS = 5_000L
 private const val MOBILE_UNITY_AD_LOAD_POLL_MS = 100L
 
+private fun restartApplication(context: android.content.Context, activity: android.app.Activity?) {
+    val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+    if (launchIntent == null) {
+        Toast.makeText(context, "Unable to restart the app automatically", Toast.LENGTH_LONG).show()
+        return
+    }
+    launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    val restartPendingIntent = android.app.PendingIntent.getActivity(
+        context,
+        0,
+        launchIntent,
+        android.app.PendingIntent.FLAG_CANCEL_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+    )
+    val alarmManager = context.getSystemService(android.content.Context.ALARM_SERVICE)
+        as? android.app.AlarmManager
+    if (alarmManager != null) {
+        alarmManager.set(
+            android.app.AlarmManager.RTC,
+            System.currentTimeMillis() + 150L,
+            restartPendingIntent
+        )
+    } else {
+        context.startActivity(launchIntent)
+    }
+    activity?.finishAffinity()
+    android.os.Process.killProcess(android.os.Process.myPid())
+}
+
 private fun String.displayDirectStreamCategory(): String = when (lowercase()) {
     "movies" -> "Movies"
     "tv" -> "TV"
@@ -207,6 +235,7 @@ fun MobileSettingsScreen(
     var showAdLoadingDialog by remember { mutableStateOf(false) }
     var adLoadingMessage by remember { mutableStateOf("Loading a Unity rewarded ad…") }
     var showAdFailureDialog by remember { mutableStateOf(false) }
+    var showAdsRestartDialog by remember { mutableStateOf(false) }
 
     // Auth state from AuthManager
     val isSignedIn by AuthManager.isSignedIn.collectAsState()
@@ -218,6 +247,12 @@ fun MobileSettingsScreen(
     var disableAds by remember(userUid) { mutableStateOf(settingsManager.isAdsDisabled()) }
     val canDisableAds = userUid == SettingsManager.ADS_DISABLE_AUTHORIZED_UID &&
         settingsManager.canCurrentUserDisableAds()
+    fun updateAdsPreference(disabled: Boolean) {
+        if (!canDisableAds || disabled == disableAds) return
+        settingsManager.setAdsDisabled(disabled)
+        disableAds = settingsManager.isAdsDisabled()
+        if (disableAds == disabled) showAdsRestartDialog = true
+    }
     // TV Login state
     var tvCodeInput by remember { mutableStateOf("") }
     var isAuthorizingTv by remember { mutableStateOf(false) }
@@ -517,19 +552,13 @@ fun MobileSettingsScreen(
                         else -> "Ads are on; switch on to disable them"
                     },
                     onClick = {
-                        if (canDisableAds) {
-                            settingsManager.setAdsDisabled(!disableAds)
-                            disableAds = settingsManager.isAdsDisabled()
-                        }
+                        updateAdsPreference(!disableAds)
                     },
                     clickEnabled = canDisableAds,
                     trailingContent = {
                         Switch(
                             checked = disableAds,
-                            onCheckedChange = { checked ->
-                                settingsManager.setAdsDisabled(checked)
-                                disableAds = settingsManager.isAdsDisabled()
-                            },
+                            onCheckedChange = ::updateAdsPreference,
                             enabled = canDisableAds,
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.White,
@@ -1050,6 +1079,35 @@ fun MobileSettingsScreen(
             }
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+
+    if (showAdsRestartDialog) {
+        AlertDialog(
+            onDismissRequest = { showAdsRestartDialog = false },
+            containerColor = CardDark,
+            title = {
+                Text("Restart KiduyuTV?", color = TextPrimary, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Text(
+                    "Your ads preference has been saved. Restart the app now to apply the change to ad initialization.",
+                    color = TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showAdsRestartDialog = false
+                    restartApplication(context, activity)
+                }) {
+                    Text("Restart now", color = PrimaryRed)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAdsRestartDialog = false }) {
+                    Text("Later", color = TextSecondary)
+                }
+            }
+        )
     }
 
     // ── Direct-stream backend picker ──────────────────────────────────────────
