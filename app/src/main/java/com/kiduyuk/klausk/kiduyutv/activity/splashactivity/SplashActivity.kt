@@ -230,6 +230,13 @@ class SplashActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { isGranted: Boolean ->
         Log.i(TAG, "Notification permission ${if (isGranted) "granted" else "denied"}")
+        requestPhoneLocationPermission()
+    }
+
+    private val requestLocationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted: Boolean ->
+        Log.i(TAG, "Approximate location permission ${if (isGranted) "granted" else "denied"}")
         permissionHandled = true
     }
 
@@ -244,12 +251,26 @@ class SplashActivity : ComponentActivity() {
                         this, android.Manifest.permission.POST_NOTIFICATIONS
                     ) == PackageManager.PERMISSION_GRANTED
                 ) {
-                    permissionHandled = true
+                    requestPhoneLocationPermission()
                 } else {
                     requestPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
-            else -> permissionHandled = true
+            else -> requestPhoneLocationPermission()
+        }
+    }
+
+    private fun requestPhoneLocationPermission() {
+        if (BuildConfig.FLAVOR != "phone" || UpdateUtil.isTvDevice(this)) {
+            permissionHandled = true
+            return
+        }
+
+        val permission = android.Manifest.permission.ACCESS_COARSE_LOCATION
+        if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
+            permissionHandled = true
+        } else {
+            requestLocationPermissionLauncher.launch(permission)
         }
     }
 
