@@ -18,8 +18,16 @@ import io.github.edsuns.adfilter.AdFilter
  */
 object FullEasyListEngine {
     private const val TAG = "FullEasyListEngine"
-    private const val EASYLIST_URL = "https://easylist.to/easylist/easylist.txt"
-    private const val EASYLIST_NAME = "EasyList"
+    private const val SUBSCRIPTION_PREFS = "full_easylist_engine"
+    private const val SUBSCRIPTION_VERSION_KEY = "subscription_version"
+    private const val SUBSCRIPTION_VERSION = 1
+
+    private val FILTER_SUBSCRIPTIONS = listOf(
+        "EasyList" to "https://easylist.to/easylist/easylist.txt",
+        "EasyPrivacy" to "https://easylist.to/easylist/easyprivacy.txt",
+        "Fanboy Annoyance" to "https://secure.fanboy.co.nz/fanboy-annoyance.txt",
+        "AdGuard Mobile Ads" to "https://filters.adtidy.org/extension/chromium/filters/11.txt"
+    )
 
     @Volatile
     private var engine: AdFilter? = null
@@ -30,10 +38,17 @@ object FullEasyListEngine {
 
         return runCatching {
             val created = AdFilter.create(context.applicationContext)
-            if (!created.hasInstallation) {
-                val subscription = created.viewModel.addFilter(EASYLIST_NAME, EASYLIST_URL)
-                created.viewModel.download(subscription.id)
-                Log.i(TAG, "Queued full EasyList download")
+            val preferences = context.getSharedPreferences(SUBSCRIPTION_PREFS, Context.MODE_PRIVATE)
+            val installedVersion = preferences.getInt(SUBSCRIPTION_VERSION_KEY, 0)
+            if (!created.hasInstallation || installedVersion < SUBSCRIPTION_VERSION) {
+                FILTER_SUBSCRIPTIONS.forEach { (name, url) ->
+                    val subscription = created.viewModel.addFilter(name, url)
+                    created.viewModel.download(subscription.id)
+                    Log.i(TAG, "Queued filter download: $name")
+                }
+                preferences.edit()
+                    .putInt(SUBSCRIPTION_VERSION_KEY, SUBSCRIPTION_VERSION)
+                    .apply()
             }
             engine = created
             true
