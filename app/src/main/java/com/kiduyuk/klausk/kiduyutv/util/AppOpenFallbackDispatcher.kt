@@ -3,7 +3,12 @@ package com.kiduyuk.klausk.kiduyutv.util
 import android.app.Activity
 import android.util.Log
 
-/** Shows an available AdMob app-open ad and keeps its next request warm. */
+/**
+ * Shows an available AdMob app-open ad and keeps its next request warm.
+ *
+ * Unity Ads has no app-open format, so AdMob is the only provider for this
+ * placement; it is the second provider in the app-wide priority anyway.
+ */
 object AppOpenFallbackDispatcher {
     private const val TAG = "AppOpenFallbackDispatcher"
 

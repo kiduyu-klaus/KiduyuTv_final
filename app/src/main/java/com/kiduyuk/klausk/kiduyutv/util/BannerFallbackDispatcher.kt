@@ -12,7 +12,11 @@ import java.util.WeakHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Loads one banner network at a time and safely advances after failure or timeout. */
+/**
+ * Loads one banner network at a time and safely advances after failure or timeout.
+ *
+ * Priority is fixed: Unity, then AdMob, then Start.io, then InMobi.
+ */
 object BannerFallbackDispatcher {
     private const val TAG = "BannerFallbackDispatcher"
     private const val PROVIDER_TIMEOUT_MS = 5_000L
@@ -179,16 +183,6 @@ object BannerFallbackDispatcher {
         fun loadUnity() {
             if (!isCurrent(UNITY_STAGE)) return
             if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.UNITY_ADS)) {
-                if (move(UNITY_STAGE, ADMOB_STAGE)) loadAdMobAfterUnity?.invoke()
-                return
-            }
-            // A Unity banner cannot serve before its SDK finishes initialising,
-            // and waiting for that costs up to the 11s initialization window.
-            // When AdMob can fill instead, do not block the first impression.
-            if (!UnityAdManager.isInitialised &&
-                AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)
-            ) {
-                Log.i(TAG, "Unity SDK not initialised; starting the chain with AdMob")
                 if (move(UNITY_STAGE, ADMOB_STAGE)) loadAdMobAfterUnity?.invoke()
                 return
             }

@@ -102,20 +102,61 @@ object RewardedFallbackDispatcher {
             )
         }
 
-        fun showAdMobOrFallback() {
-            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)) {
+        fun showInMobiOrFallback() {
+            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.INMOBI)) {
                 showStandardFallback()
                 return
             }
+            if (format == "rewarded" && InMobiAdManager.isRewardedReady) {
+                Log.i(TAG, "$format fallback: InMobi")
+                AdEventReporter.report("reward_unlock", format, "inmobi", "show_requested")
+                InMobiAdManager.showRewarded(
+                    activity = activity,
+                    onRewarded = deliverReward,
+                    onDismissed = finish,
+                    onUnavailable = { mainHandler.post { showStandardFallback() } }
+                )
+            } else {
+                InMobiAdManager.preloadAds(activity)
+                showStandardFallback()
+            }
+        }
+
+        fun showStartIoOrFallback() {
+            if (activity.isFinishing) {
+                finish()
+                return
+            }
+            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.START_IO)) {
+                showInMobiOrFallback()
+                return
+            }
+            Log.i(TAG, "$format fallback: Start.io")
+            StartAppAdManager.showRewarded(
+                activity = activity,
+                onRewarded = deliverReward,
+                onDismissed = finish,
+                onUnavailable = { mainHandler.post { showInMobiOrFallback() } }
+            )
+        }
+
+        fun showAdMobOrFallback() {
+            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)) {
+                showStartIoOrFallback()
+                return
+            }
+
             fun showReadyAdMob() {
-                if (activity.isFinishing ||
-                    !AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)
-                ) {
+                if (activity.isFinishing) {
                     finish()
                     return
                 }
+                if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)) {
+                    showStartIoOrFallback()
+                    return
+                }
                 if (!isAdMobReady()) {
-                    showStandardFallback()
+                    showStartIoOrFallback()
                     return
                 }
                 Log.i(TAG, "$format fallback: AdMob")
@@ -144,45 +185,7 @@ object RewardedFallbackDispatcher {
                         AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)
                 },
                 onReady = ::showReadyAdMob,
-                onTimeout = ::showStandardFallback
-            )
-        }
-
-        fun showInMobiOrFallback() {
-            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.INMOBI)) {
-                showAdMobOrFallback()
-                return
-            }
-            if (format == "rewarded" && InMobiAdManager.isRewardedReady) {
-                Log.i(TAG, "$format fallback: InMobi")
-                AdEventReporter.report("reward_unlock", format, "inmobi", "show_requested")
-                InMobiAdManager.showRewarded(
-                    activity = activity,
-                    onRewarded = deliverReward,
-                    onDismissed = finish,
-                    onUnavailable = { mainHandler.post { showAdMobOrFallback() } }
-                )
-            } else {
-                InMobiAdManager.preloadAds(activity)
-                showAdMobOrFallback()
-            }
-        }
-
-        fun showStartIoOrFallback() {
-            if (activity.isFinishing) {
-                finish()
-                return
-            }
-            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.START_IO)) {
-                showInMobiOrFallback()
-                return
-            }
-            Log.i(TAG, "$format fallback: Start.io")
-            StartAppAdManager.showRewarded(
-                activity = activity,
-                onRewarded = deliverReward,
-                onDismissed = finish,
-                onUnavailable = { mainHandler.post { showInMobiOrFallback() } }
+                onTimeout = { showStartIoOrFallback() }
             )
         }
 
@@ -201,13 +204,13 @@ object RewardedFallbackDispatcher {
                         activity = activity,
                         onRewarded = deliverReward,
                         onDismissed = finish,
-                        onUnavailable = { mainHandler.post { showStartIoOrFallback() } }
+                        onUnavailable = { mainHandler.post { showAdMobOrFallback() } }
                     )
                 },
-                onTimeout = { showStartIoOrFallback() }
+                onTimeout = { showAdMobOrFallback() }
             )
         } else {
-            showStartIoOrFallback()
+            showAdMobOrFallback()
         }
     }
 

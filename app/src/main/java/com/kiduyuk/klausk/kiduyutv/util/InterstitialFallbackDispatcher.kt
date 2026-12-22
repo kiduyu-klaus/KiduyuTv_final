@@ -68,25 +68,67 @@ object InterstitialFallbackDispatcher {
             return
         }
 
-        fun showAdMobOrFinish() {
+        fun showInMobiOrFallback() {
+            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.INMOBI)) {
+                complete()
+                return
+            }
+            if (InMobiAdManager.isInterstitialReady) {
+                Log.i(TAG, "Interstitial fallback: InMobi")
+                AdEventReporter.report(placement.name, "interstitial", "inmobi", "show_requested")
+                InMobiAdManager.showInterstitial(
+                    activity = activity,
+                    onDismissed = complete,
+                    onUnavailable = { mainHandler.post { complete() } }
+                )
+            } else {
+                InMobiAdManager.preloadAds(activity)
+                complete()
+            }
+        }
+
+        fun showStartIoOrFallback() {
+            if (activity.isFinishing ||
+                !AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.START_IO)
+            ) {
+                showInMobiOrFallback()
+                return
+            }
+            Log.i(TAG, "Interstitial fallback: Start.io")
+            AdEventReporter.report(placement.name, "interstitial", "startio", "show_requested")
+            StartAppAdManager.showInterstitial(
+                activity = activity,
+                onDismissed = complete,
+                onUnavailable = { mainHandler.post { showInMobiOrFallback() } }
+            )
+        }
+
+        fun showAdMobOrFallback() {
             if (!fallbackStarted.compareAndSet(false, true)) return
 
-            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)) {
+            if (activity.isFinishing) {
                 complete()
                 return
             }
 
+            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)) {
+                showStartIoOrFallback()
+                return
+            }
+
             fun showReadyAdMob() {
-                if (activity.isFinishing ||
-                    !AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)
-                ) {
-                    AdEventReporter.report(placement.name, "interstitial", "none", "suppressed_ineligible")
+                if (activity.isFinishing) {
                     complete()
+                    return
+                }
+                if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)) {
+                    AdEventReporter.report(placement.name, "interstitial", "none", "suppressed_ineligible")
+                    showStartIoOrFallback()
                     return
                 }
                 if (!AdManager.isInterstitialReady) {
                     AdEventReporter.report(placement.name, "interstitial", "none", "not_ready")
-                    complete()
+                    showStartIoOrFallback()
                     return
                 }
                 Log.i(TAG, "Interstitial fallback: AdMob")
@@ -109,56 +151,10 @@ object InterstitialFallbackDispatcher {
                 },
                 onReady = ::showReadyAdMob,
                 onTimeout = {
-                    if (!activity.isFinishing &&
-                        AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)
-                    ) {
-                        Log.i(TAG, "Interstitial fallback: no AdMob inventory after bounded wait")
-                        AdEventReporter.report(placement.name, "interstitial", "none", "not_ready")
-                    } else {
-                        AdEventReporter.report(
-                            placement.name,
-                            "interstitial",
-                            "none",
-                            "suppressed_ineligible"
-                        )
-                    }
-                    complete()
+                    Log.i(TAG, "Interstitial fallback: no AdMob inventory after bounded wait")
+                    AdEventReporter.report(placement.name, "interstitial", "none", "not_ready")
+                    showStartIoOrFallback()
                 }
-            )
-        }
-
-        fun showInMobiOrFallback() {
-            if (!AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.INMOBI)) {
-                showAdMobOrFinish()
-                return
-            }
-            if (InMobiAdManager.isInterstitialReady) {
-                Log.i(TAG, "Interstitial fallback: InMobi")
-                AdEventReporter.report(placement.name, "interstitial", "inmobi", "show_requested")
-                InMobiAdManager.showInterstitial(
-                    activity = activity,
-                    onDismissed = complete,
-                    onUnavailable = { mainHandler.post { showAdMobOrFinish() } }
-                )
-            } else {
-                InMobiAdManager.preloadAds(activity)
-                showAdMobOrFinish()
-            }
-        }
-
-        fun showStartIoOrFallback() {
-            if (activity.isFinishing ||
-                !AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.START_IO)
-            ) {
-                showInMobiOrFallback()
-                return
-            }
-            Log.i(TAG, "Interstitial fallback: Start.io")
-            AdEventReporter.report(placement.name, "interstitial", "startio", "show_requested")
-            StartAppAdManager.showInterstitial(
-                activity = activity,
-                onDismissed = complete,
-                onUnavailable = { mainHandler.post { showInMobiOrFallback() } }
             )
         }
 
@@ -177,13 +173,13 @@ object InterstitialFallbackDispatcher {
                     UnityAdManager.showInterstitial(
                         activity = activity,
                         onDismissed = complete,
-                        onUnavailable = { mainHandler.post { showStartIoOrFallback() } }
+                        onUnavailable = { mainHandler.post { showAdMobOrFallback() } }
                     )
                 },
-                onTimeout = { showStartIoOrFallback() }
+                onTimeout = { showAdMobOrFallback() }
             )
         } else {
-            showStartIoOrFallback()
+            showAdMobOrFallback()
         }
     }
 

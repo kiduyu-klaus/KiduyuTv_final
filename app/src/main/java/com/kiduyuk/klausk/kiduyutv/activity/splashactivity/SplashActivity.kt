@@ -374,15 +374,16 @@ class SplashActivity : ComponentActivity() {
                 lifecycleScope.launch {
                     val networks = AdsConfigurationManager.awaitLoaded()
                     Log.i(TAG, "Ad startup config: $networks")
-                    if (networks.startIo) StartAppAdManager.preloadAds(this@SplashActivity)
+                    // Provider priority is Unity, then AdMob, then the rest.
                     if (networks.unity) UnityAdManager.preloadAds(this@SplashActivity)
-                    if (networks.inmobi) InMobiAdManager.preloadAds(this@SplashActivity)
-                    if (networks.wortise) WortiseAdManager.preloadAds(this@SplashActivity)
                     if (networks.admob) {
                         AdManager.initAndAwait(this@SplashActivity) { adsConsentHandled = true }
                     } else {
                         adsConsentHandled = true
                     }
+                    if (networks.startIo) StartAppAdManager.preloadAds(this@SplashActivity)
+                    if (networks.inmobi) InMobiAdManager.preloadAds(this@SplashActivity)
+                    if (networks.wortise) WortiseAdManager.preloadAds(this@SplashActivity)
                 }
             }
 
@@ -391,6 +392,7 @@ class SplashActivity : ComponentActivity() {
             if (ConsentManager.canRequestAds(this)) {
                 lifecycleScope.launch {
                     val networks = AdsConfigurationManager.awaitLoaded()
+                    if (networks.unity) UnityAdManager.preloadAds(this@SplashActivity)
                     if (networks.admob) AdManager.initAndAwait(this@SplashActivity) {}
                     if (networks.inmobi) InMobiAdManager.preloadAds(this@SplashActivity)
                 }

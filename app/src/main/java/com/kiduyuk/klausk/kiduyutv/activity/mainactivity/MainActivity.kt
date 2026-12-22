@@ -260,6 +260,8 @@ class MainActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             val networks = AdsConfigurationManager.awaitLoaded()
+            // Provider priority is Unity, then AdMob, then the rest.
+            if (networks.unity) UnityAdManager.preloadAds(this@MainActivity)
             if (networks.admob) {
                 AdManager.retryInitIfEligible(this@MainActivity)
                 AdManager.preloadInterstitial(this@MainActivity)
@@ -268,7 +270,6 @@ class MainActivity : ComponentActivity() {
                 AdManager.preloadAppOpen(this@MainActivity)
             }
             if (networks.startIo) StartAppAdManager.preloadAds(this@MainActivity)
-            if (networks.unity) UnityAdManager.preloadAds(this@MainActivity)
             if (networks.inmobi) InMobiAdManager.preloadAds(this@MainActivity)
             if (networks.wortise) WortiseAdManager.preloadAds(this@MainActivity)
         }

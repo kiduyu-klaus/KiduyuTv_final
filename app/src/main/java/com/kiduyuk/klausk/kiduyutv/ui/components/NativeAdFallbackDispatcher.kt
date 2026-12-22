@@ -16,19 +16,17 @@ import androidx.compose.ui.platform.LocalContext
 import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
 import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 import com.kiduyuk.klausk.kiduyutv.util.ConsentManager
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Selects one native-ad network per placement and advances through the other
  * supported networks only when the selected network fails to load.
  *
  * Unity Ads does not expose a native-ad format through the SDK currently used
- * by the app, so it is intentionally not part of this dispatcher.
+ * by the app, so AdMob is always tried first, then Start.io, then InMobi.
  */
 object NativeAdFallbackDispatcher {
 
     private const val TAG = "NativeAdFallbackDispatcher"
-    private val nextNetwork = AtomicInteger(0)
     private val allNetworks = listOf(
         NativeAdNetwork.ADMOB,
         NativeAdNetwork.START_IO,
@@ -59,20 +57,17 @@ object NativeAdFallbackDispatcher {
             }
             return
         }
-        val initialIndex = remember(networks) { nextNetwork.getAndIncrement().floorMod(networks.size) }
-        var networkIndex by remember { mutableIntStateOf(initialIndex) }
-        var attempt by remember { mutableIntStateOf(0) }
+        var networkIndex by remember { mutableIntStateOf(0) }
         var showImageFallback by remember { mutableStateOf(false) }
         val network = networks[networkIndex]
 
         fun onLoadFailed() {
-            if (attempt >= networks.lastIndex) {
+            if (networkIndex >= networks.lastIndex) {
                 Log.w(TAG, "All native networks failed for placement; showing image fallback")
                 showImageFallback = true
                 return
             }
-            attempt += 1
-            networkIndex = (initialIndex + attempt).floorMod(networks.size)
+            networkIndex += 1
             Log.i(TAG, "Native ${network.displayName} failed; trying ${networks[networkIndex].displayName}")
         }
 
@@ -107,8 +102,6 @@ object NativeAdFallbackDispatcher {
             Log.i(TAG, "Native placement started with ${network.displayName}")
         }
     }
-
-    private fun Int.floorMod(divisor: Int): Int = Math.floorMod(this, divisor)
 
     private enum class NativeAdNetwork(
         val displayName: String,
