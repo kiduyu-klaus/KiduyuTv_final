@@ -109,7 +109,6 @@ fun FeedBannerAd(modifier: Modifier = Modifier) {
 
     DisposableEffect(adView) {
         onDispose {
-            adView.adListener = null
             (adView.parent as? FrameLayout)?.removeView(adView)
             adView.destroy()
             container = null
