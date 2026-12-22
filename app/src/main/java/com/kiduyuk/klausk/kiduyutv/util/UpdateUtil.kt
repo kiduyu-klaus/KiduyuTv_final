@@ -83,7 +83,15 @@ object UpdateUtil {
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
 
-    /** Fetches the latest public release details and up to two commits associated with it. */
+    /**
+     * Fetches the latest public release details and every commit listed in it.
+     *
+     * The release workflow writes the body as one bullet per commit: the short
+     * SHA, the commit URL, then the subject and author. That makes the body both
+     * the complete list and the only place the data exists. There is no
+     * `releases/{id}/commits` endpoint on GitHub, which is why an earlier version
+     * of this request always came back empty.
+     */
     suspend fun fetchLatestReleaseMetadata(): GitHubReleaseMetadata? = withContext(Dispatchers.IO) {
         try {
             val releaseRequest = Request.Builder()
@@ -98,48 +106,58 @@ object UpdateUtil {
             }
             if (release.optBoolean("prerelease", false)) return@withContext null
 
-            val releaseId = release.optLong("id", -1L)
-            val commits = if (releaseId > 0L) {
-                val commitsRequest = Request.Builder()
-                    .url("https://api.github.com/repos/kiduyu-klaus/KiduyuTv_final/releases/$releaseId/commits?per_page=2")
-                    .header("Accept", "application/vnd.github+json")
-                    .header("User-Agent", "KiduyuTV-Android")
-                    .build()
-                httpClient.newCall(commitsRequest).execute().use { response ->
-                    if (!response.isSuccessful) JSONArray() else JSONArray(response.body?.string().orEmpty())
-                }
-            } else {
-                JSONArray()
-            }
-            val summaries = buildList<GitHubCommitSummary> {
-                for (index in 0 until minOf(2, commits.length())) {
-                    val item = commits.optJSONObject(index) ?: continue
-                    val commit = item.optJSONObject("commit") ?: JSONObject()
-                    val message = commit.optString("message", "Commit").lineSequence().firstOrNull().orEmpty()
-                    val author = item.optJSONObject("author")?.optString("login").orEmpty()
-                        .ifBlank { commit.optJSONObject("author")?.optString("name").orEmpty() }
-                        .ifBlank { "unknown" }
-                    add(GitHubCommitSummary(
-                        sha = item.optString("sha", "").take(7),
-                        message = message.ifBlank { "Commit" },
-                        author = author,
-                        url = item.optString("html_url", "")
-                    ))
-                }
-            }
+            val (prose, commits) = parseReleaseBody(release.optString("body", ""))
+
             GitHubReleaseMetadata(
                 title = release.optString("name", "Update available").ifBlank { "Update available" },
-                notes = release.optString("body", "").trim(),
+                notes = prose,
                 tag = release.optString("tag_name", "").trim(),
                 publishedAt = release.optString("published_at", release.optString("created_at", "")),
                 author = release.optJSONObject("author")?.optString("login").orEmpty()
                     .ifBlank { "unknown" },
-                commits = summaries
+                commits = commits
             )
         } catch (e: Exception) {
             Log.e(TAG, "Error fetching latest GitHub release metadata", e)
             null
         }
+    }
+
+    private val commitBullet = Regex("""^[-*]\s+\[`?([0-9a-fA-F]{7,40})`?]\((https?://[^)\s]+)\)\s*(.*)""")
+    private val gitHubLogin = Regex("""[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})""")
+
+    /**
+     * Splits a release body into hand-written notes and commit entries.
+     *
+     * Lines that do not look like a commit bullet are kept as notes, so a release
+     * that mixes prose with the generated list renders both.
+     */
+    fun parseReleaseBody(body: String): Pair<String, List<GitHubCommitSummary>> {
+        val notes = mutableListOf<String>()
+        val commits = mutableListOf<GitHubCommitSummary>()
+
+        body.lines().forEach { line ->
+            val match = commitBullet.matchEntire(line.trim())
+            if (match == null) {
+                notes += line
+                return@forEach
+            }
+
+            val (sha, url, remainder) = match.destructured
+            val atIndex = remainder.lastIndexOf(" @")
+            val possibleAuthor = if (atIndex > 0) remainder.substring(atIndex + 2).trim() else ""
+            val hasAuthor = possibleAuthor.isNotEmpty() && gitHubLogin.matches(possibleAuthor)
+            val message = if (hasAuthor) remainder.substring(0, atIndex).trim() else remainder.trim()
+
+            commits += GitHubCommitSummary(
+                sha = sha.take(7),
+                message = message.ifBlank { "Commit" },
+                author = if (hasAuthor) possibleAuthor else "",
+                url = url
+            )
+        }
+
+        return notes.joinToString("\n").trim() to commits
     }
 
     /**

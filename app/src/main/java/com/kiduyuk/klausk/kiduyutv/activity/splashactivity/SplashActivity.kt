@@ -46,7 +46,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Tag
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -710,7 +709,11 @@ class SplashActivity : ComponentActivity() {
                 version = version,
                 updateTitle = metadata?.title ?: "Update available",
                 message = metadata?.notes.orEmpty().ifBlank {
-                    "A newer ${getDeviceTypeString()} version is available."
+                    if (metadata?.commits.isNullOrEmpty()) {
+                        "A newer ${getDeviceTypeString()} version is available."
+                    } else {
+                        ""
+                    }
                 },
                 downloadUrl = apkInfo.url,
                 buildNumber = apkInfo.buildNumber,
@@ -1019,7 +1022,9 @@ class SplashActivity : ComponentActivity() {
     ) {
         val isTv = UpdateUtil.isTvDevice(this)
         val downloadFocusRequester = remember { FocusRequester() }
-        val notes = cleanReleaseNotes(update.message).ifBlank { "No release notes were provided." }
+        val notes = cleanReleaseNotes(update.message).ifBlank {
+            if (update.commits.isEmpty()) "No release notes were provided." else ""
+        }
         val releaseTime = update.releaseTime
             .replace("T", " ")
             .replace(Regex("\\.\\d+Z$"), " UTC")
@@ -1168,25 +1173,29 @@ class SplashActivity : ComponentActivity() {
                 fontWeight = FontWeight.Bold
             )
             Text("${update.tag.ifBlank { "latest" }} • release notes", color = Color(0xFFC3B3B7), fontSize = 12.sp)
-            Spacer(Modifier.height(10.dp))
-            Text(notes, color = Color(0xFFF7EEF0), style = MaterialTheme.typography.bodyMedium)
+            if (notes.isNotBlank()) {
+                Spacer(Modifier.height(10.dp))
+                Text(notes, color = Color(0xFFF7EEF0), style = MaterialTheme.typography.bodyMedium)
+            }
             update.commits.forEach { commit ->
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Icon(Icons.Default.Check, null, tint = Color(0xFFFF5A63), modifier = Modifier.size(18.dp))
-                    Column {
-                        Text(commit.message, color = Color(0xFFF7EEF0), fontWeight = FontWeight.Medium)
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            CommitButton(commit.sha, commit.url) { openCommitUrl(commit.url) }
-                            Text("@${commit.author}", color = Color(0xFFC3B3B7), fontSize = 12.sp)
-                        }
-                    }
+                    Text("•", color = Color(0xFFF7EEF0), fontSize = 15.sp)
+                    CommitButton(commit.sha, commit.url) { openCommitUrl(commit.url) }
+                    Text(
+                        text = if (commit.author.isBlank()) {
+                            commit.message
+                        } else {
+                            "${commit.message} @${commit.author}"
+                        },
+                        color = Color(0xFFF7EEF0),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }
