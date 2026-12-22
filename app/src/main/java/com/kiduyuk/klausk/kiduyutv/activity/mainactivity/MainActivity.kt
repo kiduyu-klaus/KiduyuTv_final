@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -41,6 +42,15 @@ import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.KiduyuTvTheme
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
 import com.kiduyuk.klausk.kiduyutv.util.InterstitialFallbackDispatcher
+import com.kiduyuk.klausk.kiduyutv.util.AdManager
+import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
+import com.kiduyuk.klausk.kiduyutv.util.ConsentManager
+import com.kiduyuk.klausk.kiduyutv.util.InMobiAdManager
+import com.kiduyuk.klausk.kiduyutv.util.SettingsManager
+import com.kiduyuk.klausk.kiduyutv.util.StartAppAdManager
+import com.kiduyuk.klausk.kiduyutv.util.UnityAdManager
+import com.kiduyuk.klausk.kiduyutv.util.WortiseAdManager
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -77,6 +87,11 @@ class MainActivity : ComponentActivity() {
 
         // Set this Activity as the current Activity for dialog display
         AndroidApp.setCurrentActivity(this)
+
+        // SplashActivity initializes ads only during the initial startup flow.
+        // Re-run the consent-gated initialization/preload path for a fresh
+        // MainActivity after the app has been backgrounded or recreated.
+        reinitializeAdsForLaunch()
 
         // Note: DatabaseManager and MyListManager are now initialized in KiduyuTvApp
 
@@ -235,6 +250,27 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    private fun reinitializeAdsForLaunch() {
+        if (SettingsManager(this).isAdsDisabled() || !ConsentManager.canRequestAds(this)) {
+            return
+        }
+
+        lifecycleScope.launch {
+            val networks = AdsConfigurationManager.awaitLoaded()
+            if (networks.admob) {
+                AdManager.retryInitIfEligible(this@MainActivity)
+                AdManager.preloadInterstitial(this@MainActivity)
+                AdManager.preloadRewarded(this@MainActivity)
+                AdManager.preloadRewardedInterstitial(this@MainActivity)
+                AdManager.preloadAppOpen(this@MainActivity)
+            }
+            if (networks.startIo) StartAppAdManager.preloadAds(this@MainActivity)
+            if (networks.unity) UnityAdManager.preloadAds(this@MainActivity)
+            if (networks.inmobi) InMobiAdManager.preloadAds(this@MainActivity)
+            if (networks.wortise) WortiseAdManager.preloadAds(this@MainActivity)
         }
     }
 
