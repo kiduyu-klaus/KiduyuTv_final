@@ -41,7 +41,8 @@ data class ApkInfo(
 data class GitHubCommitSummary(
     val sha: String,
     val message: String,
-    val author: String
+    val author: String,
+    val url: String
 )
 
 data class GitHubReleaseMetadata(
@@ -121,7 +122,8 @@ object UpdateUtil {
                     add(GitHubCommitSummary(
                         sha = item.optString("sha", "").take(7),
                         message = message.ifBlank { "Commit" },
-                        author = author
+                        author = author,
+                        url = item.optString("html_url", "")
                     ))
                 }
             }

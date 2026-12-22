@@ -24,6 +24,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -54,6 +55,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -90,15 +92,12 @@ import com.kiduyuk.klausk.kiduyutv.util.WortiseAdManager
 import com.kiduyuk.klausk.kiduyutv.util.InMobiAdManager
 import com.kiduyuk.klausk.kiduyutv.util.SettingsManager
 import com.kiduyuk.klausk.kiduyutv.network.NetworkConnectivityChecker
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.isActive
 import java.io.File
 
 @SuppressLint("CustomSplashScreen")
@@ -132,9 +131,6 @@ class SplashActivity : ComponentActivity() {
     private var adsConsentHandled by mutableStateOf(false)
     private var adBlockingDnsDetected by mutableStateOf(false)
     private var pendingUpdateDialog by mutableStateOf<GitHubAppUpdate?>(null)
-    private var updateDownloadProgress by mutableStateOf<Int?>(null)
-    private var simulatedUpdateJob: Job? = null
-
     // Remote version shown in the status chip
     private var currentRemoteVersion by mutableStateOf<String?>(null)
 
@@ -343,13 +339,10 @@ class SplashActivity : ComponentActivity() {
                         UpdateAvailableDialog(
                             update = update,
                             onDownload = {
-                                val selectedUpdate = update
-                                startSimulatedUpdateDownload(selectedUpdate)
+                                pendingUpdateDialog = null
+                                downloadUpdate(update)
                             },
                             onExit = {
-                                simulatedUpdateJob?.cancel()
-                                simulatedUpdateJob = null
-                                updateDownloadProgress = null
                                 pendingUpdateDialog = null
                                 finishAndRemoveTask()
                             }
@@ -800,19 +793,25 @@ class SplashActivity : ComponentActivity() {
         pendingUpdateDialog = update
     }
 
-    private fun startSimulatedUpdateDownload(update: GitHubAppUpdate) {
-        if (updateDownloadProgress != null) return
-        simulatedUpdateJob = lifecycleScope.launch {
-            for (progress in 0..100 step 2) {
-                updateDownloadProgress = progress
-                delay(45)
-            }
-            if (!isActive) return@launch
-            updateDownloadProgress = null
-            pendingUpdateDialog = null
-            simulatedUpdateJob = null
-            downloadUpdate(update)
+    private fun openCommitUrl(url: String) {
+        val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return
+        if (uri.scheme != "https" && uri.scheme != "http") return
+        runCatching {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+        }.onFailure { error ->
+            Log.w(TAG, "Unable to open commit URL", error)
         }
+    }
+
+    private fun cleanReleaseNotes(notes: String): String {
+        val lines = notes.lines()
+        val commitMarker = "github.com/kiduyu-klaus/KiduyuTv_final/commit/"
+        return lines.filterIndexed { index, line ->
+            val isCommitLine = line.contains(commitMarker, ignoreCase = true)
+            val isCommitBullet = line.trim() in listOf("-", "*") &&
+                lines.getOrNull(index + 1)?.contains(commitMarker, ignoreCase = true) == true
+            !isCommitLine && !isCommitBullet
+        }.joinToString("\n").trim()
     }
 
     private fun downloadUpdate(githubUpdate: GitHubAppUpdate? = null) {
@@ -1020,8 +1019,7 @@ class SplashActivity : ComponentActivity() {
     ) {
         val isTv = UpdateUtil.isTvDevice(this)
         val downloadFocusRequester = remember { FocusRequester() }
-        val progress = updateDownloadProgress
-        val notes = update.message.ifBlank { "No release notes were provided." }
+        val notes = cleanReleaseNotes(update.message).ifBlank { "No release notes were provided." }
         val releaseTime = update.releaseTime
             .replace("T", " ")
             .replace(Regex("\\.\\d+Z$"), " UTC")
@@ -1054,7 +1052,6 @@ class SplashActivity : ComponentActivity() {
                             update = update,
                             installedVersion = installedVersion,
                             releaseTime = releaseTime,
-                            progress = progress,
                             downloadFocusRequester = downloadFocusRequester,
                             onDownload = onDownload,
                             onExit = onExit,
@@ -1072,7 +1069,7 @@ class SplashActivity : ComponentActivity() {
                         UpdateHeader(update, releaseTime)
                         UpdateChips(update, installedVersion)
                         UpdateNotes(update, notes, Modifier.weight(1f))
-                        UpdateActions(progress, downloadFocusRequester, onDownload, onExit)
+                        UpdateActions(downloadFocusRequester, onDownload, onExit)
                     }
                 }
             }
@@ -1084,7 +1081,6 @@ class SplashActivity : ComponentActivity() {
         update: GitHubAppUpdate,
         installedVersion: String,
         releaseTime: String,
-        progress: Int?,
         downloadFocusRequester: FocusRequester,
         onDownload: () -> Unit,
         onExit: () -> Unit,
@@ -1094,7 +1090,7 @@ class SplashActivity : ComponentActivity() {
             UpdateHeader(update, releaseTime)
             UpdateChips(update, installedVersion)
             Spacer(Modifier.weight(1f))
-            UpdateActions(progress, downloadFocusRequester, onDownload, onExit)
+            UpdateActions(downloadFocusRequester, onDownload, onExit)
         }
     }
 
@@ -1176,11 +1172,20 @@ class SplashActivity : ComponentActivity() {
             Text(notes, color = Color(0xFFF7EEF0), style = MaterialTheme.typography.bodyMedium)
             update.commits.forEach { commit ->
                 Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Icon(Icons.Default.Check, null, tint = Color(0xFFFF5A63), modifier = Modifier.size(18.dp))
                     Column {
                         Text(commit.message, color = Color(0xFFF7EEF0), fontWeight = FontWeight.Medium)
-                        Text("${commit.sha}  @${commit.author}", color = Color(0xFFC3B3B7), fontSize = 12.sp)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CommitButton(commit.sha, commit.url) { openCommitUrl(commit.url) }
+                            Text("@${commit.author}", color = Color(0xFFC3B3B7), fontSize = 12.sp)
+                        }
                     }
                 }
             }
@@ -1188,22 +1193,33 @@ class SplashActivity : ComponentActivity() {
     }
 
     @Composable
+    private fun CommitButton(sha: String, url: String, onClick: () -> Unit) {
+        var focused by remember { mutableStateOf(false) }
+        Surface(
+            color = if (focused) Color(0xFFE50914) else Color(0xFF32282C),
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier
+                .focusable()
+                .onFocusChanged { focused = it.isFocused }
+                .clickable(enabled = url.isNotBlank(), onClick = onClick)
+        ) {
+            Text(
+                text = sha.ifBlank { "commit" },
+                color = Color(0xFFF7EEF0),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+            )
+        }
+    }
+
+    @Composable
     private fun UpdateActions(
-        progress: Int?,
         downloadFocusRequester: FocusRequester,
         onDownload: () -> Unit,
         onExit: () -> Unit
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (progress != null) {
-                Text("Downloading update... $progress%", color = Color(0xFFC3B3B7), fontSize = 12.sp)
-                LinearProgressIndicator(
-                    progress = { progress / 100f },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = Color(0xFFE50914),
-                    trackColor = Color(0xFF4A3A3E)
-                )
-            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 Button(
                     onClick = onExit,
@@ -1221,7 +1237,6 @@ class SplashActivity : ComponentActivity() {
                 }
                 Button(
                     onClick = onDownload,
-                    enabled = progress == null,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFFE50914),
                         contentColor = Color.White,
