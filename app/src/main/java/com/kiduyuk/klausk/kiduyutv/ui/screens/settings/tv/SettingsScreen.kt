@@ -448,10 +448,6 @@ fun SettingsScreen(
                     LiveTvSettingsContent()
                 }
 
-                SettingsSection.ADS_SETTINGS -> {
-                    AdsSettingsContent(context = context)
-                }
-
                 SettingsSection.APP_INFORMATION -> {
                     AppInformationContent(
                         appName = "KiduyuTV",
@@ -879,6 +875,47 @@ private fun AppSettingsContent(
             icon = Icons.Default.PlaylistRemove,
             onClick = onClearLocalFavoritesClick
         )
+
+        // ── 4. Privacy & Diagnostics ──────────────────────────────────
+        // UMP requires a way to reopen the privacy options form when the
+        // current region needs it, so this stays reachable now that the
+        // dedicated Ads section is gone.
+        val activity = context as? Activity
+        val privacyOptionsRequired = activity != null &&
+                ConsentManager.isPrivacyOptionsRequired(context)
+        if (privacyOptionsRequired || BuildConfig.DEBUG) {
+            Spacer(modifier = Modifier.height(28.dp))
+
+            SettingsSectionLabel(text = "Privacy & Diagnostics")
+
+            if (privacyOptionsRequired && activity != null) {
+                SettingsActionCard(
+                    description = "Review or update your Google ad privacy choices.",
+                    buttonLabel = "Privacy Options",
+                    isLoading = false,
+                    loadingLabel = "Opening...",
+                    successMessage = "",
+                    showSuccess = false,
+                    icon = Icons.Default.PrivacyTip,
+                    onClick = { ConsentManager.showPrivacyOptionsForm(activity) }
+                )
+
+                if (BuildConfig.DEBUG) Spacer(modifier = Modifier.height(20.dp))
+            }
+
+            if (BuildConfig.DEBUG) {
+                SettingsActionCard(
+                    description = "Open Google Mobile Ads Inspector to debug ad requests and adapters.",
+                    buttonLabel = "Ad Inspector",
+                    isLoading = false,
+                    loadingLabel = "Opening...",
+                    successMessage = "",
+                    showSuccess = false,
+                    icon = Icons.Default.Info,
+                    onClick = { AdManager.openAdInspector(context) }
+                )
+            }
+        }
     }
 }
 
@@ -2441,7 +2478,6 @@ private enum class SettingsSection(val title: String) {
     TRAKT("Trakt.tv"),
     PLAYBACK("Playback"),
     LIVE_TV("LiveTv"),
-    ADS_SETTINGS("Ads Settings"),
     APP_INFORMATION("App Information"),
     APP_VERSION("App Version"),
     LOGCAT("Logcat")
@@ -2490,66 +2526,6 @@ private fun AccountContent(
             AccountSignInCard(
                 onSignInClick = onSignInClick,
                 isLoading = isLoading
-            )
-        }
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Ads Settings Section
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Content for the Ads Settings section.
- * Provides ad privacy controls and debug tools. Advertisements are always enabled.
- */
-@Composable
-private fun AdsSettingsContent(
-    context: Context
-) {
-    val activity = context as? Activity
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.Top
-    ) {
-        Text(
-            text = "Ads Settings",
-            color = TextPrimary,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 24.dp)
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        if (activity != null && ConsentManager.isPrivacyOptionsRequired(context)) {
-            SettingsActionCard(
-                description = "Review or update your Google ad privacy choices.",
-                buttonLabel = "Privacy Options",
-                isLoading = false,
-                loadingLabel = "Opening...",
-                successMessage = "",
-                showSuccess = false,
-                icon = Icons.Default.PrivacyTip,
-                onClick = { ConsentManager.showPrivacyOptionsForm(activity) }
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-        }
-
-        if (BuildConfig.DEBUG) {
-            SettingsActionCard(
-                description = "Open Google Mobile Ads Inspector to debug ad requests and adapters.",
-                buttonLabel = "Ad Inspector",
-                isLoading = false,
-                loadingLabel = "Opening...",
-                successMessage = "",
-                showSuccess = false,
-                icon = Icons.Default.Info,
-                onClick = { AdManager.openAdInspector(context) }
             )
         }
     }
