@@ -43,6 +43,10 @@
     <string name="cloudflare_blocked_message">This stream is protected by Cloudflare (HTTP 403). Open the verification page to solve the challenge and unlock the stream?</string>
     <string name="cloudflare_blocked_solve">Solve</string>
     <string name="cloudflare_blocked_skip">Skip</string>
+    <string name="pip_blocked_title">Picture-in-picture is turned off</string>
+    <string name="pip_blocked_message">KiduyuTV is not allowed to use picture-in-picture, so playback cannot continue in a floating window.\n\nAllow picture-in-picture for this app in system settings, then press back again to shrink the player.</string>
+    <string name="pip_blocked_open_settings">Allow in settings</string>
+    <string name="pip_blocked_not_now">Not now</string>
     <string name="cloudflare_blocked_checking">Checking stream…</string>
     <string name="cloudflare_bypass_retried">Retrying stream with saved cookies…</string>
     <string name="title_activity_cloudflare_bypass">Cloudflare Verification</string>

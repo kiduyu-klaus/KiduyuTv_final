@@ -1,8 +1,10 @@
 package com.kiduyuk.klausk.kiduyutv.ui.player.directstream
 
 import android.app.Activity
+import android.app.AppOpsManager
 import android.app.PictureInPictureParams
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.Intent
 import android.net.Uri
@@ -10,7 +12,9 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.os.SystemClock
+import android.provider.Settings
 import android.util.Log
 import android.util.Rational
 import android.view.ViewGroup
@@ -187,6 +191,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
     private var playbackErrorDialog: AppCompatAlertDialog? = null
     private var cloudflareDialog: AppCompatAlertDialog? = null
     private var subtitleDialog: AppCompatAlertDialog? = null
+    private var pipBlockedDialog: AppCompatAlertDialog? = null
     private var subtitleJob: Job? = null
     private var supplementalSubtitles: List<SubtitleItem> = emptyList()
     private var providersWithoutStreams: List<String> = emptyList()
@@ -639,16 +644,102 @@ class MobileDirectStreamActivity : ComponentActivity() {
             if (showFallbackDialog) showExitConfirmation()
             return
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            isEnteringPictureInPicture = true
+        if (!isPictureInPictureSupported()) {
+            if (showFallbackDialog) showExitConfirmation()
+            return
+        }
+        // Picture-in-picture is a special app access, so a blocked system switch
+        // can only be changed in settings; there is nothing to prompt for here.
+        if (isPictureInPictureBlockedBySystem()) {
+            if (showFallbackDialog) showPictureInPictureBlockedDialog()
+            return
+        }
+        isEnteringPictureInPicture = true
+        val entering = runCatching {
             enterPictureInPictureMode(
                 PictureInPictureParams.Builder()
                     .setAspectRatio(Rational(16, 9))
                     .build()
             )
-        } else {
+        }.getOrElse { error ->
+            Log.w("MobileDirectStream", "Could not enter picture-in-picture", error)
+            false
+        }
+        if (!entering) {
+            // Only the mode-changed callback clears this flag, and it never runs
+            // when the request is rejected, which would otherwise leave playback
+            // running with no window to control it.
+            isEnteringPictureInPicture = false
             if (showFallbackDialog) showExitConfirmation()
         }
+    }
+
+    private fun isPictureInPictureSupported(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+    /**
+     * Picture-in-picture is a special app access rather than a runtime permission,
+     * so the app-op behind the settings switch is the only signal available. Only
+     * an explicit ignore counts as blocked; the default mode means the user has
+     * never touched the switch.
+     */
+    private fun isPictureInPictureBlockedBySystem(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        val appOps = getSystemService(AppOpsManager::class.java) ?: return false
+        @Suppress("DEPRECATION")
+        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            appOps.unsafeCheckOpNoThrow(
+                AppOpsManager.OPSTR_PICTURE_IN_PICTURE,
+                Process.myUid(),
+                packageName
+            )
+        } else {
+            appOps.checkOpNoThrow(
+                AppOpsManager.OPSTR_PICTURE_IN_PICTURE,
+                Process.myUid(),
+                packageName
+            )
+        }
+        return mode == AppOpsManager.MODE_IGNORED
+    }
+
+    private fun openPictureInPictureSettings() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val packageUri = Uri.parse("package:$packageName")
+        val opened = runCatching {
+            startActivity(Intent(Settings.ACTION_PICTURE_IN_PICTURE_SETTINGS, packageUri))
+        }.isSuccess
+        if (opened) return
+        // Some OEM builds do not expose the per-app picture-in-picture screen.
+        runCatching {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri))
+        }.onFailure { error ->
+            Log.w("MobileDirectStream", "Could not open picture-in-picture settings", error)
+        }
+    }
+
+    private fun showPictureInPictureBlockedDialog() {
+        if (isFinishing || isDestroyed || pipBlockedDialog?.isShowing == true) return
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.pip_blocked_title)
+            .setMessage(R.string.pip_blocked_message)
+            .setPositiveButton(R.string.pip_blocked_open_settings) { currentDialog, _ ->
+                currentDialog.dismiss()
+                openPictureInPictureSettings()
+            }
+            .setNegativeButton(R.string.pip_blocked_not_now) { currentDialog, _ ->
+                currentDialog.dismiss()
+            }
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AppCompatAlertDialog.BUTTON_POSITIVE)?.requestFocus()
+        }
+        dialog.setOnDismissListener {
+            if (pipBlockedDialog === dialog) pipBlockedDialog = null
+        }
+        pipBlockedDialog = dialog
+        dialog.show()
     }
 
     private fun rotatePlayer() {
@@ -680,6 +771,9 @@ class MobileDirectStreamActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // A rejected transition never delivers the mode-changed callback, and a
+        // resumed player that is not in PiP cannot still be entering it.
+        if (!isPictureInPicture) isEnteringPictureInPicture = false
         if (::engine.isInitialized && wasPlayingBeforePause) {
             wasPlayingBeforePause = false
             engine.resume()
