@@ -110,7 +110,7 @@ object UpdateUtil {
             } else {
                 JSONArray()
             }
-            val summaries = buildList {
+            val summaries = buildList<GitHubCommitSummary> {
                 for (index in 0 until minOf(2, commits.length())) {
                     val item = commits.optJSONObject(index) ?: continue
                     val commit = item.optJSONObject("commit") ?: JSONObject()
@@ -118,11 +118,11 @@ object UpdateUtil {
                     val author = item.optJSONObject("author")?.optString("login").orEmpty()
                         .ifBlank { commit.optJSONObject("author")?.optString("name").orEmpty() }
                         .ifBlank { "unknown" }
-                    summaries += GitHubCommitSummary(
+                    add(GitHubCommitSummary(
                         sha = item.optString("sha", "").take(7),
                         message = message.ifBlank { "Commit" },
                         author = author
-                    )
+                    ))
                 }
             }
             GitHubReleaseMetadata(
