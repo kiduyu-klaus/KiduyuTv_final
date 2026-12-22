@@ -2,6 +2,7 @@ package com.kiduyuk.klausk.kiduyutv.util
 
 import android.app.Activity
 import android.content.Context
+import android.content.SharedPreferences
 import android.util.Log
 import com.google.android.ump.ConsentForm
 import com.google.android.ump.ConsentInformation
@@ -19,8 +20,8 @@ import org.json.JSONObject
  * Required for EEA users before showing ads.
  *
  * After UMP resolves, Start.io receives its documented `pas` personalization
- * flag. Unity Ads reads UMP's IAB TCF string when Unity is enabled as a vendor
- * in the published UMP message.
+ * flag and Unity Ads receives its consent, non-behavioural, and US opt-out
+ * flags. Unity also forwards the TC string, but only when UMP actually ran.
  */
 object ConsentManager {
 
@@ -28,6 +29,16 @@ object ConsentManager {
     // Current IAB GVL v3 entry (vendor-list version 183, 2026-10-29).
     // Keep this aligned with Start.io's registered TCF vendor entry.
     private const val START_IO_TCF_VENDOR_ID = 1216
+
+    private const val TCF_GDPR_APPLIES_KEY = "IABTCF_gdprApplies"
+    private const val TCF_PURPOSE_CONSENTS_KEY = "IABTCF_PurposeConsents"
+    private const val TCF_VENDOR_CONSENTS_KEY = "IABTCF_VendorConsents"
+    private const val TCF_TC_STRING_KEY = "IABTCF_TCString"
+    private const val US_PRIVACY_STRING_KEY = "IABUSPrivacy_String"
+
+    /** TCF purposes gating personalized ads: storage, ad selection, measurement. */
+    private val PERSONALIZATION_PURPOSE_IDS = listOf(1, 3, 4)
+
     @Volatile private var consentResolved = false
     @Volatile private var consentFlowCompleted = false
     @Volatile private var consentInformation: ConsentInformation? = null
@@ -53,7 +64,10 @@ object ConsentManager {
             if (formError != null) {
                 Log.w(TAG, "Consent gathering completed with error: ${formError.message}")
             }
-            if (consentResolved && canRequestAds(activity)) {
+            if (consentResolved) {
+                // Propagate refusals too: every network must learn that
+                // personalization is no longer permitted, not just the ones
+                // that were allowed to request before.
                 propagateConsentToAllNetworks(activity)
             }
             onComplete()
@@ -131,8 +145,26 @@ object ConsentManager {
     fun hasCompletedConsentFlow(): Boolean = consentFlowCompleted
 
     /**
-     * Refreshes Start.io's explicit personalization flag after UMP resolves.
-     * Unity Ads consumes the stored IAB TCF string directly.
+     * True when the viewer answered the UMP form and refused ad consent.
+     *
+     * [hasCompletedConsentFlow] cannot tell that refusal apart from a device
+     * where UMP never ran at all (Fire OS without Play Services), which is why
+     * the Fire TV fallback in [AdEligibility] needs this separate signal.
+     */
+    fun hasUserDeclinedAds(context: Context): Boolean {
+        return try {
+            val info = getConsentInformation(context)
+            !info.canRequestAds() &&
+                info.consentStatus == ConsentInformation.ConsentStatus.OBTAINED
+        } catch (error: Exception) {
+            Log.w(TAG, "Unable to read the consent status", error)
+            false
+        }
+    }
+
+    /**
+     * Refreshes each network's explicit consent flags after UMP resolves.
+     * Unity Ads also consumes the stored IAB TCF string directly.
      *
      * Wortise is inactive in the current app configuration and retains its own
      * consent flow if it is enabled in a future release.
@@ -145,8 +177,10 @@ object ConsentManager {
         // change reaches a Start.io SDK that is already running.
         StartAppAdManager.applyConsent(context)
 
-        // Unity Ads 4.21 consumes the IAB TCF string from a TCF-compliant CMP.
-        // Do not reduce UMP's purpose/vendor choices to a single userConsent bit.
+        // ── Unity Ads ─────────────────────────────────────────────────────
+        // The SDK forwards the TC string, but it is only written when UMP runs.
+        // Explicit flags keep Unity contextual on devices where UMP cannot run.
+        UnityAdManager.applyConsent(context)
 
         // InMobi 11.5.x automatically reads UMP's TCF/GPP CMP signals at
         // initialization; update the in-memory GDPR signal when privacy options
@@ -174,15 +208,12 @@ object ConsentManager {
     /** Builds the GDPR object required by InMobiSdk.init/updateGDPRConsent. */
     fun getInMobiConsentObject(context: Context): JSONObject? {
         return try {
-            val preferences = context.getSharedPreferences(
-                "${context.packageName}_preferences",
-                Context.MODE_PRIVATE
-            )
-            val gdprApplies = preferences.all["IABTCF_gdprApplies"]?.toString()
+            val preferences = umpPreferences(context)
+            val gdprApplies = preferences.all[TCF_GDPR_APPLIES_KEY]?.toString()
                 ?: return null
             val consent = JSONObject()
                 .put(InMobiSdk.IM_GDPR_CONSENT_GDPR_APPLIES, gdprApplies)
-            val tcString = preferences.all["IABTCF_TCString"]?.toString().orEmpty()
+            val tcString = preferences.all[TCF_TC_STRING_KEY]?.toString().orEmpty()
             if (tcString.isNotBlank()) {
                 consent.put(InMobiSdk.IM_GDPR_CONSENT_IAB, tcString)
                 consent.put(InMobiSdk.IM_GDPR_CONSENT_AVAILABLE, true)
@@ -249,11 +280,8 @@ object ConsentManager {
      */
     fun canShowStartIoPersonalizedAds(context: Context): Boolean {
         return try {
-            val preferences = context.getSharedPreferences(
-                "${context.packageName}_preferences",
-                Context.MODE_PRIVATE
-            )
-            when (preferences.all["IABTCF_gdprApplies"]?.toString()) {
+            val preferences = umpPreferences(context)
+            when (preferences.all[TCF_GDPR_APPLIES_KEY]?.toString()) {
                 // Start.io's own guidance requires this flag for GDPR-covered users.
                 // Outside GDPR, no affirmative consent flag is required by that guidance.
                 "0" -> return true
@@ -261,14 +289,9 @@ object ConsentManager {
                 else -> return false
             }
 
-            val all = preferences.all
-            val purposeConsents = all["IABTCF_PurposeConsents"]?.toString().orEmpty()
-            val vendorConsents = all["IABTCF_VendorConsents"]?.toString().orEmpty()
-            val purposesAllowed = listOf(1, 3, 4).all { purposeId ->
-                purposeConsents.getOrNull(purposeId - 1) == '1'
-            }
+            val vendorConsents = preferences.all[TCF_VENDOR_CONSENTS_KEY]?.toString().orEmpty()
             val startIoVendorAllowed = vendorConsents.getOrNull(START_IO_TCF_VENDOR_ID - 1) == '1'
-            val personalized = purposesAllowed && startIoVendorAllowed
+            val personalized = hasPersonalizationPurposes(preferences) && startIoVendorAllowed
             if (!personalized) {
                 Log.i(TAG, "Start.io personalization denied by UMP purpose/vendor consent")
             }
@@ -278,6 +301,74 @@ object ConsentManager {
             false
         }
     }
+
+    /**
+     * Consent flags for Unity Ads 4.21.
+     *
+     * The SDK has no consent-mode object; it exposes `setUserConsent`,
+     * `setNonBehavioral`, and `setUserOptOut`, and separately forwards the TC
+     * string. The TC string is only written when UMP runs, so these flags are
+     * what keep Unity contextual on devices where UMP cannot run at all.
+     */
+    data class UnityConsentSignals(
+        val userConsent: Boolean,
+        val nonBehavioral: Boolean,
+        val userOptOut: Boolean
+    )
+
+    /**
+     * Builds Unity's consent flags from UMP's stored privacy state.
+     * Personalization fails closed to contextual ads whenever UMP recorded no
+     * affirmative decision.
+     */
+    fun unityConsentSignals(context: Context): UnityConsentSignals {
+        val optedOut = hasOptedOutOfSale(context)
+        val personalized = !optedOut && canShowPersonalizedAds(context)
+        return UnityConsentSignals(
+            userConsent = personalized,
+            nonBehavioral = !personalized,
+            userOptOut = optedOut
+        )
+    }
+
+    private fun canShowPersonalizedAds(context: Context): Boolean {
+        return try {
+            val preferences = umpPreferences(context)
+            when (preferences.all[TCF_GDPR_APPLIES_KEY]?.toString()) {
+                "1" -> hasPersonalizationPurposes(preferences)
+                "0" -> true
+                else -> false
+            }
+        } catch (error: Exception) {
+            Log.w(TAG, "Unable to read TCF personalization consent", error)
+            false
+        }
+    }
+
+    private fun hasPersonalizationPurposes(preferences: SharedPreferences): Boolean {
+        val purposeConsents = preferences.all[TCF_PURPOSE_CONSENTS_KEY]?.toString().orEmpty()
+        return PERSONALIZATION_PURPOSE_IDS.all { purposeId ->
+            purposeConsents.getOrNull(purposeId - 1) == '1'
+        }
+    }
+
+    /**
+     * True when the IAB US Privacy string records a sale opt-out.
+     * The format is `1YNN`, where position three is the opt-out-of-sale flag.
+     */
+    private fun hasOptedOutOfSale(context: Context): Boolean {
+        return try {
+            val usPrivacy = umpPreferences(context).all[US_PRIVACY_STRING_KEY]?.toString().orEmpty()
+            usPrivacy.length >= 3 && usPrivacy[2].equals('Y', ignoreCase = true)
+        } catch (error: Exception) {
+            Log.w(TAG, "Unable to read the US privacy string", error)
+            false
+        }
+    }
+
+    /** UMP writes its IAB privacy signals into this preferences file. */
+    private fun umpPreferences(context: Context): SharedPreferences =
+        context.getSharedPreferences("${context.packageName}_preferences", Context.MODE_PRIVATE)
 
     /**
      * Resets consent status (for testing purposes).

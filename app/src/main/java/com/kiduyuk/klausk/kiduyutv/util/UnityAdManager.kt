@@ -92,6 +92,30 @@ object UnityAdManager {
     private fun shouldShowAds(context: Context): Boolean =
         AdEligibility.canRequestNetwork(context, AdsConfigurationManager.Network.UNITY_ADS)
 
+    /**
+     * Pushes UMP's privacy state into Unity Ads' own consent flags.
+     *
+     * Unity Ads 4.21 has no consent-mode object. It exposes these three setters
+     * and separately forwards the TC string, which only exists when UMP ran.
+     * Without them Unity has no local consent signal at all on a device where
+     * the UMP form never ran.
+     */
+    fun applyConsent(context: Context) {
+        runCatching {
+            val signals = ConsentManager.unityConsentSignals(context)
+            UnityAds.setUserConsent(signals.userConsent)
+            UnityAds.setNonBehavioral(signals.nonBehavioral)
+            UnityAds.setUserOptOut(signals.userOptOut)
+            Log.i(
+                TAG,
+                "Unity consent applied: userConsent=${signals.userConsent} " +
+                    "nonBehavioral=${signals.nonBehavioral} userOptOut=${signals.userOptOut}"
+            )
+        }.onFailure { error ->
+            Log.w(TAG, "Unable to apply Unity consent signals", error)
+        }
+    }
+
     private fun scheduleInitializationRetry(context: Context, reason: String) {
         if (!initializationRetryScheduled.compareAndSet(false, true)) return
         Log.w(TAG, "Scheduling Unity Ads initialization retry in ${INITIALIZATION_RETRY_DELAY_MS}ms: $reason")
@@ -116,6 +140,9 @@ object UnityAdManager {
             return
         }
         try {
+            // Consent must reach the SDK before the first request, and again
+            // whenever the privacy options form changes it mid-process.
+            applyConsent(context)
             if (isInitialised) {
                 initializationInProgress.set(false)
                 loadFullscreenPlacements()

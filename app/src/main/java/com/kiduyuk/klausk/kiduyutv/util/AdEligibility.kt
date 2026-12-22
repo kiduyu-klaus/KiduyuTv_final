@@ -39,10 +39,18 @@ object AdEligibility {
      * can exist without Google Mobile Ads reporting canRequestAds(). Secondary
      * networks use their non-personalized mode in that case. AdMob continues
      * to use [canRequestAds] and is never enabled by this method.
+     *
+     * A viewer who answered the form and refused consent is not covered by
+     * that exception: the missing Play Services, not the refusal, is what the
+     * fallback exists for.
      */
     fun canRequestSecondaryAds(context: Context): Boolean {
         if (SettingsManager(context).isAdsDisabled()) return false
         return try {
+            if (ConsentManager.hasUserDeclinedAds(context)) {
+                Log.i(TAG, "Secondary ad request suppressed because the viewer declined consent")
+                return false
+            }
             canRequestAds(context) ||
                 (UpdateUtil.isFireTvDevice(context) && ConsentManager.hasCompletedConsentFlow())
         } catch (error: Exception) {
@@ -76,6 +84,7 @@ object AdEligibility {
         val hasGooglePlayServices = canRequest &&
             (AdsConfigurationManager.Network.ADMOB in enabledNetworks) &&
             hasGooglePlayServices(context)
+        val userDeclined = ConsentManager.hasUserDeclinedAds(context)
         return enabledNetworks.any { network ->
             isNetworkEligible(
                 network = network,
@@ -83,7 +92,8 @@ object AdEligibility {
                 hasGooglePlayServices = hasGooglePlayServices,
                 canRequestAds = canRequest,
                 isFireTv = fireTv && network != AdsConfigurationManager.Network.ADMOB,
-                consentFlowCompleted = consentCompleted
+                consentFlowCompleted = consentCompleted,
+                userDeclinedAds = userDeclined
             )
         }
     }
@@ -104,7 +114,8 @@ object AdEligibility {
                 (canRequest && hasGooglePlayServices(context)),
             canRequestAds = canRequest,
             isFireTv = isFireTv,
-            consentFlowCompleted = consentCompleted
+            consentFlowCompleted = consentCompleted,
+            userDeclinedAds = ConsentManager.hasUserDeclinedAds(context)
         )
     }
 
@@ -132,9 +143,14 @@ object AdEligibility {
         hasGooglePlayServices: Boolean,
         canRequestAds: Boolean,
         isFireTv: Boolean,
-        consentFlowCompleted: Boolean
+        consentFlowCompleted: Boolean,
+        userDeclinedAds: Boolean = false
     ): Boolean {
         if (!enabled) return false
+        // A refusal is final for every network. The Fire TV exception below
+        // exists for devices where UMP cannot run, not for a viewer who
+        // answered the form and said no.
+        if (userDeclinedAds) return false
         return when (network) {
             AdsConfigurationManager.Network.ADMOB -> canRequestAds && hasGooglePlayServices
             else -> canRequestAds || (isFireTv && consentFlowCompleted)
