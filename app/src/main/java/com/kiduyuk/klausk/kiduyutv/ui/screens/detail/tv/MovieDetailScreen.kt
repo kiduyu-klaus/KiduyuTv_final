@@ -515,7 +515,7 @@ fun MovieDetailScreen(
                 }
 
                 item {
-                    SectionNativeAd(tvFocusable = true)
+                    SectionNativeAd()
                 }
 
                 // Bottom spacing

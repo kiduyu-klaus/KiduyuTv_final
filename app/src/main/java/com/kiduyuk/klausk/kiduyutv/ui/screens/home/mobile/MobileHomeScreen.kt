@@ -63,7 +63,6 @@ import com.kiduyuk.klausk.kiduyutv.data.model.Movie
 import com.kiduyuk.klausk.kiduyutv.data.model.TvShow
 import com.kiduyuk.klausk.kiduyutv.data.model.WatchHistoryItem
 import com.kiduyuk.klausk.kiduyutv.data.repository.MyListManager
-import com.kiduyuk.klausk.kiduyutv.ui.components.SectionNativeAd
 import com.kiduyuk.klausk.kiduyutv.ui.components.HeroCarouselItem
 import com.kiduyuk.klausk.kiduyutv.ui.components.buildHeroCarouselItems
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileBottomNavigation
@@ -338,8 +337,6 @@ fun MobileHomeScreen(
                         }
                     }
 
-                    item { SectionNativeAd() }
-
                     // Trending TV Shows
                     if (uiState.trendingTvShows.isNotEmpty()) {
                         item {
@@ -356,8 +353,6 @@ fun MobileHomeScreen(
                             }
                         }
                     }
-
-                    item { SectionNativeAd() }
 
                     // Popular Companies
                     if (uiState.popularCompanies.isNotEmpty()) {
@@ -384,8 +379,6 @@ fun MobileHomeScreen(
                             }
                         }
                     }
-
-                    item { SectionNativeAd() }
 
                     // Top Rated Movies
                     if (uiState.latestMovies.isNotEmpty()) {
@@ -417,8 +410,6 @@ fun MobileHomeScreen(
                             )
                         }
                     }
-
-                    item { SectionNativeAd() }
 
                     if (uiState.oscarWinners2026.isNotEmpty()) {
                         item {
@@ -452,8 +443,6 @@ fun MobileHomeScreen(
                         }
                     }
 
-                    item { SectionNativeAd() }
-
                     if (uiState.popularHorror.isNotEmpty()) {
                         item {
                             MobileCategoryRow("Popular Horror", uiState.popularHorror) { movie ->
@@ -470,8 +459,6 @@ fun MobileHomeScreen(
                         }
                     }
 
-                    item { SectionNativeAd() }
-
                     if (uiState.jamesBondCollection.isNotEmpty()) {
                         item {
                             MobileCategoryRow("James Bond Collection", uiState.jamesBondCollection) { movie ->
@@ -487,8 +474,6 @@ fun MobileHomeScreen(
                             }
                         }
                     }
-
-                    item { SectionNativeAd() }
 
                     // Time Travel Movies
                     if (uiState.timeTravelMovies.isNotEmpty()) {
@@ -508,8 +493,6 @@ fun MobileHomeScreen(
                         }
                     }
 
-                    item { SectionNativeAd() }
-
                     if (uiState.hallmarkMovies.isNotEmpty()) {
                         item {
                             MobileCategoryRow("Hallmark Movies", uiState.hallmarkMovies) { movie ->
@@ -525,8 +508,6 @@ fun MobileHomeScreen(
                             }
                         }
                     }
-
-                    item { SectionNativeAd() }
 
                     if (uiState.bestSitcoms.isNotEmpty()) {
                         item {
@@ -544,8 +525,6 @@ fun MobileHomeScreen(
                         }
                     }
 
-                    item { SectionNativeAd() }
-
                     if (uiState.spyMovies.isNotEmpty()) {
                         item {
                             MobileCategoryRow("CIA & Mossad Spies", uiState.spyMovies) { movie ->
@@ -561,8 +540,6 @@ fun MobileHomeScreen(
                             }
                         }
                     }
-
-                    item { SectionNativeAd() }
 
                     if (uiState.christianMovies.isNotEmpty()) {
                         item {
@@ -595,10 +572,6 @@ fun MobileHomeScreen(
                             }
                         }
                     }
-
-                    item { SectionNativeAd() }
-
-
 
                     //Spacer(modifier = Modifier.height(16.dp))
                 }

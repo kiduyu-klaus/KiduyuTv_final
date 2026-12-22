@@ -835,6 +835,11 @@ object AdManager {
     /**
      * Loads a prepared AdView only after Mobile Ads and mediation adapters are
      * initialized. A disposed banner is ignored when a queued request is replayed.
+     *
+     * [onSkipped] fires when the request cannot run any more, so the caller can
+     * advance its fallback chain instead of leaving an empty slot. That includes
+     * the case where the AdView lost its parent while this request was queued
+     * behind initialisation.
      */
     fun loadBannerAdView(adView: AdView, onSkipped: () -> Unit = {}) {
         if (!shouldShowAds(adView.context)) {
@@ -843,11 +848,12 @@ object AdManager {
             return
         }
         runWhenInitialized {
-            if (adView.parent != null && shouldShowAds(adView.context)) {
-                adView.loadAd(AdRequest.Builder().build())
-            } else if (!shouldShowAds(adView.context)) {
+            if (!shouldShowAds(adView.context) || adView.parent == null) {
+                Log.i(TAG, "AdMob banner request skipped - host no longer available")
                 onSkipped()
+                return@runWhenInitialized
             }
+            adView.loadAd(AdRequest.Builder().build())
         }
     }
 

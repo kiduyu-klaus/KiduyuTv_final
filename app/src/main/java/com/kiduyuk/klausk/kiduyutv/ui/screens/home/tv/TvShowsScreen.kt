@@ -186,7 +186,7 @@ fun TvShowsScreen(
                         )
                     }
 
-                    SectionNativeAd(tvFocusable = true)
+                    SectionNativeAd()
 
                     // Content Row for Best Sitcoms Ever
                     if (uiState.bestSitcoms.isNotEmpty()) {
@@ -236,7 +236,7 @@ fun TvShowsScreen(
                         }
                     }
 
-                    SectionNativeAd(tvFocusable = true)
+                    SectionNativeAd()
 
                     Spacer(modifier = Modifier.height(15.dp))
                 }

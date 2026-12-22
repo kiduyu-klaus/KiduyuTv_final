@@ -372,8 +372,9 @@ object InMobiAdManager {
         }
     }
 
-    fun destroyBanner() {
+    fun destroyBanner(container: ViewGroup? = null) {
         runOnMain {
+            if (container != null && banner?.parent !== container) return@runOnMain
             bannerRequestId.incrementAndGet()
             val oldBanner = banner
             banner = null

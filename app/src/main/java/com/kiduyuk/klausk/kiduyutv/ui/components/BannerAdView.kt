@@ -5,20 +5,22 @@ import android.content.Context
 import android.util.Log
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.google.android.gms.ads.AdSize
@@ -38,9 +40,7 @@ fun BannerAdView(modifier: Modifier = Modifier) {
     val isPreviewMode = LocalInspectionMode.current
     val context: Context = LocalContext.current
     val activity = context as? Activity
-    val screenWidthPx = LocalWindowInfo.current.containerSize.width
     val density = LocalResources.current.displayMetrics.density
-    val screenWidthDp = (screenWidthPx / density).toInt().takeIf { it > 0 } ?: 360
     val adManagerInitialized = AdManager.isInitialisedState.collectAsState().value
     val adsConfigLoaded = AdsConfigurationManager.configState.collectAsState().value != null
     val consentFlowCompleted = ConsentManager.consentFlowCompletedState.collectAsState().value
@@ -62,19 +62,16 @@ fun BannerAdView(modifier: Modifier = Modifier) {
     }
 
     val containerRef = remember { mutableStateOf<FrameLayout?>(null) }
-    val adView = remember(context, screenWidthDp) {
-        AdView(context).apply {
-            adUnitId = AdUnitIds.PHONE_BANNER
-            setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, screenWidthDp))
-        }
+    var containerWidthPx by remember { mutableIntStateOf(0) }
+    val adView = remember(context) {
+        AdView(context).apply { adUnitId = AdUnitIds.PHONE_BANNER }
     }
 
     AndroidView(
-        modifier = modifier.wrapContentSize(),
+        modifier = modifier.onSizeChanged { containerWidthPx = it.width },
         factory = { ctx ->
             FrameLayout(ctx).apply {
-                val bannerContainer = this
-                containerRef.value = bannerContainer
+                containerRef.value = this
                 if (activity == null) {
                     Log.w(TAG, "No Activity available for the banner request")
                 }
@@ -85,18 +82,21 @@ fun BannerAdView(modifier: Modifier = Modifier) {
     val bannerContainer = containerRef.value
     LaunchedEffect(
         bannerContainer,
+        containerWidthPx,
         canRequestAds,
         adManagerInitialized,
         adsConfigLoaded,
         consentFlowCompleted
     ) {
-        if (adsConfigLoaded && activity != null && bannerContainer != null && canRequestAds) {
-            BannerFallbackDispatcher.load(
-                activity = activity,
-                container = bannerContainer,
-                adMobView = adView
-            )
-        }
+        if (bannerContainer == null || activity == null) return@LaunchedEffect
+        if (!adsConfigLoaded || !canRequestAds || containerWidthPx <= 0) return@LaunchedEffect
+        val widthDp = (containerWidthPx / density).toInt()
+        adView.setAdSize(adaptiveBannerSize(context, widthDp))
+        BannerFallbackDispatcher.load(
+            activity = activity,
+            container = bannerContainer,
+            adMobView = adView
+        )
     }
 
     LifecycleResumeEffect(adView) {
@@ -108,19 +108,32 @@ fun BannerAdView(modifier: Modifier = Modifier) {
     // leaves the composition, not during ordinary recomposition.
     DisposableEffect(Unit) {
         onDispose {
-            containerRef.value?.let { BannerFallbackDispatcher.cancel(it) }
+            val container = containerRef.value
+            container?.let { BannerFallbackDispatcher.cancel(it) }
 
-            // This host is the sole mobile banner container. Release provider
-            // state here so a later screen cannot receive a stale view/callback.
-            UnityAdManager.destroyBanner()
-            WortiseAdManager.destroyBanner()
-            InMobiAdManager.destroyBanner()
+            // Only this host's placement is released. Another host may be
+            // showing a banner from the same network at the same time.
+            UnityAdManager.destroyBanner(container)
+            WortiseAdManager.destroyBanner(container)
+            InMobiAdManager.destroyBanner(container)
 
-            containerRef.value?.removeAllViews()
+            container?.removeAllViews()
             containerRef.value = null
             adView.destroy()
         }
     }
 }
 
+/**
+ * AdMob will not render an adaptive banner wider than the space it is given,
+ * so the size has to come from the container rather than the window.
+ */
+private fun adaptiveBannerSize(context: Context, containerWidthDp: Int): AdSize {
+    if (containerWidthDp < MIN_ADAPTIVE_WIDTH_DP) return AdSize.BANNER
+    return runCatching {
+        AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, containerWidthDp)
+    }.getOrNull() ?: AdSize.BANNER
+}
+
+private const val MIN_ADAPTIVE_WIDTH_DP = 320
 private const val TAG = "BannerAdView"

@@ -121,7 +121,7 @@ object BannerFallbackDispatcher {
             mainHandler.postDelayed({
                 if (isCurrent(INMOBI_STAGE)) {
                     Log.w(TAG, "InMobi banner timed out; no banner provider succeeded")
-                    InMobiAdManager.destroyBanner()
+                    InMobiAdManager.destroyBanner(container)
                     finish(INMOBI_STAGE, "inmobi", "timed_out", clearContainer = true)
                 }
             }, PROVIDER_TIMEOUT_MS)
@@ -132,7 +132,7 @@ object BannerFallbackDispatcher {
                 onFailed = {
                     onMain {
                         if (move(INMOBI_STAGE, COMPLETE_STAGE)) {
-                            InMobiAdManager.destroyBanner()
+                            InMobiAdManager.destroyBanner(container)
                             container.removeAllViews()
                             synchronized(activeRequests) {
                                 if (activeRequests[container] === stage) activeRequests.remove(container)
@@ -182,11 +182,21 @@ object BannerFallbackDispatcher {
                 if (move(UNITY_STAGE, ADMOB_STAGE)) loadAdMobAfterUnity?.invoke()
                 return
             }
+            // A Unity banner cannot serve before its SDK finishes initialising,
+            // and waiting for that costs up to the 11s initialization window.
+            // When AdMob can fill instead, do not block the first impression.
+            if (!UnityAdManager.isInitialised &&
+                AdEligibility.canRequestNetwork(activity, AdsConfigurationManager.Network.ADMOB)
+            ) {
+                Log.i(TAG, "Unity SDK not initialised; starting the chain with AdMob")
+                if (move(UNITY_STAGE, ADMOB_STAGE)) loadAdMobAfterUnity?.invoke()
+                return
+            }
             Log.i(TAG, "Banner fallback: Unity")
             mainHandler.postDelayed({
                 if (move(UNITY_STAGE, ADMOB_STAGE)) {
                     Log.w(TAG, "Unity banner timed out; advancing to AdMob")
-                    UnityAdManager.destroyBanner()
+                    UnityAdManager.destroyBanner(container)
                     container.removeAllViews()
                     loadAdMobAfterUnity?.invoke()
                 }
@@ -197,7 +207,7 @@ object BannerFallbackDispatcher {
                 onFailed = {
                     onMain {
                         if (move(UNITY_STAGE, ADMOB_STAGE)) {
-                            UnityAdManager.destroyBanner()
+                            UnityAdManager.destroyBanner(container)
                             container.removeAllViews()
                             loadAdMobAfterUnity?.invoke()
                         }

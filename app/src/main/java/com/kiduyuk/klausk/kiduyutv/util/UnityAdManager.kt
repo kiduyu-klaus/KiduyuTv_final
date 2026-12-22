@@ -439,12 +439,17 @@ object UnityAdManager {
 
     /**
      * Destroys the current Unity banner and removes it from its parent.
-     * Call when the banner is no longer needed (e.g. Composable disposal).
+     *
+     * Pass the host [container] when the caller owns one placement: several
+     * hosts can be alive at once, and a host that leaves the screen must not
+     * tear down a banner rendered into a different container.
      */
-    fun destroyBanner() {
+    fun destroyBanner(container: ViewGroup? = null) {
         val generation = bannerGeneration.incrementAndGet()
         runOnMain {
-            if (bannerGeneration.get() == generation) clearCurrentBanner()
+            if (bannerGeneration.get() != generation) return@runOnMain
+            if (container != null && currentBannerAd?.view?.parent !== container) return@runOnMain
+            clearCurrentBanner()
         }
     }
 

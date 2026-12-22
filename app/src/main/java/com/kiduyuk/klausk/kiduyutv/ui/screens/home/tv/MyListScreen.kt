@@ -990,7 +990,7 @@ fun MyListScreen(
                     // list still receives one unobtrusive placement at its end.
                     if (chunk.size == 10 || currentList.size < 10) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            SectionNativeAd(tvFocusable = true)
+                            SectionNativeAd()
                         }
                     }
                     }

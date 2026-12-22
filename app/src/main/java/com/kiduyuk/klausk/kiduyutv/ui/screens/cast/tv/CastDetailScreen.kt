@@ -588,7 +588,7 @@ private fun CastDetailContent(
                         // Keep ads predictable: one after every ten visual rows, or
                         // at the bottom when the entire filmography is shorter.
                         if ((rowIndex + 1) % 10 == 0 || (rows.size < 10 && rowIndex == rows.lastIndex)) {
-                            SectionNativeAd(tvFocusable = true)
+                            SectionNativeAd()
                         }
                     }
                 }

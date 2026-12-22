@@ -207,7 +207,7 @@ fun MoviesScreen(
                     }
 
                     // Keep the first in-feed ad after three catalog sections.
-                    SectionNativeAd(tvFocusable = true)
+                    SectionNativeAd()
 
                     // Content Row for Top Rated Movies
                     if (uiState.latestMovies.isNotEmpty()) {
@@ -257,7 +257,7 @@ fun MoviesScreen(
                         }
                     }
 
-                    SectionNativeAd(tvFocusable = true)
+                    SectionNativeAd()
 
                     // Content Row for Movies Based on True Stories
                     if (uiState.trueStoryMovies.isNotEmpty()) {
@@ -323,7 +323,7 @@ fun MoviesScreen(
                         }
                     }
 
-                    SectionNativeAd(tvFocusable = true)
+                    SectionNativeAd()
 
                     // Content Row for Time Travel Movies
                     if (uiState.timeTravelMovies.isNotEmpty()) {
@@ -341,7 +341,7 @@ fun MoviesScreen(
                         }
                     }
 
-                    SectionNativeAd(tvFocusable = true)
+                    SectionNativeAd()
 
                     // Content Row for Christian Movies
                     if (uiState.christianMovies.isNotEmpty()) {

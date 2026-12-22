@@ -553,7 +553,7 @@ fun TvShowDetailScreen(
                 }
 
                 item {
-                    SectionNativeAd(tvFocusable = true)
+                    SectionNativeAd()
                 }
 
                 // Bottom spacing

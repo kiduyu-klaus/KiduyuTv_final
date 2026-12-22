@@ -430,7 +430,7 @@ private fun HomeContent(
                         )
                     }
                     // Several catalog rows precede this native in-feed placement.
-                    SectionNativeAd(tvFocusable = true)
+                    SectionNativeAd()
 
                     // Content Row for Movies Trending This Week.
                     if (uiState.trendingMoviesThisWeek.isNotEmpty()) {
@@ -505,7 +505,7 @@ private fun HomeContent(
                         )
                     }
 
-                    SectionNativeAd(tvFocusable = true)
+                    SectionNativeAd()
 
                     when {
                         // Secondary requests are coordinated with the primary
@@ -596,7 +596,7 @@ private fun HomeContent(
                         }
                     }
 
-                    SectionNativeAd(tvFocusable = true)
+                    SectionNativeAd()
 
                     if (uiState.popularHorror.isNotEmpty()) {
                         ContentRow(

@@ -297,8 +297,10 @@ object WortiseAdManager {
     }
 
     /** Call from the host Activity's onDestroy(). */
-    fun destroyBanner() {
-        currentBannerAd?.destroy()
+    fun destroyBanner(container: ViewGroup? = null) {
+        val ad = currentBannerAd
+        if (container != null && ad != null && ad.parent !== container) return
+        ad?.destroy()
         currentBannerAd = null
         pendingBannerRequest = null
     }

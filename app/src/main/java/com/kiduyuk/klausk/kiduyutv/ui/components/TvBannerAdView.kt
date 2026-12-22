@@ -130,11 +130,12 @@ fun TvBannerAdView(modifier: Modifier = Modifier) {
 
     DisposableEffect(adView) {
         onDispose {
-            containerRef.value?.let { BannerFallbackDispatcher.cancel(it) }
-            UnityAdManager.destroyBanner()
-            WortiseAdManager.destroyBanner()
-            InMobiAdManager.destroyBanner()
-            containerRef.value?.removeAllViews()
+            val container = containerRef.value
+            container?.let { BannerFallbackDispatcher.cancel(it) }
+            UnityAdManager.destroyBanner(container)
+            WortiseAdManager.destroyBanner(container)
+            InMobiAdManager.destroyBanner(container)
+            container?.removeAllViews()
             containerRef.value = null
             adView.destroy()
         }
