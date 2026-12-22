@@ -1107,7 +1107,12 @@ class SplashActivity : ComponentActivity() {
                 modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp))
             )
             Column(Modifier.weight(1f)) {
-                Text(update.updateTitle.ifBlank { "Update available" }, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    text = update.updateTitle.ifBlank { "Update available" },
+                    color = Color(0xFFF7EEF0),
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
                 Text(
                     "A newer ${getDeviceTypeString()} version is available • ${update.author.ifBlank { "unknown" }} • $releaseTime",
                     color = Color(0xFFC3B3B7),
@@ -1145,7 +1150,7 @@ class SplashActivity : ComponentActivity() {
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Icon(icon, null, tint = Color(0xFFFF5A63), modifier = Modifier.size(15.dp))
-                Text(text, fontSize = 11.sp, maxLines = 1)
+                Text(text, color = Color(0xFFF7EEF0), fontSize = 11.sp, maxLines = 1)
             }
         }
     }
@@ -1160,16 +1165,21 @@ class SplashActivity : ComponentActivity() {
                 .focusable()
                 .padding(14.dp)
         ) {
-            Text(update.updateTitle, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(
+                text = update.updateTitle,
+                color = Color(0xFFF7EEF0),
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold
+            )
             Text("${update.tag.ifBlank { "latest" }} • release notes", color = Color(0xFFC3B3B7), fontSize = 12.sp)
             Spacer(Modifier.height(10.dp))
-            Text(notes, style = MaterialTheme.typography.bodyMedium)
+            Text(notes, color = Color(0xFFF7EEF0), style = MaterialTheme.typography.bodyMedium)
             update.commits.forEach { commit ->
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.Check, null, tint = Color(0xFFFF5A63), modifier = Modifier.size(18.dp))
                     Column {
-                        Text(commit.message, fontWeight = FontWeight.Medium)
+                        Text(commit.message, color = Color(0xFFF7EEF0), fontWeight = FontWeight.Medium)
                         Text("${commit.sha}  @${commit.author}", color = Color(0xFFC3B3B7), fontSize = 12.sp)
                     }
                 }
@@ -1197,20 +1207,37 @@ class SplashActivity : ComponentActivity() {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 Button(
                     onClick = onExit,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF32282C)),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF32282C),
+                        contentColor = Color(0xFFF7EEF0)
+                    ),
                     shape = RoundedCornerShape(50),
-                    modifier = Modifier.weight(1f)
-                ) { Icon(Icons.Default.Close, null); Spacer(Modifier.width(6.dp)); Text("Exit") }
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                    modifier = Modifier.weight(0.8f).height(48.dp)
+                ) {
+                    Icon(Icons.Default.Close, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Exit", maxLines = 1, fontSize = 14.sp)
+                }
                 Button(
                     onClick = onDownload,
                     enabled = progress == null,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE50914)),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFE50914),
+                        contentColor = Color.White,
+                        disabledContentColor = Color(0xFFC3B3B7)
+                    ),
                     shape = RoundedCornerShape(50),
-                    modifier = Modifier.weight(2f).focusRequester(downloadFocusRequester)
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                    modifier = Modifier.weight(1.5f).height(48.dp).focusRequester(downloadFocusRequester)
                 ) {
-                    Icon(Icons.Default.Download, null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(if (progress == null) "Download" else "Downloading")
+                    Icon(Icons.Default.Download, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = if (progress == null) "Download" else "Downloading",
+                        maxLines = 1,
+                        fontSize = 14.sp
+                    )
                 }
             }
         }
