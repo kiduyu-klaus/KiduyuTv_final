@@ -305,9 +305,9 @@ object ConsentManager {
     /**
      * Consent flags for Unity Ads 4.21.
      *
-     * The SDK has no consent-mode object; it exposes `setUserConsent`,
-     * `setNonBehavioral`, and `setUserOptOut`, and separately forwards the TC
-     * string. The TC string is only written when UMP runs, so these flags are
+     * The SDK has no consent-mode object; it exposes the `userConsent`,
+     * `nonBehavioral` and `userOptOut` properties, and separately forwards the
+     * TC string. The TC string is only written when UMP runs, so these flags are
      * what keep Unity contextual on devices where UMP cannot run at all.
      */
     data class UnityConsentSignals(

@@ -95,17 +95,17 @@ object UnityAdManager {
     /**
      * Pushes UMP's privacy state into Unity Ads' own consent flags.
      *
-     * Unity Ads 4.21 has no consent-mode object. It exposes these three setters
-     * and separately forwards the TC string, which only exists when UMP ran.
-     * Without them Unity has no local consent signal at all on a device where
-     * the UMP form never ran.
+     * Unity Ads 4.21 has no consent-mode object. It exposes three properties on
+     * its [UnityAds] object and separately forwards the TC string, which only
+     * exists when UMP ran. Without them Unity has no local consent signal at all
+     * on a device where the UMP form never ran.
      */
     fun applyConsent(context: Context) {
         runCatching {
             val signals = ConsentManager.unityConsentSignals(context)
-            UnityAds.setUserConsent(signals.userConsent)
-            UnityAds.setNonBehavioral(signals.nonBehavioral)
-            UnityAds.setUserOptOut(signals.userOptOut)
+            UnityAds.userConsent = signals.userConsent
+            UnityAds.nonBehavioral = signals.nonBehavioral
+            UnityAds.userOptOut = signals.userOptOut
             Log.i(
                 TAG,
                 "Unity consent applied: userConsent=${signals.userConsent} " +
