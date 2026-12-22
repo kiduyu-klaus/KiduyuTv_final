@@ -707,8 +707,10 @@ class MobileDirectStreamActivity : ComponentActivity() {
     private fun openPictureInPictureSettings() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val packageUri = Uri.parse("package:$packageName")
+        // Settings#ACTION_PICTURE_IN_PICTURE_SETTINGS is @hide, so the action is
+        // written out; the package scheme lands on this app's own toggle.
         val opened = runCatching {
-            startActivity(Intent(Settings.ACTION_PICTURE_IN_PICTURE_SETTINGS, packageUri))
+            startActivity(Intent("android.settings.PICTURE_IN_PICTURE_SETTINGS", packageUri))
         }.isSuccess
         if (opened) return
         // Some OEM builds do not expose the per-app picture-in-picture screen.
