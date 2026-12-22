@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -83,6 +84,7 @@ class OnlinePresenceManager private constructor(context: Context) :
     private var lastLocationRequestElapsedMs = 0L
     private var pendingLegacyLocationListener: LocationListener? = null
     private var pendingLegacyTimeout: Runnable? = null
+    private var presenceSuccessShownForUid: String? = null
 
     init {
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
@@ -138,10 +140,45 @@ class OnlinePresenceManager private constructor(context: Context) :
         stopLegacyLocationRequest()
         activeUid = newUid
         lastLocationRequestElapsedMs = 0L
+        presenceSuccessShownForUid = null
 
-        newUid?.let { userUid ->
-            listenForConnection(userUid)
-            requestCurrentLocationIfAllowed()
+        if (newUid == null) {
+            val persistedUid = appContext
+                .getSharedPreferences("auth_prefs", Context.MODE_PRIVATE)
+                .getString("uid", null)
+                ?.trim()
+            if (persistedUid.isNullOrBlank()) {
+                showLongToast("Unable to save online status: saved user UID is missing.")
+            }
+        } else {
+            startPresenceForUid(newUid)
+        }
+    }
+
+    private fun startPresenceForUid(uid: String, showMissingUidToast: Boolean = true) {
+        val persistedUid = appContext
+            .getSharedPreferences("auth_prefs", Context.MODE_PRIVATE)
+            .getString("uid", null)
+            ?.trim()
+
+        when {
+            persistedUid.isNullOrBlank() -> {
+                if (showMissingUidToast) {
+                    showLongToast("Unable to save online status: saved user UID is missing.")
+                    mainHandler.postDelayed({
+                        if (activeUid == uid) startPresenceForUid(uid, showMissingUidToast = false)
+                    }, 500L)
+                }
+                return
+            }
+            persistedUid != uid -> {
+                showLongToast("Unable to save online status: saved UID does not match the signed-in user.")
+                return
+            }
+            else -> {
+                listenForConnection(uid)
+                requestCurrentLocationIfAllowed()
+            }
         }
     }
 
@@ -176,6 +213,9 @@ class OnlinePresenceManager private constructor(context: Context) :
                     // Do not advertise online presence if the server could not
                     // guarantee stale-presence cleanup on disconnect.
                     Log.w(TAG, "Could not register Firebase disconnect cleanup", task.exception)
+                    showLongToast(
+                        "Unable to save online status: ${task.exception?.message ?: "Firebase write failed"}"
+                    )
                 }
             }
     }
@@ -243,12 +283,33 @@ class OnlinePresenceManager private constructor(context: Context) :
     private fun writeCurrentStatus(uid: String) {
         if (activeUid != uid) return
         val value: Any = if (isForeground) true else "background"
-        onlineUsersRef.child(uid)
-            .child("status")
-            .child("online_status")
-            .setValue(value)
+        val updates = mutableMapOf<String, Any>(
+            "uid" to uid,
+            "status/online_status" to value
+        )
+        val userInfo = AuthManager.getUserInfo()
+        userInfo["displayName"]?.toString()?.takeIf { it.isNotBlank() }?.let {
+            updates["displayName"] = it
+        }
+        userInfo["email"]?.toString()?.takeIf { it.isNotBlank() }?.let {
+            updates["email"] = it
+        }
+        userInfo["photoUrl"]?.toString()?.takeIf { it.isNotBlank() }?.let {
+            updates["photoUrl"] = it
+        }
+
+        onlineUsersRef.child(uid).updateChildren(updates)
+            .addOnSuccessListener {
+                if (presenceSuccessShownForUid != uid && isForeground) {
+                    presenceSuccessShownForUid = uid
+                    showLongToast("Online user details saved to Firebase.")
+                }
+            }
             .addOnFailureListener { error ->
-                Log.w(TAG, "Could not update Firebase online status", error)
+                Log.w(TAG, "Could not update Firebase online status and user details", error)
+                showLongToast(
+                    "Unable to save online user details: ${error.message ?: "Firebase write failed"}"
+                )
             }
     }
 
@@ -260,6 +321,7 @@ class OnlinePresenceManager private constructor(context: Context) :
         onlineUsersRef.child(uid).updateChildren(offlineUpdates)
             .addOnFailureListener { error ->
                 Log.w(TAG, "Could not clear Firebase presence on sign-out", error)
+                showLongToast("Unable to clear online status: ${error.message ?: "Firebase write failed"}")
             }
         legacyOnlineUsersRef.child(uid).removeValue()
             .addOnFailureListener { error ->
@@ -403,14 +465,21 @@ class OnlinePresenceManager private constructor(context: Context) :
         if (activeUid != uid || !isForeground || !hasCoarseLocationPermission()) return
         if (!location.latitude.isFinite() || !location.longitude.isFinite()) return
 
-        val coordinates = mapOf(
-            "lat" to location.latitude,
-            "long" to location.longitude
-        )
-        onlineUsersRef.child(uid).child("location").setValue(coordinates)
-            .addOnFailureListener { error ->
-                Log.w(TAG, "Could not publish foreground location", error)
-            }
+        onlineUsersRef.child(uid).updateChildren(
+            mapOf(
+                "location/lat" to location.latitude,
+                "location/long" to location.longitude
+            )
+        ).addOnFailureListener { error ->
+            Log.w(TAG, "Could not publish foreground location", error)
+            showLongToast("Unable to save location: ${error.message ?: "Firebase write failed"}")
+        }
+    }
+
+    private fun showLongToast(message: String) {
+        mainHandler.post {
+            Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
+        }
     }
 
     @SuppressLint("MissingPermission")
