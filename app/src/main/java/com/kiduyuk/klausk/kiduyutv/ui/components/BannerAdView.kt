@@ -29,9 +29,6 @@ import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 import com.kiduyuk.klausk.kiduyutv.util.BannerFallbackDispatcher
 import com.kiduyuk.klausk.kiduyutv.util.AdUnitIds
 import com.kiduyuk.klausk.kiduyutv.util.ConsentManager
-import com.kiduyuk.klausk.kiduyutv.util.InMobiAdManager
-import com.kiduyuk.klausk.kiduyutv.util.UnityAdManager
-import com.kiduyuk.klausk.kiduyutv.util.WortiseAdManager
 
 @Composable
 fun BannerAdView(modifier: Modifier = Modifier) {
@@ -108,10 +105,10 @@ fun BannerAdView(modifier: Modifier = Modifier) {
     // composition (not on every recomposition).
     DisposableEffect(Unit) {
         onDispose {
+            // Lazy lists dispose off-screen items. Provider managers are shared
+            // across banner instances, so destroying them here would also remove
+            // banners that are still visible elsewhere in the list.
             containerRef.value?.let { BannerFallbackDispatcher.cancel(it) }
-            UnityAdManager.destroyBanner()
-            WortiseAdManager.destroyBanner()
-            InMobiAdManager.destroyBanner()
             containerRef.value?.removeAllViews()
             containerRef.value = null
             adView.destroy()
