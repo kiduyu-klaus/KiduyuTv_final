@@ -1,18 +1,20 @@
 package com.kiduyuk.klausk.kiduyutv.ui.components
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 
 /**
- * Renders phone list content and inserts a full-width banner after every
- * [rowsPerBanner] rows. The banner is a separate lazy-list item so it does not
- * affect the row content or click handling.
+ * Renders phone list content while retaining the old API used by callers.
+ *
+ * Banner views must not be created inside lazy content. Compose disposes and
+ * recreates those items while scrolling, whereas the fallback providers own
+ * shared banner state. The stable screen-level [BannerAdView] in
+ * [MobileNavGraph] is now the single mobile banner host.
+ *
+ * [rowsPerBanner] remains part of the API for source compatibility. It is
+ * validated so callers cannot silently pass an invalid layout configuration,
+ * but it no longer controls ad insertion.
  */
 fun <T> LazyListScope.itemsWithBannerAfterEvery(
     items: List<T>,
@@ -22,25 +24,20 @@ fun <T> LazyListScope.itemsWithBannerAfterEvery(
 ) {
     require(rowsPerBanner > 0) { "rowsPerBanner must be greater than zero" }
 
-    items.forEachIndexed { index, value ->
+    items.forEach { value ->
         item(key = key?.invoke(value)) {
             itemContent(value)
-        }
-        if ((index + 1) % rowsPerBanner == 0) {
-            item {
-                BannerAdView(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp)
-                )
-            }
         }
     }
 }
 
 /**
- * Renders grid content and inserts a full-width banner after every
- * [rowsPerBanner] grid rows.
+ * Renders grid content without creating banners in recycled grid items.
+ *
+ * A banner is intentionally hosted outside the lazy grid so provider-owned
+ * views cannot be detached by another grid item being composed or disposed.
+ * [columns] and [rowsPerBanner] are still validated for compatibility with
+ * existing callers.
  */
 fun <T> LazyGridScope.itemsWithBannerAfterEveryGridRows(
     items: List<T>,
@@ -52,19 +49,9 @@ fun <T> LazyGridScope.itemsWithBannerAfterEveryGridRows(
     require(columns > 0) { "columns must be greater than zero" }
     require(rowsPerBanner > 0) { "rowsPerBanner must be greater than zero" }
 
-    items.forEachIndexed { index, value ->
+    items.forEach { value ->
         item(key = key?.invoke(value)) {
             itemContent(value)
-        }
-        val completedRows = (index + 1) / columns
-        if ((index + 1) % columns == 0 && completedRows % rowsPerBanner == 0) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                BannerAdView(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp)
-                )
-            }
         }
     }
 }
