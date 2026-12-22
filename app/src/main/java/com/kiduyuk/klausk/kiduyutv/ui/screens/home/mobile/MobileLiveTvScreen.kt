@@ -515,7 +515,11 @@ fun MobileLiveTvScreen(
                                         Spacer(modifier = Modifier.height(8.dp))
                                     }
                                 }
-                                if (selectedFavoriteTab == 0) items(favorites) { channel ->
+                                if (selectedFavoriteTab == 0) itemsWithBannerAfterEvery(
+                                    items = favorites,
+                                    rowsPerBanner = 5,
+                                    key = { "saved_favorite_${it.tvgId}_${it.name}" }
+                                ) { channel ->
                                     ChannelRow(channel) { selected ->
                                         val intent = IptvPlayerActivity.createIntent(
                                             context,
@@ -531,7 +535,11 @@ fun MobileLiveTvScreen(
                                     }
                                     Spacer(modifier = Modifier.height(8.dp))
                                 }
-                                if (selectedFavoriteTab == 2) items(favoriteLiveSports, key = { "saved_sports_${it.source}_${it.id}" }) { event ->
+                                if (selectedFavoriteTab == 2) itemsWithBannerAfterEvery(
+                                    items = favoriteLiveSports,
+                                    rowsPerBanner = 5,
+                                    key = { "saved_sports_${it.source}_${it.id}" }
+                                ) { event ->
                                     LiveSportsFavoriteRow(event) {
                                         context.startActivity(SchedulePlayerActivity.createIntent(
                                             context = context,
