@@ -25,19 +25,28 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Tag
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,17 +56,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.lifecycleScope
 import com.airbnb.lottie.compose.*
 import com.kiduyuk.klausk.kiduyutv.BuildConfig
@@ -66,6 +72,7 @@ import com.kiduyuk.klausk.kiduyutv.activity.mainactivity.MainActivity
 import com.kiduyuk.klausk.kiduyutv.activity.signin.PhoneSignInActivity
 import com.kiduyuk.klausk.kiduyutv.ui.theme.KiduyuTvTheme
 import com.kiduyuk.klausk.kiduyutv.util.ApkInfo
+import com.kiduyuk.klausk.kiduyutv.util.GitHubCommitSummary
 import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 import com.kiduyuk.klausk.kiduyutv.util.FirebaseManager
@@ -85,9 +92,13 @@ import com.kiduyuk.klausk.kiduyutv.util.SettingsManager
 import com.kiduyuk.klausk.kiduyutv.network.NetworkConnectivityChecker
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.isActive
 import java.io.File
 
 @SuppressLint("CustomSplashScreen")
@@ -98,7 +109,12 @@ class SplashActivity : ComponentActivity() {
         val version: String,
         val updateTitle: String,
         val message: String,
-        val downloadUrl: String
+        val downloadUrl: String,
+        val buildNumber: Int = -1,
+        val tag: String = "",
+        val releaseTime: String = "",
+        val author: String = "",
+        val commits: List<GitHubCommitSummary> = emptyList()
     )
 
     companion object {
@@ -116,6 +132,8 @@ class SplashActivity : ComponentActivity() {
     private var adsConsentHandled by mutableStateOf(false)
     private var adBlockingDnsDetected by mutableStateOf(false)
     private var pendingUpdateDialog by mutableStateOf<GitHubAppUpdate?>(null)
+    private var updateDownloadProgress by mutableStateOf<Int?>(null)
+    private var simulatedUpdateJob: Job? = null
 
     // Remote version shown in the status chip
     private var currentRemoteVersion by mutableStateOf<String?>(null)
@@ -326,12 +344,14 @@ class SplashActivity : ComponentActivity() {
                             update = update,
                             onDownload = {
                                 val selectedUpdate = update
-                                pendingUpdateDialog = null
-                                downloadUpdate(selectedUpdate)
+                                startSimulatedUpdateDownload(selectedUpdate)
                             },
                             onExit = {
+                                simulatedUpdateJob?.cancel()
+                                simulatedUpdateJob = null
+                                updateDownloadProgress = null
                                 pendingUpdateDialog = null
-                                finish()
+                                finishAndRemoveTask()
                             }
                         )
                     }
@@ -677,25 +697,36 @@ class SplashActivity : ComponentActivity() {
      * for the fallback model and diagnostics.
      */
     private suspend fun fetchGitHubUpdateFallback(): GitHubAppUpdate? {
-        val apkInfo = UpdateUtil.fetchLatestReleaseApkInfoFallback(this)
-            ?: UpdateUtil.fetchBestApkInfo(this)
-            ?: UpdateUtil.fetchLatestTransportApkInfo(this)
-            ?: return null
-        val version = apkInfo.version?.trim().orEmpty()
-        if (version.isBlank() || apkInfo.url.isBlank()) {
-            Log.w(TAG, "GitHub latest compatible APK is missing version or download URL")
-            return null
-        }
+        return coroutineScope {
+            val apkInfoDeferred = async {
+                UpdateUtil.fetchLatestReleaseApkInfoFallback(this@SplashActivity)
+                    ?: UpdateUtil.fetchBestApkInfo(this@SplashActivity)
+                    ?: UpdateUtil.fetchLatestTransportApkInfo(this@SplashActivity)
+            }
+            val metadataDeferred = async { UpdateUtil.fetchLatestReleaseMetadata() }
+            val apkInfo = apkInfoDeferred.await() ?: return@coroutineScope null
+            val version = apkInfo.version?.trim().orEmpty()
+            if (version.isBlank() || apkInfo.url.isBlank()) {
+                Log.w(TAG, "GitHub latest compatible APK is missing version or download URL")
+                return@coroutineScope null
+            }
 
-        return GitHubAppUpdate(
-            enabled = true,
-            version = version,
-            updateTitle = "Update Available",
-            message = "A newer ${getDeviceTypeString()} version is available.\n\n" +
-                "Version: $version" +
-                if (apkInfo.buildNumber > 0) "\nBuild: ${apkInfo.buildNumber}" else "",
-            downloadUrl = apkInfo.url
-        )
+            val metadata = metadataDeferred.await()
+            GitHubAppUpdate(
+                enabled = true,
+                version = version,
+                updateTitle = metadata?.title ?: "Update available",
+                message = metadata?.notes.orEmpty().ifBlank {
+                    "A newer ${getDeviceTypeString()} version is available."
+                },
+                downloadUrl = apkInfo.url,
+                buildNumber = apkInfo.buildNumber,
+                tag = metadata?.tag.orEmpty().ifBlank { "v$version" },
+                releaseTime = metadata?.publishedAt.orEmpty(),
+                author = metadata?.author.orEmpty(),
+                commits = metadata?.commits.orEmpty()
+            )
+        }
     }
 
     private fun showUpdatePrompt(update: GitHubAppUpdate) {
@@ -767,6 +798,21 @@ class SplashActivity : ComponentActivity() {
 
     private fun showUpdateDialog(update: GitHubAppUpdate) {
         pendingUpdateDialog = update
+    }
+
+    private fun startSimulatedUpdateDownload(update: GitHubAppUpdate) {
+        if (updateDownloadProgress != null) return
+        simulatedUpdateJob = lifecycleScope.launch {
+            for (progress in 0..100 step 2) {
+                updateDownloadProgress = progress
+                delay(45)
+            }
+            if (!isActive) return@launch
+            updateDownloadProgress = null
+            pendingUpdateDialog = null
+            simulatedUpdateJob = null
+            downloadUpdate(update)
+        }
     }
 
     private fun downloadUpdate(githubUpdate: GitHubAppUpdate? = null) {
@@ -966,98 +1012,208 @@ class SplashActivity : ComponentActivity() {
 
     // ── Composable ────────────────────────────────────────────────────────────
 
-    /**
-     * Material update prompt with a deliberately bounded changelog region.
-     *
-     * The list is naturally swipe-scrollable on phones. On a TV the body receives
-     * initial focus and maps D-pad Up/Down to list scrolling, so a long remote
-     * changelog never makes Download or Exit unreachable.
-     */
     @Composable
     private fun UpdateAvailableDialog(
         update: GitHubAppUpdate,
         onDownload: () -> Unit,
         onExit: () -> Unit
     ) {
-        val dialogTitle = update.updateTitle.ifBlank {
-            update.version.takeIf { it.isNotBlank() }
-                ?.let { "v$it Update Available" }
-                ?: "Update Available"
-        }
-        val dialogMessage = update.message.ifBlank {
-            "An update is available for your ${getDeviceTypeString()}."
-        }
-        val changelogState = rememberLazyListState()
-        val changelogFocusRequester = remember { FocusRequester() }
+        val isTv = UpdateUtil.isTvDevice(this)
         val downloadFocusRequester = remember { FocusRequester() }
-        val scope = rememberCoroutineScope()
+        val progress = updateDownloadProgress
+        val notes = update.message.ifBlank { "No release notes were provided." }
+        val releaseTime = update.releaseTime
+            .replace("T", " ")
+            .replace(Regex("\\.\\d+Z$"), " UTC")
+            .replace("Z", " UTC")
+            .ifBlank { "Unknown time" }
+        val installedVersion = try {
+            packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+        } catch (_: Exception) { "Unknown" }
 
-        LaunchedEffect(update.version, update.message) {
-            changelogFocusRequester.requestFocus()
-        }
-
-        AlertDialog(
-            // An update dialog is intentionally explicit: users choose Download or
-            // Exit instead of accidentally dismissing the mandatory update prompt.
+        Dialog(
             onDismissRequest = {},
-            title = {
-                Text(
-                    text = dialogTitle,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                LazyColumn(
-                    state = changelogState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 280.dp)
-                        .focusRequester(changelogFocusRequester)
-                        .focusable()
-                        .onPreviewKeyEvent { event ->
-                            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                            when (event.key) {
-                                Key.DirectionDown -> {
-                                    if (changelogState.canScrollForward) {
-                                        scope.launch { changelogState.animateScrollBy(220f) }
-                                    } else {
-                                        // Once the changelog reaches its end, make
-                                        // the primary action reachable by remote.
-                                        downloadFocusRequester.requestFocus()
-                                    }
-                                    true
-                                }
-                                Key.DirectionUp -> {
-                                    scope.launch { changelogState.animateScrollBy(-220f) }
-                                    true
-                                }
-                                else -> false
-                            }
-                        }
-                ) {
-                    item {
-                        Text(
-                            text = dialogMessage,
-                            style = MaterialTheme.typography.bodyMedium
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                dismissOnBackPress = false,
+                dismissOnClickOutside = false
+            )
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth(if (isTv) 0.82f else 0.94f)
+                    .heightIn(max = if (isTv) 620.dp else 680.dp),
+                shape = RoundedCornerShape(if (isTv) 24.dp else 28.dp),
+                color = Color(0xFF261E21),
+                tonalElevation = 8.dp
+            ) {
+                val contentModifier = Modifier.padding(if (isTv) 28.dp else 20.dp)
+                if (isTv) {
+                    Row(contentModifier, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        UpdateSummary(
+                            update = update,
+                            installedVersion = installedVersion,
+                            releaseTime = releaseTime,
+                            progress = progress,
+                            downloadFocusRequester = downloadFocusRequester,
+                            onDownload = onDownload,
+                            onExit = onExit,
+                            modifier = Modifier.weight(2f)
+                        )
+                        UpdateNotes(
+                            update = update,
+                            notes = notes,
+                            modifier = Modifier.weight(3f)
                         )
                     }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = onDownload,
-                    modifier = Modifier.focusRequester(downloadFocusRequester)
-                ) {
-                    Text("Download")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onExit) {
-                    Text("Exit")
+                    LaunchedEffect(Unit) { downloadFocusRequester.requestFocus() }
+                } else {
+                    Column(contentModifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        UpdateHeader(update, releaseTime)
+                        UpdateChips(update, installedVersion)
+                        UpdateNotes(update, notes, Modifier.weight(1f))
+                        UpdateActions(progress, downloadFocusRequester, onDownload, onExit)
+                    }
                 }
             }
-        )
+        }
+    }
+
+    @Composable
+    private fun UpdateSummary(
+        update: GitHubAppUpdate,
+        installedVersion: String,
+        releaseTime: String,
+        progress: Int?,
+        downloadFocusRequester: FocusRequester,
+        onDownload: () -> Unit,
+        onExit: () -> Unit,
+        modifier: Modifier
+    ) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            UpdateHeader(update, releaseTime)
+            UpdateChips(update, installedVersion)
+            Spacer(Modifier.weight(1f))
+            UpdateActions(progress, downloadFocusRequester, onDownload, onExit)
+        }
+    }
+
+    @Composable
+    private fun UpdateHeader(update: GitHubAppUpdate, releaseTime: String) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Image(
+                painter = painterResource(R.mipmap.ic_launcher11),
+                contentDescription = "KiduyuTV",
+                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp))
+            )
+            Column(Modifier.weight(1f)) {
+                Text(update.updateTitle.ifBlank { "Update available" }, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "A newer ${getDeviceTypeString()} version is available • ${update.author.ifBlank { "unknown" }} • $releaseTime",
+                    color = Color(0xFFC3B3B7),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun UpdateChips(update: GitHubAppUpdate, installedVersion: String) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+        ) {
+            UpdateChip(Icons.Default.Tag, "v${update.version}")
+            if (update.buildNumber > 0) UpdateChip(Icons.Default.Build, "Build ${update.buildNumber}")
+            UpdateChip(Icons.Default.Close, "Installed: ${installedVersion.substringBefore("-")}")
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+        ) {
+            UpdateChip(Icons.Default.Person, update.author.ifBlank { "unknown" })
+            UpdateChip(Icons.Default.AccessTime, update.tag.ifBlank { "latest" })
+        }
+    }
+
+    @Composable
+    private fun UpdateChip(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
+        Surface(color = Color(0xFF32282C), shape = RoundedCornerShape(10.dp)) {
+            Row(
+                Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Icon(icon, null, tint = Color(0xFFFF5A63), modifier = Modifier.size(15.dp))
+                Text(text, fontSize = 11.sp, maxLines = 1)
+            }
+        }
+    }
+
+    @Composable
+    private fun UpdateNotes(update: GitHubAppUpdate, notes: String, modifier: Modifier) {
+        Column(
+            modifier
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color(0x66000000))
+                .verticalScroll(rememberScrollState())
+                .focusable()
+                .padding(14.dp)
+        ) {
+            Text(update.updateTitle, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text("${update.tag.ifBlank { "latest" }} • release notes", color = Color(0xFFC3B3B7), fontSize = 12.sp)
+            Spacer(Modifier.height(10.dp))
+            Text(notes, style = MaterialTheme.typography.bodyMedium)
+            update.commits.forEach { commit ->
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Default.Check, null, tint = Color(0xFFFF5A63), modifier = Modifier.size(18.dp))
+                    Column {
+                        Text(commit.message, fontWeight = FontWeight.Medium)
+                        Text("${commit.sha}  @${commit.author}", color = Color(0xFFC3B3B7), fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun UpdateActions(
+        progress: Int?,
+        downloadFocusRequester: FocusRequester,
+        onDownload: () -> Unit,
+        onExit: () -> Unit
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (progress != null) {
+                Text("Downloading update... $progress%", color = Color(0xFFC3B3B7), fontSize = 12.sp)
+                LinearProgressIndicator(
+                    progress = { progress / 100f },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color(0xFFE50914),
+                    trackColor = Color(0xFF4A3A3E)
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = onExit,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF32282C)),
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.weight(1f)
+                ) { Icon(Icons.Default.Close, null); Spacer(Modifier.width(6.dp)); Text("Exit") }
+                Button(
+                    onClick = onDownload,
+                    enabled = progress == null,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE50914)),
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.weight(2f).focusRequester(downloadFocusRequester)
+                ) {
+                    Icon(Icons.Default.Download, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (progress == null) "Download" else "Downloading")
+                }
+            }
+        }
     }
 
     @Composable

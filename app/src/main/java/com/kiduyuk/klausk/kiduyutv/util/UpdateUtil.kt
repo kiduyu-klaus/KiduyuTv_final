@@ -38,6 +38,21 @@ data class ApkInfo(
     val sizeBytes: Long = -1L
 )
 
+data class GitHubCommitSummary(
+    val sha: String,
+    val message: String,
+    val author: String
+)
+
+data class GitHubReleaseMetadata(
+    val title: String,
+    val notes: String,
+    val tag: String,
+    val publishedAt: String,
+    val author: String,
+    val commits: List<GitHubCommitSummary>
+)
+
 object UpdateUtil {
     private const val TAG = "UpdateUtil"
     
@@ -66,6 +81,64 @@ object UpdateUtil {
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
+
+    /** Fetches the latest public release details and up to two commits associated with it. */
+    suspend fun fetchLatestReleaseMetadata(): GitHubReleaseMetadata? = withContext(Dispatchers.IO) {
+        try {
+            val releaseRequest = Request.Builder()
+                .url("https://api.github.com/repos/kiduyu-klaus/KiduyuTv_final/releases/latest")
+                .header("Accept", "application/vnd.github+json")
+                .header("User-Agent", "KiduyuTV-Android")
+                .build()
+
+            val release = httpClient.newCall(releaseRequest).execute().use { response ->
+                if (!response.isSuccessful) return@withContext null
+                JSONObject(response.body?.string() ?: return@withContext null)
+            }
+            if (release.optBoolean("prerelease", false)) return@withContext null
+
+            val releaseId = release.optLong("id", -1L)
+            val commits = if (releaseId > 0L) {
+                val commitsRequest = Request.Builder()
+                    .url("https://api.github.com/repos/kiduyu-klaus/KiduyuTv_final/releases/$releaseId/commits?per_page=2")
+                    .header("Accept", "application/vnd.github+json")
+                    .header("User-Agent", "KiduyuTV-Android")
+                    .build()
+                httpClient.newCall(commitsRequest).execute().use { response ->
+                    if (!response.isSuccessful) JSONArray() else JSONArray(response.body?.string().orEmpty())
+                }
+            } else {
+                JSONArray()
+            }
+            val summaries = buildList {
+                for (index in 0 until minOf(2, commits.length())) {
+                    val item = commits.optJSONObject(index) ?: continue
+                    val commit = item.optJSONObject("commit") ?: JSONObject()
+                    val message = commit.optString("message", "Commit").lineSequence().firstOrNull().orEmpty()
+                    val author = item.optJSONObject("author")?.optString("login").orEmpty()
+                        .ifBlank { commit.optJSONObject("author")?.optString("name").orEmpty() }
+                        .ifBlank { "unknown" }
+                    summaries += GitHubCommitSummary(
+                        sha = item.optString("sha", "").take(7),
+                        message = message.ifBlank { "Commit" },
+                        author = author
+                    )
+                }
+            }
+            GitHubReleaseMetadata(
+                title = release.optString("name", "Update available").ifBlank { "Update available" },
+                notes = release.optString("body", "").trim(),
+                tag = release.optString("tag_name", "").trim(),
+                publishedAt = release.optString("published_at", release.optString("created_at", "")),
+                author = release.optJSONObject("author")?.optString("login").orEmpty()
+                    .ifBlank { "unknown" },
+                commits = summaries
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Error fetching latest GitHub release metadata", e)
+            null
+        }
+    }
 
     /**
      * Fetches the latest release title from GitHub Releases API using OkHttpClient.
