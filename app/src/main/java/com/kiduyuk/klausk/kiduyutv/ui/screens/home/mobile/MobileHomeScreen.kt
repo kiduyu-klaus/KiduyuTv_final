@@ -338,6 +338,8 @@ fun MobileHomeScreen(
                         }
                     }
 
+                    item { SectionNativeAd() }
+
                     // Trending TV Shows
                     if (uiState.trendingTvShows.isNotEmpty()) {
                         item {
@@ -346,9 +348,6 @@ fun MobileHomeScreen(
                             }
                         }
                     }
-                    // Three catalog rows precede this in-feed placement.
-                    item { SectionNativeAd() }
-
                     // Popular Networks
                     if (uiState.popularNetworks.isNotEmpty()) {
                         item {
@@ -357,6 +356,8 @@ fun MobileHomeScreen(
                             }
                         }
                     }
+
+                    item { SectionNativeAd() }
 
                     // Popular Companies
                     if (uiState.popularCompanies.isNotEmpty()) {
@@ -384,6 +385,8 @@ fun MobileHomeScreen(
                         }
                     }
 
+                    item { SectionNativeAd() }
+
                     // Top Rated Movies
                     if (uiState.latestMovies.isNotEmpty()) {
                         item {
@@ -401,9 +404,6 @@ fun MobileHomeScreen(
                         }
                     }
 
-                    // Oscar Winners
-                    item { SectionNativeAd() }
-
                     // All curated rows are already part of the single ready
                     // state. Only show an error message after that complete load
                     // if every curated request returned no content.
@@ -417,6 +417,8 @@ fun MobileHomeScreen(
                             )
                         }
                     }
+
+                    item { SectionNativeAd() }
 
                     if (uiState.oscarWinners2026.isNotEmpty()) {
                         item {
@@ -468,6 +470,8 @@ fun MobileHomeScreen(
                         }
                     }
 
+                    item { SectionNativeAd() }
+
                     if (uiState.jamesBondCollection.isNotEmpty()) {
                         item {
                             MobileCategoryRow("James Bond Collection", uiState.jamesBondCollection) { movie ->
@@ -483,6 +487,8 @@ fun MobileHomeScreen(
                             }
                         }
                     }
+
+                    item { SectionNativeAd() }
 
                     // Time Travel Movies
                     if (uiState.timeTravelMovies.isNotEmpty()) {
@@ -502,6 +508,8 @@ fun MobileHomeScreen(
                         }
                     }
 
+                    item { SectionNativeAd() }
+
                     if (uiState.hallmarkMovies.isNotEmpty()) {
                         item {
                             MobileCategoryRow("Hallmark Movies", uiState.hallmarkMovies) { movie ->
@@ -517,6 +525,8 @@ fun MobileHomeScreen(
                             }
                         }
                     }
+
+                    item { SectionNativeAd() }
 
                     if (uiState.bestSitcoms.isNotEmpty()) {
                         item {
@@ -534,6 +544,8 @@ fun MobileHomeScreen(
                         }
                     }
 
+                    item { SectionNativeAd() }
+
                     if (uiState.spyMovies.isNotEmpty()) {
                         item {
                             MobileCategoryRow("CIA & Mossad Spies", uiState.spyMovies) { movie ->
@@ -549,6 +561,8 @@ fun MobileHomeScreen(
                             }
                         }
                     }
+
+                    item { SectionNativeAd() }
 
                     if (uiState.christianMovies.isNotEmpty()) {
                         item {
@@ -581,6 +595,8 @@ fun MobileHomeScreen(
                             }
                         }
                     }
+
+                    item { SectionNativeAd() }
 
 
 

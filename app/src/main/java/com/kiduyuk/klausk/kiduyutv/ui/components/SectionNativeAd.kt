@@ -17,17 +17,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
- * Native in-feed placement shared by TV and mobile catalog screens.
+ * In-feed advertising placement shared by TV and mobile catalog screens.
  *
- * TV callers opt into a focusable placement so the ad participates in
- * Android TV D-pad navigation. Start.io and AdMob are alternated per
- * placement, with the other network used if the first request fails.
+ * Phone callers receive a banner ad. TV callers opt into a focusable native
+ * placement so the ad participates in Android TV D-pad navigation.
  */
 @Composable
 fun SectionNativeAd(
     modifier: Modifier = Modifier,
     tvFocusable: Boolean = false
 ) {
+    if (!tvFocusable) {
+        BannerAdView(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+        return
+    }
+
     var isFocused by remember { mutableStateOf(false) }
     val focusModifier = if (tvFocusable) {
         Modifier

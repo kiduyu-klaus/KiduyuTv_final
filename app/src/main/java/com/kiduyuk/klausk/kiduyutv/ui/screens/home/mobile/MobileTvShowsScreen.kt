@@ -123,6 +123,8 @@ fun MobileTvShowsScreen(
                         }
                     }
 
+                    item { SectionNativeAd() }
+
                     // Continue Watching for TV Shows
                     val continueWatchingTv = uiState.continueWatching.filter { it.isTv }
                     if (continueWatchingTv.isNotEmpty()) {
@@ -155,9 +157,6 @@ fun MobileTvShowsScreen(
                         }
                     }
 
-                    // Three catalog sections precede this in-feed placement.
-                    item { SectionNativeAd() }
-
                     // Best Sitcoms
                     if (uiState.bestSitcoms.isNotEmpty()) {
                         item {
@@ -177,6 +176,8 @@ fun MobileTvShowsScreen(
                             }
                         }
                     }
+
+                    item { SectionNativeAd() }
 
                     // Time Travel TV Shows
                     if (uiState.timeTravelTvShows.isNotEmpty()) {
@@ -232,4 +233,3 @@ private fun LoadingContent() {
         LottieLoadingView(size = 200.dp)
     }
 }
-

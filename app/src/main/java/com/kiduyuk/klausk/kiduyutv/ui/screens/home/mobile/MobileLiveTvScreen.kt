@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -81,6 +80,7 @@ import com.kiduyuk.klausk.kiduyutv.data.model.ScrapedChannel
 import com.kiduyuk.klausk.kiduyutv.data.repository.ChannelScraper
 import com.kiduyuk.klausk.kiduyutv.ui.components.LottieLoadingView
 import com.kiduyuk.klausk.kiduyutv.ui.components.LiveSportsTabContent
+import com.kiduyuk.klausk.kiduyutv.ui.components.itemsWithBannerAfterEvery
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileBottomNavigation
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileSearchTopBar
 import com.kiduyuk.klausk.kiduyutv.ui.navigation.Screen
@@ -305,7 +305,10 @@ fun MobileLiveTvScreen(
                                             modifier = Modifier.fillMaxSize(),
                                             contentPadding = PaddingValues(12.dp)
                                         ) {
-                                            items(matchingCountries) { country ->
+                                            itemsWithBannerAfterEvery(
+                                                items = matchingCountries,
+                                                rowsPerBanner = 5
+                                            ) { country ->
                                                 CountryCategoryRow(country) {
                                                     country.countryCode?.let(viewModel::selectCountry)
                                                 }
@@ -325,7 +328,10 @@ fun MobileLiveTvScreen(
                                     }
                                 } else {
                                     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp)) {
-                                        items(uiState.searchResults) { channel ->
+                                        itemsWithBannerAfterEvery(
+                                            items = uiState.searchResults,
+                                            rowsPerBanner = 5
+                                        ) { channel ->
                                             ChannelRow(
                                                 channel,
                                                 onLongClick = { favoriteChannelToConfirm = channel }
@@ -369,7 +375,11 @@ fun MobileLiveTvScreen(
                                         modifier = Modifier.fillMaxSize(),
                                         contentPadding = PaddingValues(12.dp)
                                     ) {
-                                        items(uiState.categories, key = { it.countryCode ?: it.name }) { category ->
+                                        itemsWithBannerAfterEvery(
+                                            items = uiState.categories,
+                                            rowsPerBanner = 5,
+                                            key = { it.countryCode ?: it.name }
+                                        ) { category ->
                                             CountryCategoryRow(category) {
                                                 category.countryCode?.let(viewModel::selectCountry)
                                             }
@@ -379,7 +389,10 @@ fun MobileLiveTvScreen(
                                 } else {
                                     // Channels list for selected category
                                     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp)) {
-                                        items(uiState.channels) { channel ->
+                                        itemsWithBannerAfterEvery(
+                                            items = uiState.channels,
+                                            rowsPerBanner = 5
+                                        ) { channel ->
                                             ChannelRow(
                                                 channel,
                                                 onLongClick = { favoriteChannelToConfirm = channel }
@@ -478,7 +491,11 @@ fun MobileLiveTvScreen(
                                         )
                                         Spacer(modifier = Modifier.height(8.dp))
                                     }
-                                    items(visibleSavedScrapedChannels, key = { "saved_scraped_${it.tvgId}" }) { channel ->
+                                    itemsWithBannerAfterEvery(
+                                        items = visibleSavedScrapedChannels,
+                                        rowsPerBanner = 5,
+                                        key = { "saved_scraped_${it.tvgId}" }
+                                    ) { channel ->
                                         ChannelRow(channel) { selected ->
                                             playScrapedChannelIntent(context, selected)
                                                 ?.let { context.startActivity(it) }
@@ -914,7 +931,11 @@ private fun MobileDaddyLiveContent(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(12.dp)
                     ) {
-                        items(filteredChannels, key = { "daddylive_${it.id}" }) { channel ->
+                        itemsWithBannerAfterEvery(
+                            items = filteredChannels,
+                            rowsPerBanner = 5,
+                            key = { "daddylive_${it.id}" }
+                        ) { channel ->
                             ChannelRow(
                                 channel = channel,
                                 onLongClick = { onChannelLongClick(channel) },
@@ -1004,7 +1025,11 @@ private fun CountryPlaylistList(
             Text(text = "Choose a playlist")
             Spacer(modifier = Modifier.height(8.dp))
         }
-        items(playlists, key = { it.url }) { playlist ->
+        itemsWithBannerAfterEvery(
+            items = playlists,
+            rowsPerBanner = 5,
+            key = { it.url }
+        ) { playlist ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
