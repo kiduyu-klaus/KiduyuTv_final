@@ -197,7 +197,14 @@ class PlayerEngine(context: Context) {
             }
             merged
         } else {
-            sanitizeUserAgent(stream.headers)
+            // Netmirror returns a WebView UA/client-hint set for its signed HLS
+            // URLs. Keep that identity consistent with the validator instead of
+            // rewriting Chrome/149 to the generic desktop UA based on a stale cap.
+            if (stream.provider.equals("netmirror", ignoreCase = true)) {
+                stream.headers
+            } else {
+                sanitizeUserAgent(stream.headers)
+            }
         }
         // Reuse a Cloudflare `cf_clearance` cookie captured by
         // [CloudflareBypassActivity] for the same host so the next playback

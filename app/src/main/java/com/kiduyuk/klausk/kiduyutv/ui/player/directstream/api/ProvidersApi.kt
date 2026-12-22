@@ -394,7 +394,7 @@ object ProvidersApi {
                     continue
                 }
                 val isVidsrc = provider.equals("vidsrc", ignoreCase = true)
-                val type = s.optString("type", "")
+                val type = s.optString("type", "").ifBlank { s.optString("format", "") }
                 val isVixsrcHls = provider.equals("vixsrc", ignoreCase = true) &&
                     url.contains("vixsrc.to/playlist/", ignoreCase = true)
                 // Some providers disguise HLS playlists with a `.gif` URL
@@ -430,6 +430,8 @@ object ProvidersApi {
                     h.keys().forEach { k -> map[k] = h.optString(k) }
                     map
                 } ?: linkedMapOf()
+                // Connection is hop-by-hop transport state managed by Media3/HTTP.
+                headers.keys.removeAll { it.equals("Connection", ignoreCase = true) }
                 val cinejoy = normalizeCinejoyStream(provider, url, headers)
                 val normalizedUrl = cinejoy?.url ?: url
                 if (cinejoy != null) {
