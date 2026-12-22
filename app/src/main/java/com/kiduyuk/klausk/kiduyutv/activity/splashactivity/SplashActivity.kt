@@ -1249,7 +1249,7 @@ class SplashActivity : ComponentActivity() {
                     Icon(Icons.Default.Download, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = if (progress == null) "Download" else "Downloading",
+                        text = "Download",
                         maxLines = 1,
                         fontSize = 14.sp
                     )
