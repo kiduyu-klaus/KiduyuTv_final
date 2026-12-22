@@ -25,6 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.kiduyuk.klausk.kiduyutv.data.model.TvShow
+import com.kiduyuk.klausk.kiduyutv.ui.components.FeedBannerAd
 import com.kiduyuk.klausk.kiduyutv.ui.components.LottieLoadingView
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileBottomNavigation
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileSearchTopBar
@@ -122,6 +123,10 @@ fun MobileTvShowsScreen(
                         }
                     }
 
+                    item {
+                        FeedBannerAd(modifier = Modifier.padding(vertical = 12.dp))
+                    }
+
                     // Continue Watching for TV Shows
                     val continueWatchingTv = uiState.continueWatching.filter { it.isTv }
                     if (continueWatchingTv.isNotEmpty()) {
@@ -172,6 +177,10 @@ fun MobileTvShowsScreen(
                                 }
                             }
                         }
+                    }
+
+                    item {
+                        FeedBannerAd(modifier = Modifier.padding(vertical = 12.dp))
                     }
 
                     // Time Travel TV Shows

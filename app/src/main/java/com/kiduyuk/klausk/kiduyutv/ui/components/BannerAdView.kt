@@ -128,7 +128,7 @@ fun BannerAdView(modifier: Modifier = Modifier) {
  * AdMob will not render an adaptive banner wider than the space it is given,
  * so the size has to come from the container rather than the window.
  */
-private fun adaptiveBannerSize(context: Context, containerWidthDp: Int): AdSize {
+internal fun adaptiveBannerSize(context: Context, containerWidthDp: Int): AdSize {
     if (containerWidthDp < MIN_ADAPTIVE_WIDTH_DP) return AdSize.BANNER
     return runCatching {
         AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, containerWidthDp)

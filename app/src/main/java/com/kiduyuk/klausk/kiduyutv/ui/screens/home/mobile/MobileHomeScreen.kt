@@ -63,6 +63,7 @@ import com.kiduyuk.klausk.kiduyutv.data.model.Movie
 import com.kiduyuk.klausk.kiduyutv.data.model.TvShow
 import com.kiduyuk.klausk.kiduyutv.data.model.WatchHistoryItem
 import com.kiduyuk.klausk.kiduyutv.data.repository.MyListManager
+import com.kiduyuk.klausk.kiduyutv.ui.components.FeedBannerAd
 import com.kiduyuk.klausk.kiduyutv.ui.components.HeroCarouselItem
 import com.kiduyuk.klausk.kiduyutv.ui.components.buildHeroCarouselItems
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileBottomNavigation
@@ -337,6 +338,10 @@ fun MobileHomeScreen(
                         }
                     }
 
+                    item {
+                        FeedBannerAd(modifier = Modifier.padding(vertical = 12.dp))
+                    }
+
                     // Trending TV Shows
                     if (uiState.trendingTvShows.isNotEmpty()) {
                         item {
@@ -370,6 +375,10 @@ fun MobileHomeScreen(
                                 onMovieClick(movie.id)
                             }
                         }
+                    }
+
+                    item {
+                        FeedBannerAd(modifier = Modifier.padding(vertical = 12.dp))
                     }
 
                     if (uiState.trendingMoviesThisWeek.isNotEmpty()) {

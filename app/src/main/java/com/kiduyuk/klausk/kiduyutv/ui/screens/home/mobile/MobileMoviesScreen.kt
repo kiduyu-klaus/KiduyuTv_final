@@ -30,6 +30,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.kiduyuk.klausk.kiduyutv.data.model.Movie
+import com.kiduyuk.klausk.kiduyutv.ui.components.FeedBannerAd
 import com.kiduyuk.klausk.kiduyutv.ui.components.LottieLoadingView
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileBottomNavigation
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileMovieCard
@@ -147,6 +148,9 @@ fun MobileMoviesScreen(
                     }
 
                     // Three catalog sections precede this in-feed placement.
+                    item {
+                        FeedBannerAd(modifier = Modifier.padding(vertical = 12.dp))
+                    }
 
                     // Now Playing in Theaters
                     if (uiState.nowPlayingMovies.isNotEmpty()) {
@@ -206,6 +210,10 @@ fun MobileMoviesScreen(
                                 }
                             }
                         }
+                    }
+
+                    item {
+                        FeedBannerAd(modifier = Modifier.padding(vertical = 12.dp))
                     }
 
                     // Best Classics
