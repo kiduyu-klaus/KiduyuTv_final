@@ -39,7 +39,8 @@ import kotlinx.coroutines.launch
  *
  * Every presence write carries the most recent fix, so the record keeps its
  * location alongside the status and profile fields instead of losing it on the
- * next status update.
+ * next status update. A record that still has no coordinates triggers a fresh
+ * fix request rather than being left without them.
  */
 class OnlinePresenceManager private constructor(context: Context) :
     DefaultLifecycleObserver,
@@ -307,7 +308,8 @@ class OnlinePresenceManager private constructor(context: Context) :
         userInfo["photoUrl"]?.toString()?.takeIf { it.isNotBlank() }?.let {
             updates["photoUrl"] = it
         }
-        currentLocationForPresence()?.let { location ->
+        val presenceLocation = currentLocationForPresence()
+        presenceLocation?.let { location ->
             updates["location/lat"] = location.latitude
             updates["location/long"] = location.longitude
         }
@@ -318,6 +320,9 @@ class OnlinePresenceManager private constructor(context: Context) :
                     presenceSuccessShownForUid = uid
                     showLongToast("Online user details saved to Firebase.")
                 }
+                // The write went out without coordinates, so the record still
+                // lacks them. Chase a fix down instead of leaving it that way.
+                if (presenceLocation == null) fillMissingLocation(uid)
             }
             .addOnFailureListener { error ->
                 Log.w(TAG, "Could not update Firebase online status and user details", error)
@@ -365,6 +370,25 @@ class OnlinePresenceManager private constructor(context: Context) :
         if (!location.latitude.isFinite() || !location.longitude.isFinite()) return null
         if (System.currentTimeMillis() - location.time > MAX_CACHED_LOCATION_AGE_MS) return null
         return location
+    }
+
+    /**
+     * Fills in a record whose write carried no coordinates: publishes any recent
+     * cached fix straight away and, failing that, asks the provider for a new one
+     * without waiting out [LOCATION_REQUEST_THROTTLE_MS]. Without the permission
+     * there is nothing honest to write, and the permission result triggers the
+     * same request.
+     */
+    private fun fillMissingLocation(uid: String) {
+        if (activeUid != uid || !isForeground || !hasCoarseLocationPermission()) return
+        val locationManager = appContext.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+            ?: return
+
+        publishRecentLocationIfAvailable(uid, locationManager)
+        if (currentLocationForPresence() != null) return
+
+        lastLocationRequestElapsedMs = SystemClock.elapsedRealtime() - LOCATION_REQUEST_THROTTLE_MS - 1
+        requestCurrentLocationIfAllowed()
     }
 
     private fun requestCurrentLocationIfAllowed() {
