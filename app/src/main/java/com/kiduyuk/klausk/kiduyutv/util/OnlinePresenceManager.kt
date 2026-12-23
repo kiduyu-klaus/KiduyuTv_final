@@ -36,6 +36,10 @@ import kotlinx.coroutines.launch
  *
  * Location is never requested while the app is in the background. This class
  * uses only ACCESS_COARSE_LOCATION and does not add background tracking.
+ *
+ * Every presence write carries the most recent fix, so the record keeps its
+ * location alongside the status and profile fields instead of losing it on the
+ * next status update.
  */
 class OnlinePresenceManager private constructor(context: Context) :
     DefaultLifecycleObserver,
@@ -82,6 +86,7 @@ class OnlinePresenceManager private constructor(context: Context) :
     private var startedActivityCount = 0
     private var connectionListener: ValueEventListener? = null
     private var lastLocationRequestElapsedMs = 0L
+    private var lastKnownLocation: Location? = null
     private var pendingLegacyLocationListener: LocationListener? = null
     private var pendingLegacyTimeout: Runnable? = null
     private var presenceSuccessShownForUid: String? = null
@@ -127,7 +132,10 @@ class OnlinePresenceManager private constructor(context: Context) :
         // A short delay lets any replacement Activity start before deciding
         // that the user finished the app instead of just navigating screens.
         mainHandler.postDelayed({
-            if (startedActivityCount == 0) activeUid?.let(::markOffline)
+            // Closing the app is not a sign-out, so the record keeps its location.
+            if (startedActivityCount == 0) {
+                activeUid?.let { markOffline(it, clearLocation = false) }
+            }
         }, 750L)
     }
 
@@ -198,9 +206,11 @@ class OnlinePresenceManager private constructor(context: Context) :
     }
 
     private fun armDisconnectCleanupThenPublish(uid: String) {
+        // Only the status is cleared here. Dropping the location on disconnect
+        // emptied the field on every flaky connection, and the replacement fix
+        // is throttled, so the record stayed without it long after reconnecting.
         val offlineUpdates = hashMapOf<String, Any?>(
-            "status/online_status" to false,
-            "location" to null
+            "status/online_status" to false
         )
         onlineUsersRef.child(uid).onDisconnect().updateChildren(offlineUpdates)
             .addOnCompleteListener { task ->
@@ -297,6 +307,10 @@ class OnlinePresenceManager private constructor(context: Context) :
         userInfo["photoUrl"]?.toString()?.takeIf { it.isNotBlank() }?.let {
             updates["photoUrl"] = it
         }
+        currentLocationForPresence()?.let { location ->
+            updates["location/lat"] = location.latitude
+            updates["location/long"] = location.longitude
+        }
 
         onlineUsersRef.child(uid).updateChildren(updates)
             .addOnSuccessListener {
@@ -313,11 +327,11 @@ class OnlinePresenceManager private constructor(context: Context) :
             }
     }
 
-    private fun markOffline(uid: String) {
+    private fun markOffline(uid: String, clearLocation: Boolean = true) {
         val offlineUpdates = hashMapOf<String, Any?>(
-            "status/online_status" to false,
-            "location" to null
+            "status/online_status" to false
         )
+        if (clearLocation) offlineUpdates["location"] = null
         onlineUsersRef.child(uid).updateChildren(offlineUpdates)
             .addOnFailureListener { error ->
                 Log.w(TAG, "Could not clear Firebase presence on sign-out", error)
@@ -339,6 +353,19 @@ class OnlinePresenceManager private constructor(context: Context) :
             appContext,
             Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * The fix that presence writes carry. Returns null when no fix is recent
+     * enough to publish; presence writes then leave the stored coordinates
+     * untouched instead of clearing them.
+     */
+    private fun currentLocationForPresence(): Location? {
+        if (!hasCoarseLocationPermission()) return null
+        val location = lastKnownLocation ?: return null
+        if (!location.latitude.isFinite() || !location.longitude.isFinite()) return null
+        if (System.currentTimeMillis() - location.time > MAX_CACHED_LOCATION_AGE_MS) return null
+        return location
+    }
 
     private fun requestCurrentLocationIfAllowed() {
         val uid = activeUid ?: return
@@ -465,6 +492,7 @@ class OnlinePresenceManager private constructor(context: Context) :
         if (activeUid != uid || !isForeground || !hasCoarseLocationPermission()) return
         if (!location.latitude.isFinite() || !location.longitude.isFinite()) return
 
+        lastKnownLocation = location
         onlineUsersRef.child(uid).updateChildren(
             mapOf(
                 "location/lat" to location.latitude,
