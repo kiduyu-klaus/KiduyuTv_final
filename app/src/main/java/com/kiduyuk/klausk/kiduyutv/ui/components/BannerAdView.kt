@@ -34,6 +34,7 @@ import com.kiduyuk.klausk.kiduyutv.util.ConsentManager
 import com.kiduyuk.klausk.kiduyutv.util.InMobiAdManager
 import com.kiduyuk.klausk.kiduyutv.util.UnityAdManager
 import com.kiduyuk.klausk.kiduyutv.util.WortiseAdManager
+import java.util.concurrent.atomic.AtomicBoolean
 
 @Composable
 fun BannerAdView(modifier: Modifier = Modifier) {
@@ -66,6 +67,9 @@ fun BannerAdView(modifier: Modifier = Modifier) {
     val adView = remember(context) {
         AdView(context).apply { adUnitId = AdUnitIds.PHONE_BANNER }
     }
+    // AdView accepts one size for its lifetime and throws on a second call, while
+    // the effect below restarts whenever consent, eligibility or SDK init settles.
+    val sized = remember { AtomicBoolean(false) }
 
     AndroidView(
         modifier = modifier.onSizeChanged { containerWidthPx = it.width },
@@ -90,6 +94,7 @@ fun BannerAdView(modifier: Modifier = Modifier) {
     ) {
         if (bannerContainer == null || activity == null) return@LaunchedEffect
         if (!adsConfigLoaded || !canRequestAds || containerWidthPx <= 0) return@LaunchedEffect
+        if (!sized.compareAndSet(false, true)) return@LaunchedEffect
         val widthDp = (containerWidthPx / density).toInt()
         adView.setAdSize(adaptiveBannerSize(context, widthDp))
         BannerFallbackDispatcher.load(

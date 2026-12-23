@@ -29,6 +29,7 @@ import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 import com.kiduyuk.klausk.kiduyutv.util.BannerFallbackDispatcher
 import com.kiduyuk.klausk.kiduyutv.util.ConsentManager
 import com.kiduyuk.klausk.kiduyutv.util.UnityAdManager
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.delay
 
 private val FALLBACK_SLOT_HEIGHT = 50.dp
@@ -65,6 +66,11 @@ fun FeedBannerAd(modifier: Modifier = Modifier) {
     val adView = remember(context) {
         AdView(context).apply { adUnitId = AdUnitIds.PHONE_BANNER }
     }
+    // AdView accepts one size for its lifetime and throws on a second call, while
+    // the effect below restarts whenever consent or eligibility settles. The size
+    // and the request are therefore assigned once per instance; a width change
+    // without a recreation leaves the ad to be scaled into the slot.
+    val sized = remember { AtomicBoolean(false) }
 
     AndroidView(
         modifier = modifier
@@ -87,6 +93,7 @@ fun FeedBannerAd(modifier: Modifier = Modifier) {
         } else {
             screenWidthDp
         }
+        if (!sized.compareAndSet(false, true)) return@LaunchedEffect
         val adSize = adaptiveBannerSize(context, widthDp)
         slotHeight = adSize.height.dp
         adView.setAdSize(adSize)
