@@ -61,6 +61,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -1044,17 +1045,31 @@ class SplashActivity : ComponentActivity() {
                 dismissOnClickOutside = false
             )
         ) {
+            // A TV window is only a few hundred dp tall at 2x density, so the size
+            // needs a dp cap on top of the fraction: a fraction alone nearly fills
+            // the screen and leaves the dialog floating in empty space.
+            val screen = LocalConfiguration.current
+            val dialogWidth = if (isTv) {
+                (screen.screenWidthDp * 0.72f).dp.coerceAtMost(700.dp)
+            } else {
+                (screen.screenWidthDp * 0.94f).dp
+            }
+            val dialogMaxHeight = if (isTv) {
+                (screen.screenHeightDp * 0.74f).dp.coerceAtMost(400.dp)
+            } else {
+                680.dp
+            }
             Surface(
                 modifier = Modifier
-                    .fillMaxWidth(if (isTv) 0.82f else 0.94f)
-                    .heightIn(max = if (isTv) 620.dp else 680.dp),
+                    .width(dialogWidth)
+                    .heightIn(max = dialogMaxHeight),
                 shape = RoundedCornerShape(if (isTv) 24.dp else 28.dp),
                 color = Color(0xFF261E21),
                 tonalElevation = 8.dp
             ) {
-                val contentModifier = Modifier.padding(if (isTv) 28.dp else 20.dp)
+                val contentModifier = Modifier.padding(20.dp)
                 if (isTv) {
-                    Row(contentModifier, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Row(contentModifier, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         UpdateSummary(
                             update = update,
                             installedVersion = installedVersion,
@@ -1062,12 +1077,14 @@ class SplashActivity : ComponentActivity() {
                             downloadFocusRequester = downloadFocusRequester,
                             onDownload = onDownload,
                             onExit = onExit,
-                            modifier = Modifier.weight(2f)
+                            modifier = Modifier.weight(2f),
+                            compact = true
                         )
                         UpdateNotes(
                             update = update,
                             notes = notes,
-                            modifier = Modifier.weight(3f)
+                            modifier = Modifier.weight(3f),
+                            compact = true
                         )
                     }
                     LaunchedEffect(Unit) { downloadFocusRequester.requestFocus() }
@@ -1091,29 +1108,37 @@ class SplashActivity : ComponentActivity() {
         downloadFocusRequester: FocusRequester,
         onDownload: () -> Unit,
         onExit: () -> Unit,
-        modifier: Modifier
+        modifier: Modifier,
+        compact: Boolean = false
     ) {
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            UpdateHeader(update, releaseTime)
-            UpdateChips(update, installedVersion)
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 14.dp)) {
+            UpdateHeader(update, releaseTime, compact)
+            UpdateChips(update, installedVersion, compact)
             Spacer(Modifier.weight(1f))
-            UpdateActions(downloadFocusRequester, onDownload, onExit)
+            UpdateActions(downloadFocusRequester, onDownload, onExit, compact)
         }
     }
 
     @Composable
-    private fun UpdateHeader(update: GitHubAppUpdate, releaseTime: String) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    private fun UpdateHeader(
+        update: GitHubAppUpdate,
+        releaseTime: String,
+        compact: Boolean = false
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 12.dp)
+        ) {
             Image(
                 painter = painterResource(R.mipmap.ic_launcher11),
                 contentDescription = "KiduyuTV",
-                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp))
+                modifier = Modifier.size(if (compact) 44.dp else 52.dp).clip(RoundedCornerShape(14.dp))
             )
             Column(Modifier.weight(1f)) {
                 Text(
                     text = update.updateTitle.ifBlank { "Update available" },
                     color = Color(0xFFF7EEF0),
-                    fontSize = 22.sp,
+                    fontSize = if (compact) 17.sp else 22.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
@@ -1126,7 +1151,36 @@ class SplashActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun UpdateChips(update: GitHubAppUpdate, installedVersion: String) {
+    private fun UpdateChips(
+        update: GitHubAppUpdate,
+        installedVersion: String,
+        compact: Boolean = false
+    ) {
+        if (compact) {
+            // One weighted row keeps every chip inside the narrower TV column;
+            // the author and tag rows repeat what the subtitle already says.
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                UpdateChip(Icons.Default.Tag, "v${update.version}", Modifier.weight(1f), compact = true)
+                if (update.buildNumber > 0) {
+                    UpdateChip(
+                        Icons.Default.Build,
+                        "Build ${update.buildNumber}",
+                        Modifier.weight(1f),
+                        compact = true
+                    )
+                }
+                UpdateChip(
+                    Icons.Default.Close,
+                    "Installed: ${installedVersion.substringBefore("-")}",
+                    Modifier.weight(1f),
+                    compact = true
+                )
+            }
+            return
+        }
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
@@ -1145,33 +1199,58 @@ class SplashActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun UpdateChip(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
-        Surface(color = Color(0xFF32282C), shape = RoundedCornerShape(10.dp)) {
+    private fun UpdateChip(
+        icon: androidx.compose.ui.graphics.vector.ImageVector,
+        text: String,
+        modifier: Modifier = Modifier,
+        compact: Boolean = false
+    ) {
+        Surface(color = Color(0xFF32282C), shape = RoundedCornerShape(10.dp), modifier = modifier) {
             Row(
-                Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                Modifier.padding(
+                    horizontal = if (compact) 7.dp else 9.dp,
+                    vertical = if (compact) 5.dp else 6.dp
+                ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                Icon(icon, null, tint = Color(0xFFFF5A63), modifier = Modifier.size(15.dp))
-                Text(text, color = Color(0xFFF7EEF0), fontSize = 11.sp, maxLines = 1)
+                Icon(
+                    icon,
+                    null,
+                    tint = Color(0xFFFF5A63),
+                    modifier = Modifier.size(if (compact) 13.dp else 15.dp)
+                )
+                Text(
+                    text,
+                    color = Color(0xFFF7EEF0),
+                    fontSize = if (compact) 10.sp else 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
             }
         }
     }
 
     @Composable
-    private fun UpdateNotes(update: GitHubAppUpdate, notes: String, modifier: Modifier) {
+    private fun UpdateNotes(
+        update: GitHubAppUpdate,
+        notes: String,
+        modifier: Modifier,
+        compact: Boolean = false
+    ) {
         Column(
             modifier
                 .clip(RoundedCornerShape(18.dp))
                 .background(Color(0x66000000))
                 .verticalScroll(rememberScrollState())
                 .focusable()
-                .padding(14.dp)
+                .padding(if (compact) 12.dp else 14.dp)
         ) {
             Text(
                 text = update.updateTitle,
                 color = Color(0xFFF7EEF0),
-                fontSize = 17.sp,
+                fontSize = if (compact) 15.sp else 17.sp,
                 fontWeight = FontWeight.Bold
             )
             Text("${update.tag.ifBlank { "latest" }} • release notes", color = Color(0xFFC3B3B7), fontSize = 12.sp)
@@ -1228,7 +1307,8 @@ class SplashActivity : ComponentActivity() {
     private fun UpdateActions(
         downloadFocusRequester: FocusRequester,
         onDownload: () -> Unit,
-        onExit: () -> Unit
+        onExit: () -> Unit,
+        compact: Boolean = false
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1240,11 +1320,11 @@ class SplashActivity : ComponentActivity() {
                     ),
                     shape = RoundedCornerShape(50),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                    modifier = Modifier.weight(0.8f).height(48.dp)
+                    modifier = Modifier.weight(0.8f).height(if (compact) 42.dp else 48.dp)
                 ) {
-                    Icon(Icons.Default.Close, null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Close, null, modifier = Modifier.size(if (compact) 16.dp else 18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Exit", maxLines = 1, fontSize = 14.sp)
+                    Text("Exit", maxLines = 1, fontSize = if (compact) 13.sp else 14.sp)
                 }
                 Button(
                     onClick = onDownload,
@@ -1255,14 +1335,21 @@ class SplashActivity : ComponentActivity() {
                     ),
                     shape = RoundedCornerShape(50),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                    modifier = Modifier.weight(1.5f).height(48.dp).focusRequester(downloadFocusRequester)
+                    modifier = Modifier
+                        .weight(1.5f)
+                        .height(if (compact) 42.dp else 48.dp)
+                        .focusRequester(downloadFocusRequester)
                 ) {
-                    Icon(Icons.Default.Download, null, modifier = Modifier.size(18.dp))
+                    Icon(
+                        Icons.Default.Download,
+                        null,
+                        modifier = Modifier.size(if (compact) 16.dp else 18.dp)
+                    )
                     Spacer(Modifier.width(4.dp))
                     Text(
                         text = "Download",
                         maxLines = 1,
-                        fontSize = 14.sp
+                        fontSize = if (compact) 13.sp else 14.sp
                     )
                 }
             }
