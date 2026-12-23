@@ -320,9 +320,7 @@ class OnlinePresenceManager private constructor(context: Context) :
                     presenceSuccessShownForUid = uid
                     showLongToast("Online user details saved to Firebase.")
                 }
-                // The write went out without coordinates, so the record still
-                // lacks them. Chase a fix down instead of leaving it that way.
-                if (presenceLocation == null) fillMissingLocation(uid)
+                ensureLocationOnRecord(uid)
             }
             .addOnFailureListener { error ->
                 Log.w(TAG, "Could not update Firebase online status and user details", error)
@@ -370,6 +368,33 @@ class OnlinePresenceManager private constructor(context: Context) :
         if (!location.latitude.isFinite() || !location.longitude.isFinite()) return null
         if (System.currentTimeMillis() - location.time > MAX_CACHED_LOCATION_AGE_MS) return null
         return location
+    }
+
+    /**
+     * Reads the record back and fills in the coordinates when they are absent.
+     *
+     * Presence writes can only carry what this manager holds, so a record first
+     * written before a fix existed, by an older build, or edited by hand would
+     * otherwise keep its status and profile fields and stay without a location.
+     */
+    private fun ensureLocationOnRecord(uid: String) {
+        onlineUsersRef.child(uid).child("location")
+            .addListenerForSingleValueEvent(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    if (activeUid != uid) return
+                    // exists() rather than a value check: 0.0 is a real coordinate.
+                    val hasCoordinates =
+                        snapshot.child("lat").exists() && snapshot.child("long").exists()
+                    if (!hasCoordinates) fillMissingLocation(uid)
+                }
+
+                override fun onCancelled(error: DatabaseError) {
+                    Log.w(TAG, "Could not read the presence location", error.toException())
+                    // Rules can deny the read while still allowing the write, so
+                    // fall back to repairing on what this manager holds.
+                    if (currentLocationForPresence() == null) fillMissingLocation(uid)
+                }
+            })
     }
 
     /**
