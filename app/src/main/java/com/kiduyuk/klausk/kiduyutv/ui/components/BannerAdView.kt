@@ -69,6 +69,8 @@ fun BannerAdView(modifier: Modifier = Modifier) {
     }
     // AdView accepts one size for its lifetime and throws on a second call, while
     // the effect below restarts whenever consent, eligibility or SDK init settles.
+    // Only the size is pinned; the request still runs again on a restart, which is
+    // the retry that AdManager.isInitialisedState exists for.
     val sized = remember { AtomicBoolean(false) }
 
     AndroidView(
@@ -94,9 +96,13 @@ fun BannerAdView(modifier: Modifier = Modifier) {
     ) {
         if (bannerContainer == null || activity == null) return@LaunchedEffect
         if (!adsConfigLoaded || !canRequestAds || containerWidthPx <= 0) return@LaunchedEffect
-        if (!sized.compareAndSet(false, true)) return@LaunchedEffect
-        val widthDp = (containerWidthPx / density).toInt()
-        adView.setAdSize(adaptiveBannerSize(context, widthDp))
+        if (bannerContainer.childCount > 0) return@LaunchedEffect
+        if (BannerFallbackDispatcher.isRunning(bannerContainer)) return@LaunchedEffect
+
+        if (sized.compareAndSet(false, true)) {
+            val widthDp = (containerWidthPx / density).toInt()
+            adView.setAdSize(adaptiveBannerSize(context, widthDp))
+        }
         BannerFallbackDispatcher.load(
             activity = activity,
             container = bannerContainer,

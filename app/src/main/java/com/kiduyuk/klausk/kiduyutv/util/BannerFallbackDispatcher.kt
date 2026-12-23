@@ -244,6 +244,10 @@ object BannerFallbackDispatcher {
         }
     }
 
+    /** True while a chain is still running for [container]. */
+    fun isRunning(container: ViewGroup): Boolean =
+        synchronized(activeRequests) { activeRequests.containsKey(container) }
+
     /** Cancel an outstanding chain when its Compose host leaves the screen. */
     fun cancel(container: ViewGroup) {
         synchronized(activeRequests) {

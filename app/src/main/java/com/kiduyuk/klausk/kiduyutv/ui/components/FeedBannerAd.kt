@@ -24,6 +24,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.google.android.gms.ads.AdView
 import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
+import com.kiduyuk.klausk.kiduyutv.util.AdManager
 import com.kiduyuk.klausk.kiduyutv.util.AdUnitIds
 import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
 import com.kiduyuk.klausk.kiduyutv.util.BannerFallbackDispatcher
@@ -54,6 +55,7 @@ fun FeedBannerAd(modifier: Modifier = Modifier) {
     val density = LocalResources.current.displayMetrics.density
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val adsConfigLoaded = AdsConfigurationManager.configState.collectAsState().value != null
+    val adManagerInitialized = AdManager.isInitialisedState.collectAsState().value
     val consentFlowCompleted = ConsentManager.consentFlowCompletedState.collectAsState().value
     val eligible = adsConfigLoaded && AdEligibility.canRequestAnyNetwork(context)
 
@@ -67,9 +69,11 @@ fun FeedBannerAd(modifier: Modifier = Modifier) {
         AdView(context).apply { adUnitId = AdUnitIds.PHONE_BANNER }
     }
     // AdView accepts one size for its lifetime and throws on a second call, while
-    // the effect below restarts whenever consent or eligibility settles. The size
-    // and the request are therefore assigned once per instance; a width change
-    // without a recreation leaves the ad to be scaled into the slot.
+    // the effect below restarts whenever consent or eligibility settles. Only the
+    // size is pinned to the instance; the request still runs again on a restart,
+    // because a chain that ended empty has to be retried once consent or the SDK
+    // settles. A width change without a recreation leaves the ad to be scaled
+    // into the slot.
     val sized = remember { AtomicBoolean(false) }
 
     AndroidView(
@@ -83,20 +87,24 @@ fun FeedBannerAd(modifier: Modifier = Modifier) {
     )
 
     val host = container
-    LaunchedEffect(host, containerWidthPx, eligible, consentFlowCompleted) {
+    LaunchedEffect(host, containerWidthPx, eligible, consentFlowCompleted, adManagerInitialized) {
         if (host == null) return@LaunchedEffect
         // Lazy items compose slightly ahead of the viewport, so a slot that
         // scrolls straight past should not place a request at all.
         delay(SETTLE_BEFORE_REQUEST_MS)
-        val widthDp = if (containerWidthPx > 0) {
-            (containerWidthPx / density).toInt()
-        } else {
-            screenWidthDp
+        if (host.childCount > 0) return@LaunchedEffect
+        if (BannerFallbackDispatcher.isRunning(host)) return@LaunchedEffect
+
+        if (sized.compareAndSet(false, true)) {
+            val widthDp = if (containerWidthPx > 0) {
+                (containerWidthPx / density).toInt()
+            } else {
+                screenWidthDp
+            }
+            val adSize = adaptiveBannerSize(context, widthDp)
+            slotHeight = adSize.height.dp
+            adView.setAdSize(adSize)
         }
-        if (!sized.compareAndSet(false, true)) return@LaunchedEffect
-        val adSize = adaptiveBannerSize(context, widthDp)
-        slotHeight = adSize.height.dp
-        adView.setAdSize(adSize)
         BannerFallbackDispatcher.load(
             activity = activity,
             container = host,
