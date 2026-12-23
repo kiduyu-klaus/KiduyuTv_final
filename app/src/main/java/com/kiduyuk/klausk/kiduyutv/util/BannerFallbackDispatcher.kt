@@ -15,7 +15,8 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * Loads one banner network at a time and safely advances after failure or timeout.
  *
- * Priority is fixed: Unity, then AdMob, then Start.io, then InMobi.
+ * Priority is fixed: Unity, then AdMob, then Start.io, then InMobi. Feed slots
+ * stop before InMobi, which keeps one banner per process.
  */
 object BannerFallbackDispatcher {
     private const val TAG = "BannerFallbackDispatcher"
@@ -31,11 +32,17 @@ object BannerFallbackDispatcher {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val activeRequests = WeakHashMap<ViewGroup, AtomicInteger>()
 
+    /**
+     * [inFeed] marks a slot that appears and disappears as the user scrolls. Such
+     * a slot runs every network except InMobi, which holds a single banner per
+     * process and would be torn down by the next slot that requested it.
+     */
     fun load(
         activity: Activity,
         container: ViewGroup,
         adMobView: AdView,
-        onFinished: () -> Unit = {}
+        onFinished: () -> Unit = {},
+        inFeed: Boolean = false
     ) {
         val stage = AtomicInteger(UNITY_STAGE)
         synchronized(activeRequests) {
@@ -226,7 +233,13 @@ object BannerFallbackDispatcher {
             container.removeAllViews()
             loadAdMobAfterUnity = { loadAdMob() }
             loadStartIoAfterAdMob = { loadStartIo() }
-            loadInMobiAfterStartIo = { loadInMobi() }
+            loadInMobiAfterStartIo = {
+                if (inFeed) {
+                    finish(INMOBI_STAGE, "none", "exhausted", clearContainer = true)
+                } else {
+                    loadInMobi()
+                }
+            }
             loadUnity()
         }
     }

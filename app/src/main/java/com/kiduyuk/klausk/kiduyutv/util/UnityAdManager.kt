@@ -27,6 +27,7 @@ import com.unity3d.ads.ShowFinishState
 import com.unity3d.ads.UnityAdsError
 import com.unity3d.ads.UnityAdsExperimental
 import com.unity3d.ads.UnityAds
+import java.util.WeakHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -68,14 +69,15 @@ object UnityAdManager {
     private val rewardedLoadInProgress = AtomicBoolean(false)
     private val interstitialShowing = AtomicBoolean(false)
     private val rewardedShowing = AtomicBoolean(false)
-    private val bannerGeneration = AtomicInteger(0)
+    // One entry per host. Several banner hosts can be alive at once (the
+    // persistent bar plus in-feed slots), and a request or teardown for one host
+    // must not cancel or remove another host's banner.
+    private val bannerGenerations = WeakHashMap<ViewGroup, AtomicInteger>()
+    private val currentBanners = WeakHashMap<ViewGroup, BannerAd>()
 
     @Volatile
     var isInitialised = false
         private set
-
-    @Volatile
-    private var currentBannerAd: BannerAd? = null
 
     @Volatile
     private var interstitialAd: InterstitialAd? = null
@@ -295,10 +297,10 @@ object UnityAdManager {
             return
         }
 
-        val generation = bannerGeneration.incrementAndGet()
+        val generation = nextBannerGeneration(container)
         runOnMain {
-            if (generation != bannerGeneration.get()) return@runOnMain
-            clearCurrentBanner()
+            if (!isBannerCurrent(container, generation)) return@runOnMain
+            clearBanner(container)
             container.removeAllViews()
 
             if (isInitialised) {
@@ -311,7 +313,7 @@ object UnityAdManager {
             val deadline = SystemClock.uptimeMillis() + BANNER_INITIALIZATION_TIMEOUT_MS
             val waitForInitialization = object : Runnable {
                 override fun run() {
-                    if (generation != bannerGeneration.get()) return
+                    if (!isBannerCurrent(container, generation)) return
                     if (!shouldShowAds(activity)) {
                         failPendingBanner(container, onFailed, generation)
                         return
@@ -339,17 +341,17 @@ object UnityAdManager {
         onLoaded: () -> Unit,
         generation: Int
     ) {
-        if (generation != bannerGeneration.get()) return
+        if (!isBannerCurrent(container, generation)) return
         val fallbackStarted = AtomicBoolean(false)
         fun failBanner(stage: String, error: UnityAdsError? = null) {
             runOnMain {
                 // A callback from an old request must not remove or replace a newer
                 // banner, and each current request advances fallback at most once.
-                if (generation != bannerGeneration.get() ||
+                if (!isBannerCurrent(container, generation) ||
                     !fallbackStarted.compareAndSet(false, true)
                 ) return@runOnMain
                 Log.w(TAG, "Unity banner $stage: $error")
-                clearCurrentBanner()
+                clearBanner(container)
                 container.removeAllViews()
                 onFailed()
             }
@@ -386,7 +388,7 @@ object UnityAdManager {
                         return
                     }
                     mainHandler.post {
-                        if (generation != bannerGeneration.get()) {
+                        if (!isBannerCurrent(container, generation)) {
                             (adView.parent as? ViewGroup)?.removeView(adView)
                             return@post
                         }
@@ -394,10 +396,10 @@ object UnityAdManager {
                             failBanner("request no longer eligible")
                             return@post
                         }
-                        clearCurrentBanner()
+                        clearBanner(container)
                         (adView.parent as? ViewGroup)?.removeView(adView)
                         container.removeAllViews()
-                        currentBannerAd = ad
+                        synchronized(currentBanners) { currentBanners[container] = ad }
                         container.addView(
                             adView,
                             ViewGroup.LayoutParams(
@@ -421,36 +423,47 @@ object UnityAdManager {
         onFailed: () -> Unit,
         generation: Int
     ) {
-        if (generation != bannerGeneration.get()) return
+        if (!isBannerCurrent(container, generation)) return
         container.removeAllViews()
         onFailed()
     }
 
-    private fun clearCurrentBanner() {
-        currentBannerAd?.view?.let { bannerView ->
+    private fun clearBanner(container: ViewGroup) {
+        val banner = synchronized(currentBanners) { currentBanners.remove(container) }
+        banner?.view?.let { bannerView ->
             (bannerView.parent as? ViewGroup)?.removeView(bannerView)
         }
-        currentBannerAd = null
     }
+
+    private fun isBannerCurrent(container: ViewGroup, generation: Int): Boolean =
+        synchronized(bannerGenerations) { bannerGenerations[container]?.get() == generation }
+
+    private fun nextBannerGeneration(container: ViewGroup): Int =
+        synchronized(bannerGenerations) {
+            bannerGenerations.getOrPut(container) { AtomicInteger(0) }.incrementAndGet()
+        }
 
     private fun runOnMain(action: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) action() else mainHandler.post { action() }
     }
 
     /**
-     * Destroys the current Unity banner and removes it from its parent.
+     * Destroys the Unity banner rendered into [container] and drops any request
+     * still in flight for it.
      *
-     * Pass the host [container] when the caller owns one placement: several
+     * Pass the host container whenever the caller owns one placement: several
      * hosts can be alive at once, and a host that leaves the screen must not
-     * tear down a banner rendered into a different container.
+     * tear down a banner rendered into a different container. Passing null tears
+     * down every placement, which is what a single-host screen wants.
      */
     fun destroyBanner(container: ViewGroup? = null) {
-        val generation = bannerGeneration.incrementAndGet()
-        runOnMain {
-            if (bannerGeneration.get() != generation) return@runOnMain
-            if (container != null && currentBannerAd?.view?.parent !== container) return@runOnMain
-            clearCurrentBanner()
+        if (container == null) {
+            val hosting = synchronized(currentBanners) { currentBanners.keys.toList() }
+            hosting.forEach { destroyBanner(it) }
+            return
         }
+        nextBannerGeneration(container)
+        runOnMain { clearBanner(container) }
     }
 
     // ── Interstitial ──────────────────────────────────────────────────────
