@@ -192,7 +192,8 @@ dependencies {
     implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
     implementation 'androidx.multidex:multidex:2.0.1'
     // InMobi opens external destinations through Chrome Custom Tabs.
-    implementation 'androidx.browser:browser:1.8.0'
+    // Aligned to 1.9.0 for the Meta Audience Network SDK's Custom Tabs requirement.
+    implementation 'androidx.browser:browser:1.9.0'
     implementation 'androidx.webkit:webkit:1.15.0'
     implementation 'androidx.recyclerview:recyclerview:1.3.2'
     implementation 'androidx.tvprovider:tvprovider:1.0.0'
@@ -303,6 +304,10 @@ dependencies {
     implementation 'com.google.android.gms:play-services-ads:25.5.0'
     // Required by InMobi for Google Advertising ID targeting.
     implementation 'com.google.android.gms:play-services-ads-identifier:18.0.1'
+    // Audience Network SDK (pin to match the AdMob adapter's major.minor.patch)
+    implementation 'com.facebook.android:audience-network-sdk:6.22.0'
+    // Annotation support is required by the SDK (core-ktx already brings it, but be explicit)
+    implementation 'androidx.annotation:annotation:1.9.1'
     // Meta Audience Network is bidding-only; this adapter requires GMA 25.4.0.
     implementation 'com.google.ads.mediation:facebook:6.22.0.1'
 
