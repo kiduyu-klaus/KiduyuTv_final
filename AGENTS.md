@@ -1,0 +1,44 @@
+# KiduyuTV — working notes
+
+Kotlin/Compose Android app for Android TV, Fire TV, phone and tablet.
+Repo `kiduyu-klaus/KiduyuTv_final`, branch `main`.
+
+## Workflow
+
+1. Make the change.
+2. Verify without Gradle (see below).
+3. **Commit locally. Do not push.** The user says "Push" when they want it on
+   `main`; only then push, then poll CI and confirm the release tag.
+4. Report what changed and why.
+
+Never run Gradle (`./gradlew`, `gradle`). The user has ruled it out: builds are
+slow and CI already compiles both ABI sets.
+
+## Verification without Gradle
+
+- `java -jar /tmp/ktlint.jar --relative <path>` for style, unused imports and
+  parse errors. Keep the touched package clean.
+- Static checks in Python for what ktlint cannot see: duplicated declarations,
+  brace balance, call-site argument counts, undefined constants.
+- Prove backend behaviour with `curl` before blaming the app; it is usually
+  faster and more honest than reading code. CDN probes need `-g` because `[`
+  and `]` in these URLs are read as curl globs.
+
+## CI
+
+`.github/workflows` builds phone and TV ABI APKs, creates a GitHub Release and
+tag, updates the changelog and deploys Pages. Version comes from `VERSION`.
+
+## Player notes
+
+- `ui/player/directstream/` holds the native player. `DirectStreamActivity` is
+  the TV (landscape) UI, `MobileDirectStreamActivity` the phone/tablet UI,
+  `PlayerEngine` the shared Media3 wrapper, `StreamResolver`/`ProvidersApi` the
+  backend side.
+- Provider files are often Google Drive behind a worker: `HEAD` answers `200`
+  while `GET` answers `403` with `downloadQuotaExceeded`. Never trust a HEAD
+  probe to decide whether a source plays.
+- Stream `headers` from the backend reach Media3 through
+  `PlayerEngine.buildDataSourceFactory()` → `setDefaultRequestProperties`.
+- `ui/player/webview/PlayerActivity` is the legacy WebView player; it hands
+  captured streams to the native player through `EXTRA_SNIFFED_*` extras.
