@@ -31,6 +31,104 @@ class StreamResolver {
     }
 
     /**
+     * Returns the providers that are enabled and compatible with this title, in
+     * the order the backend configures them.
+     *
+     * The phone player walks this list one entry at a time and stops at the first
+     * provider that returns streams, so it never fans out to every provider
+     * unless the earlier ones come back empty.
+     */
+    suspend fun providersFor(
+        type: String,
+        tmdbId: Int,
+        provider: StreamProviderChoice = StreamCatalog.default,
+        endpoint: String? = null
+    ): ProvidersApi.ProviderRoute = withContext(Dispatchers.IO) {
+        ProvidersApi.requireBackendAvailable(endpoint)
+        val route = ProvidersApi.providerRouteForMedia(type, tmdbId, endpoint)
+        val selected = provider.key.takeIf { requested ->
+            route.providerNames.any { it.equals(requested, ignoreCase = true) }
+        }
+        if (selected == null) {
+            if (provider.key.isNotBlank()) {
+                Log.w(
+                    tag,
+                    "Saved provider ${provider.key} is not enabled or compatible with this media; " +
+                        "walking the compatible enabled providers"
+                )
+            }
+            route
+        } else {
+            route.copy(
+                providerNames = listOf(
+                    route.providerNames.first { it.equals(selected, ignoreCase = true) }
+                )
+            )
+        }
+    }
+
+    /**
+     * Fetches streams from a single provider, using the same two-attempt rule as
+     * [load]: a provider that answers with no streams, or with HTTP 500, is tried
+     * once more before it counts as empty.
+     */
+    suspend fun streamsFrom(
+        route: ProvidersApi.ProviderRoute,
+        providerName: String,
+        tmdbId: Int,
+        season: Int? = null,
+        episode: Int? = null,
+        endpoint: String? = null,
+        onRetry: () -> Unit = {}
+    ): List<StreamItem> = withContext(Dispatchers.IO) {
+        var response: StreamResponse? = null
+        var failure: Throwable? = null
+
+        repeat(2) { attempt ->
+            if (response?.streams?.isNotEmpty() == true) return@repeat
+
+            runCatching {
+                ProvidersApi.streams(
+                    type = route.streamType,
+                    tmdbId = tmdbId,
+                    season = season,
+                    episode = episode,
+                    provider = providerName,
+                    endpoint = endpoint
+                )
+            }.onSuccess { result ->
+                response = result
+                if (result.streams.isEmpty() && attempt == 0) {
+                    Log.w(tag, "Provider $providerName returned no streams; retrying stream fetch")
+                    onRetry()
+                }
+            }.onFailure { error ->
+                failure = error
+                val shouldRetry = error is ProvidersApiHttpException &&
+                    error.statusCode == 500 && attempt == 0
+                if (shouldRetry) {
+                    Log.w(tag, "Provider $providerName returned HTTP 500; retrying stream fetch")
+                    onRetry()
+                }
+            }
+        }
+
+        val streams = response?.streams.orEmpty()
+        if (response == null) {
+            Log.w(tag, "Provider $providerName failed: ${failure?.message}")
+        } else {
+            Log.i(tag, "Provider $providerName returned ${streams.size} streams")
+        }
+
+        streams
+            .filterNot { stream ->
+                val urlWithoutQuery = stream.url.substringBefore('?').substringBefore('#')
+                urlWithoutQuery.endsWith(EXCLUDED_STREAM_EXTENSION, ignoreCase = true)
+            }
+            .distinctBy { "${it.provider.lowercase()}|${it.url}" }
+    }
+
+    /**
      * Returns the combined stream list in provider response order. For series
      * titles, both [season] and [episode] are required and must be > 0.
      * At most seven provider requests are active at once. [onProviderProgress]

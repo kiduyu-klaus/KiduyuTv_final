@@ -1,5 +1,8 @@
 package com.kiduyuk.klausk.kiduyutv.ui.player.directstream
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.AppOpsManager
 import android.app.PictureInPictureParams
@@ -17,101 +20,29 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.util.Rational
-import android.view.ViewGroup
+import android.view.WindowManager
+import android.view.animation.LinearInterpolator
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.appcompat.app.AlertDialog as AppCompatAlertDialog
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AspectRatio
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Dns
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Replay30
-import androidx.compose.material.icons.filled.Forward30
-import androidx.compose.material.icons.filled.ScreenRotation
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.AlertDialog as ComposeAlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
-import androidx.media3.common.Format
 import androidx.media3.common.Player
-import androidx.media3.common.TrackSelectionOverride
-import androidx.media3.common.TrackSelectionParameters
-import androidx.media3.common.Tracks
 import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
 import com.kiduyuk.klausk.kiduyutv.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.kiduyuk.klausk.kiduyutv.ui.player.cloudflareBypass.CloudflareBypassActivity
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.api.HttpCookieStore
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.api.OpenSubtitlesClient
+import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.api.ProvidersApi
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.api.ProvidersBackendUnavailableException
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.api.SubdlSubtitleClient
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.StreamItem
@@ -122,12 +53,7 @@ import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.StreamCatalog
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.StreamProviderChoice
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.StreamResolver
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.StreamValidator
-import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
-import com.kiduyuk.klausk.kiduyutv.ui.theme.CardDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.KiduyuTvTheme
-import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
-import com.kiduyuk.klausk.kiduyutv.ui.theme.TextPrimary
-import com.kiduyuk.klausk.kiduyutv.ui.theme.TextSecondary
 import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
 import com.kiduyuk.klausk.kiduyutv.util.SettingsManager
@@ -136,10 +62,21 @@ import android.webkit.CookieManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicBoolean
+
+private val PLAYBACK_SPEEDS = floatArrayOf(1f, 1.25f, 1.5f, 2f)
+
+/** How long the lock icon must be held before the screen unlocks. */
+private const val LOCK_HOLD_DURATION_MS = 1500L
+
+/** Idle time before the player controls hide themselves while playing. */
+private const val CHROME_AUTO_HIDE_MS = 4_000L
+
+private const val STATE_LOCKED = "MOBILE_PLAYER_LOCKED"
 
 private const val MOBILE_UNITY_AD_LOAD_TIMEOUT_MS = 5_000L
 private const val MOBILE_UNITY_AD_LOAD_POLL_MS = 100L
@@ -153,14 +90,6 @@ private const val MOBILE_UNITY_AD_LOAD_POLL_MS = 100L
  */
 @OptIn(androidx.media3.common.util.UnstableApi::class)
 class MobileDirectStreamActivity : ComponentActivity() {
-
-    enum class ProviderStatus { PENDING, CHECKING, RETRYING, FOUND, EMPTY, FAILED }
-
-    data class ProviderUiState(
-        val name: String = "Provider",
-        val status: ProviderStatus = ProviderStatus.PENDING,
-        val streamCount: Int = 0
-    )
 
     private lateinit var settingsManager: SettingsManager
     private lateinit var engine: PlayerEngine
@@ -190,11 +119,17 @@ class MobileDirectStreamActivity : ComponentActivity() {
     private var noStreamsDialog: AppCompatAlertDialog? = null
     private var playbackErrorDialog: AppCompatAlertDialog? = null
     private var cloudflareDialog: AppCompatAlertDialog? = null
-    private var subtitleDialog: AppCompatAlertDialog? = null
     private var pipBlockedDialog: AppCompatAlertDialog? = null
     private var subtitleJob: Job? = null
     private var supplementalSubtitles: List<SubtitleItem> = emptyList()
     private var providersWithoutStreams: List<String> = emptyList()
+    private var providerNames: List<String> = emptyList()
+    private var providerRoute: ProvidersApi.ProviderRoute? = null
+    private var providerIndex = 0
+    private var playbackSpeedIndex = 0
+    private var lockHoldProgress by mutableStateOf(0f)
+    private var lockHoldAnimator: ValueAnimator? = null
+    private var chromeHideJob: Job? = null
     private var screenState by mutableStateOf(MobilePlayerState())
     private var streamLoadJob: Job? = null
     private var pictureInPictureEnabled = true
@@ -217,7 +152,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
         ResizeModeOption(AspectRatioFrameLayout.RESIZE_MODE_FIXED_HEIGHT, R.string.player_fixed_height)
     )
 
-    private data class MobileSubtitleChoice(
+    data class MobileSubtitleChoice(
         val label: String,
         val download: suspend () -> SubtitleItem
     )
@@ -272,61 +207,6 @@ class MobileDirectStreamActivity : ComponentActivity() {
         )
     }
 
-    private fun providerStarted(index: Int, name: String) {
-        val position = index - 1
-        if (position !in screenState.providers.indices) return
-        val providers = screenState.providers.toMutableList()
-        providers[position] = providers[position].copy(
-            name = name,
-            status = ProviderStatus.CHECKING
-        )
-        screenState = screenState.copy(
-            providers = providers,
-            activeProviderIndex = position,
-            providerProgress = "Checking $name…"
-        )
-    }
-
-    private fun providerRetrying(index: Int, name: String) {
-        val position = index - 1
-        if (position !in screenState.providers.indices) return
-        val providers = screenState.providers.toMutableList()
-        providers[position] = providers[position].copy(
-            name = name,
-            status = ProviderStatus.RETRYING
-        )
-        screenState = screenState.copy(
-            providers = providers,
-            activeProviderIndex = position,
-            providerProgress = "Retrying $name…"
-        )
-    }
-
-    private fun providerFinished(index: Int, name: String, streamCount: Int, failed: Boolean) {
-        val position = index - 1
-        if (position !in screenState.providers.indices) return
-        val providers = screenState.providers.toMutableList()
-        providers[position] = providers[position].copy(
-            name = name,
-            status = when {
-                failed -> ProviderStatus.FAILED
-                streamCount > 0 -> ProviderStatus.FOUND
-                else -> ProviderStatus.EMPTY
-            },
-            streamCount = streamCount
-        )
-        val next = providers.indices.firstOrNull { candidate ->
-            providers[candidate].status == ProviderStatus.CHECKING ||
-                providers[candidate].status == ProviderStatus.RETRYING ||
-                providers[candidate].status == ProviderStatus.PENDING
-        } ?: position
-        screenState = screenState.copy(
-            providers = providers,
-            activeProviderIndex = next,
-            providerProgress = "${index}/${providers.size} providers checked"
-        )
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
@@ -368,6 +248,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
             }
             onIsPlayingChanged = { isPlaying ->
                 screenState = screenState.copy(isPlaying = isPlaying, isBuffering = false)
+                if (isPlaying) restartChromeHideTimer() else chromeHideJob?.cancel()
             }
             onTracksChanged = { tracks ->
                 screenState = screenState.copy(
@@ -380,39 +261,75 @@ class MobileDirectStreamActivity : ComponentActivity() {
             }
         }
 
+        if (savedInstanceState?.getBoolean(STATE_LOCKED) == true) {
+            screenState = screenState.copy(isLocked = true, isChromeVisible = false)
+        }
+
         setContent {
             KiduyuTvTheme {
-                MobileDirectStreamPlayer(
+                MobilePlayerScreen(
                     state = screenState,
                     engine = engine,
-                    title = title.ifBlank { getString(R.string.app_name) },
-                    isEpisode = mediaType == DirectStreamActivity.TYPE_SERIES,
-                    onBack = ::handleBackPressed,
-                    onTogglePlayback = {
-                        if (engine.player.isPlaying) engine.pause() else engine.resume()
-                    },
-                    onSeekBack = { engine.seekBy(-30_000L) },
-                    onSeekForward = { engine.seekBy(30_000L) },
+                    resizeMode = resizeModes[resizeModeIndex].resizeMode,
                     streams = streams,
                     activeStream = activeStream,
-                    tracks = engine.currentTracks(),
-                    trackParameters = engine.currentTrackSelectionParameters(),
-                    onSelectStream = ::showStreamSelection,
-                    onStreamSelected = ::play,
-                    onTracks = ::showTrackSelection,
-                    onApplyTracks = engine::applyTrackSelectionParameters,
-                    onDismissStreamDialog = {
-                        screenState = screenState.copy(isStreamDialogVisible = false)
-                    },
-                    onDismissTrackDialog = {
-                        screenState = screenState.copy(isTrackDialogVisible = false)
-                    },
-                    onSearchSubtitles = ::searchExternalSubtitles,
-                    onRetry = ::loadStreams,
                     isPictureInPictureMode = isPictureInPicture,
-                    onRotate = ::rotatePlayer,
-                    resizeMode = resizeModes[resizeModeIndex].resizeMode,
-                    onCycleResizeMode = ::cycleResizeMode
+                    lockHoldProgress = { lockHoldProgress },
+                    actions = MobilePlayerActions(
+                        onBack = ::handleBackPressed,
+                        onTogglePlayback = {
+                            restartChromeHideTimer()
+                            if (engine.player.isPlaying) engine.pause() else engine.resume()
+                        },
+                        onSeekBack10 = {
+                            restartChromeHideTimer()
+                            engine.seekBy(-10_000L)
+                        },
+                        onSeekForward10 = {
+                            restartChromeHideTimer()
+                            engine.seekBy(10_000L)
+                        },
+                        onSeekTo = ::seekTo,
+                        onToggleChrome = ::toggleChrome,
+                        onLock = ::lockScreen,
+                        onUnlock = ::unlockScreen,
+                        onLockHoldStart = ::startLockHold,
+                        onLockHoldCancel = ::cancelLockHold,
+                        onCycleServer = ::tryDifferentServer,
+                        onRotate = ::rotatePlayer,
+                        onResize = ::cycleResizeMode,
+                        onPictureInPicture = {
+                            enterPictureInPictureIfPossible(showFallbackDialog = false)
+                        },
+                        onCast = {
+                            restartChromeHideTimer()
+                            screenState = screenState.copy(isCastDialogVisible = true)
+                        },
+                        onAudio = {
+                            restartChromeHideTimer()
+                            screenState = screenState.copy(isAudioDialogVisible = true)
+                        },
+                        onSubtitles = {
+                            restartChromeHideTimer()
+                            screenState = screenState.copy(isSubtitleDialogVisible = true)
+                        },
+                        onQuality = {
+                            restartChromeHideTimer()
+                            screenState = screenState.copy(isQualityDialogVisible = true)
+                        },
+                        onBrightness = {
+                            restartChromeHideTimer()
+                            screenState = screenState.copy(isBrightnessDialogVisible = true)
+                        },
+                        onSpeed = ::cyclePlaybackSpeed,
+                        onRetryServer = ::tryDifferentServer,
+                        onDismissDialog = ::dismissPlayerDialogs,
+                        onSelectStream = ::play,
+                        onSearchOnlineSubtitles = ::searchExternalSubtitles,
+                        onSelectSubtitleChoice = ::downloadAndLoadSubtitle,
+                        onBrightnessChange = ::setScreenBrightness,
+                        onUseSystemBrightness = ::useSystemBrightness
+                    )
                 )
             }
         }
@@ -624,12 +541,13 @@ class MobileDirectStreamActivity : ComponentActivity() {
     }
 
     private fun handleBackPressed() {
-        if (isPictureInPicture) {
-            finish()
-        } else if (engine.player.isPlaying) {
-            enterPictureInPictureIfPossible(showFallbackDialog = true)
-        } else {
-            showExitConfirmation()
+        when {
+            anyPlayerDialogVisible() -> dismissPlayerDialogs()
+            screenState.isLocked -> Unit
+            isPictureInPicture -> finish()
+            ::engine.isInitialized && engine.player.isPlaying ->
+                enterPictureInPictureIfPossible(showFallbackDialog = true)
+            else -> showExitConfirmation()
         }
     }
 
@@ -761,6 +679,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        // A hold that spans a pause would finish against an invisible overlay.
+        cancelLockHold()
         if (::engine.isInitialized) {
             wasPlayingBeforePause = engine.player.isPlaying
             if (wasPlayingBeforePause && !isPictureInPicture && !isEnteringPictureInPicture) {
@@ -801,56 +721,31 @@ class MobileDirectStreamActivity : ComponentActivity() {
         }
     }
 
-    private fun loadStreams() {
+    /**
+     * Walks the compatible providers one at a time and stops at the first one
+     * that returns streams, so a working first provider never costs a request
+     * for the rest. [startIndex] lets the loading screen's "Try different
+     * server" button and the server pill skip ahead.
+     */
+    private fun loadStreams(startIndex: Int = 0) {
         if (tmdbId <= 0) return
         streamLoadJob?.cancel()
         streamLoadJob = lifecycleScope.launch {
             screenState = screenState.copy(
                 isLoading = true,
-                providerProgress = "Finding streams…",
-                providers = emptyList(),
-                activeProviderIndex = 0
+                isBuffering = false,
+                serverName = "",
+                loadingMessage = "Finding a server…"
             )
-            val loaded = try {
-                resolver.load(
-                    type = mediaType,
-                    tmdbId = tmdbId,
-                    season = season,
-                    episode = episode,
-                    provider = provider,
-                    endpoint = endpoint,
-                    onProviderStreamsStart = { total ->
-                        screenState = screenState.copy(
-                            providers = List(total) { ProviderUiState() },
-                            activeProviderIndex = 0
-                        )
-                    },
-                    onProviderStarted = { index, _, name -> providerStarted(index, name) },
-                    onProviderFinished = { index, _, name, streamCount, failed ->
-                        providerFinished(index, name, streamCount, failed)
-                    },
-                    onProviderProgress = { index, total, name ->
-                        screenState = screenState.copy(providerProgress = "$index/$total · $name")
-                    },
-                    onProviderRetry = { index, total, name ->
-                        providerRetrying(index, name)
-                        screenState = screenState.copy(providerProgress = "Retrying $index/$total · $name")
-                    }
-                )
+            val route = try {
+                providerRoute ?: resolver.providersFor(mediaType, tmdbId, provider, endpoint)
+                    .also { providerRoute = it }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 if (isFinishing || isDestroyed) return@launch
-                providersWithoutStreams = screenState.providers
-                    .filter {
-                        it.status == ProviderStatus.EMPTY || it.status == ProviderStatus.FAILED
-                    }
-                    .map { it.name }
-                screenState = screenState.copy(
-                    isLoading = false,
-                    providerProgress = "",
-                    providers = emptyList()
-                )
+                providersWithoutStreams = emptyList()
+                screenState = screenState.copy(isLoading = false, loadingMessage = "")
                 if (error is ProvidersBackendUnavailableException) {
                     showBackendDownDialog()
                 } else {
@@ -859,22 +754,208 @@ class MobileDirectStreamActivity : ComponentActivity() {
                 return@launch
             }
 
-            if (isFinishing || isDestroyed) return@launch
-            streams = loaded
-            val first = loaded.firstOrNull()
-            providersWithoutStreams = screenState.providers
-                .filter {
-                    it.status == ProviderStatus.EMPTY || it.status == ProviderStatus.FAILED
+            providerNames = route.providerNames
+            if (providerNames.isEmpty()) {
+                screenState = screenState.copy(isLoading = false, loadingMessage = "")
+                showNoStreamsDialog()
+                return@launch
+            }
+
+            val emptyProviders = mutableListOf<String>()
+            for (index in startIndex until providerNames.size) {
+                if (isFinishing || isDestroyed) return@launch
+                providerIndex = index
+                val providerName = providerNames[index]
+                val serverLabel = displayServerName(providerName)
+                screenState = screenState.copy(
+                    isLoading = true,
+                    isBuffering = false,
+                    serverName = serverLabel,
+                    loadingMessage = "Giving $serverLabel a shot…"
+                )
+                val found = try {
+                    resolver.streamsFrom(
+                        route = route,
+                        providerName = providerName,
+                        tmdbId = tmdbId,
+                        season = season,
+                        episode = episode,
+                        endpoint = endpoint
+                    )
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Log.w("MobileDirectStream", "Provider $providerName failed", error)
+                    emptyList()
                 }
-                .map { it.name }
-            screenState = screenState.copy(
-                isLoading = false,
-                providerProgress = "",
-                providers = emptyList(),
-                availableStreamCount = loaded.count { !it.shouldHideFromStreamPicker() }
-            )
-            if (first == null) showNoStreamsDialog() else play(first)
+
+                if (isFinishing || isDestroyed) return@launch
+                if (found.isNotEmpty()) {
+                    providersWithoutStreams = emptyProviders
+                    streams = found
+                    screenState = screenState.copy(
+                        isLoading = false,
+                        loadingMessage = "",
+                        serverName = serverLabel,
+                        availableStreamCount = found.count { !it.shouldHideFromStreamPicker() }
+                    )
+                    play(found.first())
+                    return@launch
+                }
+                emptyProviders += providerName
+            }
+
+            providersWithoutStreams = emptyProviders
+            screenState = screenState.copy(isLoading = false, loadingMessage = "")
+            showNoStreamsDialog()
         }
+    }
+
+    /** "vidfast" becomes "Vidfast" for the loading message and the server pill. */
+    private fun displayServerName(providerName: String): String =
+        providerName.split('-', '_')
+            .filter { it.isNotBlank() }
+            .joinToString(" ") { part -> part.replaceFirstChar { it.uppercase() } }
+
+    /** Skips to the next provider in the configured order, wrapping at the end. */
+    private fun tryDifferentServer() {
+        if (providerNames.isEmpty()) {
+            providerRoute = null
+            loadStreams(0)
+            return
+        }
+        loadStreams((providerIndex + 1) % providerNames.size)
+    }
+
+    private fun seekTo(positionMs: Long) {
+        restartChromeHideTimer()
+        if (!::engine.isInitialized) return
+        runCatching { engine.player.seekTo(positionMs.coerceAtLeast(0L)) }
+    }
+
+    private fun cyclePlaybackSpeed() {
+        restartChromeHideTimer()
+        if (!::engine.isInitialized) return
+        playbackSpeedIndex = (playbackSpeedIndex + 1) % PLAYBACK_SPEEDS.size
+        val speed = PLAYBACK_SPEEDS[playbackSpeedIndex]
+        engine.setPlaybackSpeed(speed)
+        screenState = screenState.copy(playbackSpeed = speed)
+    }
+
+    /** Mirrors the mock's night-brightness slider; -1 keeps the system level. */
+    private fun setScreenBrightness(fraction: Float) {
+        val clamped = fraction.coerceIn(0.01f, 1f)
+        window.attributes = window.attributes.apply {
+            screenBrightness = clamped
+        }
+        screenState = screenState.copy(brightness = clamped)
+    }
+
+    private fun useSystemBrightness() {
+        window.attributes = window.attributes.apply {
+            screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+        screenState = screenState.copy(brightness = -1f)
+    }
+
+    private fun anyPlayerDialogVisible(): Boolean = with(screenState) {
+        isAudioDialogVisible ||
+            isSubtitleDialogVisible ||
+            isSubtitleResultsVisible ||
+            isQualityDialogVisible ||
+            isBrightnessDialogVisible ||
+            isCastDialogVisible
+    }
+
+    /**
+     * Hides every control and blocks the player from touch input until the
+     * viewer holds the lock icon. Dialogs close because the overlay covers
+     * them and playback keeps running underneath.
+     */
+    private fun lockScreen() {
+        if (screenState.isLocked) return
+        dismissPlayerDialogs()
+        cancelLockHold()
+        chromeHideJob?.cancel()
+        screenState = screenState.copy(isLocked = true, isChromeVisible = false)
+    }
+
+    private fun unlockScreen() {
+        if (!screenState.isLocked) return
+        cancelLockHold()
+        screenState = screenState.copy(isLocked = false, isChromeVisible = true)
+        restartChromeHideTimer()
+    }
+
+    private fun toggleChrome() {
+        if (screenState.isLocked || screenState.isLoading) return
+        if (screenState.isChromeVisible) {
+            chromeHideJob?.cancel()
+            screenState = screenState.copy(isChromeVisible = false)
+        } else {
+            screenState = screenState.copy(isChromeVisible = true)
+            restartChromeHideTimer()
+        }
+    }
+
+    /** Hides the controls after a few idle seconds, but never while locked or in a dialog. */
+    private fun restartChromeHideTimer() {
+        chromeHideJob?.cancel()
+        if (!::engine.isInitialized) return
+        chromeHideJob = lifecycleScope.launch {
+            delay(CHROME_AUTO_HIDE_MS)
+            if (screenState.isChromeVisible &&
+                !screenState.isLocked &&
+                !screenState.isLoading &&
+                !anyPlayerDialogVisible() &&
+                engine.player.isPlaying
+            ) {
+                screenState = screenState.copy(isChromeVisible = false)
+            }
+        }
+    }
+
+    private fun startLockHold() {
+        if (!screenState.isLocked) return
+        cancelLockHold()
+        val animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = LOCK_HOLD_DURATION_MS
+            interpolator = LinearInterpolator()
+            addUpdateListener { lockHoldProgress = it.animatedValue as Float }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (lockHoldAnimator === animation) {
+                        lockHoldAnimator = null
+                        lockHoldProgress = 0f
+                        unlockScreen()
+                    }
+                }
+            })
+        }
+        lockHoldAnimator = animator
+        animator.start()
+    }
+
+    /** Drops the ring back to zero; called on release, drag-off, cancel and pause. */
+    private fun cancelLockHold() {
+        val animator = lockHoldAnimator ?: return
+        lockHoldAnimator = null
+        animator.removeAllListeners()
+        animator.removeAllUpdateListeners()
+        animator.cancel()
+        lockHoldProgress = 0f
+    }
+
+    private fun dismissPlayerDialogs() {
+        screenState = screenState.copy(
+            isAudioDialogVisible = false,
+            isSubtitleDialogVisible = false,
+            isSubtitleResultsVisible = false,
+            isQualityDialogVisible = false,
+            isBrightnessDialogVisible = false,
+            isCastDialogVisible = false
+        )
+        restartChromeHideTimer()
     }
 
     private fun play(stream: StreamItem) {
@@ -960,23 +1041,6 @@ class MobileDirectStreamActivity : ComponentActivity() {
             ?.getOrNull(1)
             ?.toIntOrNull()
             ?: 0
-    }
-
-    private fun showStreamSelection() {
-        if (streams.isEmpty()) return
-        screenState = screenState.copy(isStreamDialogVisible = true)
-    }
-
-    private fun showTrackSelection() {
-        if (engine.currentTracks().groups.none {
-                it.type == C.TRACK_TYPE_VIDEO ||
-                    it.type == C.TRACK_TYPE_AUDIO ||
-                    it.type == C.TRACK_TYPE_TEXT
-            }) {
-            Toast.makeText(this, "Tracks are not available yet", Toast.LENGTH_SHORT).show()
-            return
-        }
-        screenState = screenState.copy(isTrackDialogVisible = true)
     }
 
     private fun showExitConfirmation() {
@@ -1206,7 +1270,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
     }
 
     private fun searchExternalSubtitles() {
-        if (subtitleJob?.isActive == true || subtitleDialog?.isShowing == true) return
+        if (subtitleJob?.isActive == true) return
         val subdlClient = SubdlSubtitleClient(applicationContext)
         val openSubtitlesClient = OpenSubtitlesClient(applicationContext)
         if (!subdlClient.isConfigured && !openSubtitlesClient.isConfigured) {
@@ -1278,19 +1342,11 @@ class MobileDirectStreamActivity : ComponentActivity() {
 
     private fun showSubtitleResults(choices: List<MobileSubtitleChoice>) {
         if (isFinishing || isDestroyed) return
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.subtitle_choose)
-            .setSingleChoiceItems(choices.map { it.label }.toTypedArray(), -1) { chooser, index ->
-                chooser.dismiss()
-                downloadAndLoadSubtitle(choices[index])
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .create()
-        subtitleDialog = dialog
-        dialog.setOnDismissListener {
-            if (subtitleDialog === dialog) subtitleDialog = null
-        }
-        dialog.show()
+        screenState = screenState.copy(
+            isSubtitleDialogVisible = false,
+            subtitleChoices = choices,
+            isSubtitleResultsVisible = true
+        )
     }
 
     private fun downloadAndLoadSubtitle(choice: MobileSubtitleChoice) {
@@ -1377,14 +1433,20 @@ class MobileDirectStreamActivity : ComponentActivity() {
         )
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(STATE_LOCKED, screenState.isLocked)
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onDestroy() {
+        chromeHideJob?.cancel()
+        cancelLockHold()
         streamLoadJob?.cancel()
         subtitleJob?.cancel()
         backendDownDialog?.dismiss()
         noStreamsDialog?.dismiss()
         playbackErrorDialog?.dismiss()
         cloudflareDialog?.dismiss()
-        subtitleDialog?.dismiss()
         quitDialog?.dismiss()
         streamAdPromptDialog?.dismiss()
         adLoadingDialog?.dismiss()
@@ -1401,695 +1463,18 @@ class MobileDirectStreamActivity : ComponentActivity() {
         val hasTracks: Boolean = false,
         val availableStreamCount: Int = 0,
         val activeStreamName: String = "",
-        val providerProgress: String = "",
-        val providers: List<ProviderUiState> = emptyList(),
-        val activeProviderIndex: Int = 0,
-        val isStreamDialogVisible: Boolean = false,
-        val isTrackDialogVisible: Boolean = false
+        val serverName: String = "",
+        val loadingMessage: String = "",
+        val playbackSpeed: Float = 1f,
+        val brightness: Float = -1f,
+        val isLocked: Boolean = false,
+        val isChromeVisible: Boolean = true,
+        val isAudioDialogVisible: Boolean = false,
+        val isSubtitleDialogVisible: Boolean = false,
+        val isSubtitleResultsVisible: Boolean = false,
+        val subtitleChoices: List<MobileSubtitleChoice> = emptyList(),
+        val isQualityDialogVisible: Boolean = false,
+        val isBrightnessDialogVisible: Boolean = false,
+        val isCastDialogVisible: Boolean = false
     )
 }
-
-@Composable
-private fun ProviderWheel(
-    providers: List<MobileDirectStreamActivity.ProviderUiState>,
-    activeIndex: Int,
-    modifier: Modifier = Modifier
-) {
-    val listState = rememberLazyListState()
-    val centeredIndex = activeIndex.coerceIn(0, (providers.size - 1).coerceAtLeast(0))
-
-    LaunchedEffect(providers.size, centeredIndex) {
-        if (providers.isNotEmpty()) listState.animateScrollToItem(centeredIndex)
-    }
-
-    LazyColumn(
-        state = listState,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(132.dp),
-        contentPadding = PaddingValues(vertical = 48.dp),
-        userScrollEnabled = false
-    ) {
-        itemsIndexed(providers) { index, provider ->
-            val distance = kotlin.math.abs(index - centeredIndex)
-            val rowAlpha = when (distance) {
-                0 -> 1f
-                1 -> 0.58f
-                2 -> 0.28f
-                else -> 0.12f
-            }
-            val isActive = distance == 0
-            val isFailure = provider.status == MobileDirectStreamActivity.ProviderStatus.EMPTY ||
-                provider.status == MobileDirectStreamActivity.ProviderStatus.FAILED
-            val labelColor = when {
-                isFailure -> Color(0xFFE53935)
-                isActive -> TextPrimary
-                else -> TextSecondary
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .alpha(rowAlpha)
-                    .padding(horizontal = 24.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                if (isActive && (provider.status == MobileDirectStreamActivity.ProviderStatus.CHECKING ||
-                        provider.status == MobileDirectStreamActivity.ProviderStatus.RETRYING)) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .padding(end = 5.dp)
-                            .width(10.dp),
-                        color = PrimaryRed,
-                        strokeWidth = 1.5.dp
-                    )
-                }
-                Text(
-                    text = provider.name,
-                    color = labelColor,
-                    fontSize = if (isActive) 11.sp else 9.sp,
-                    maxLines = 1
-                )
-                if (isActive && isFailure) {
-                    Text(
-                        text = if (provider.status == MobileDirectStreamActivity.ProviderStatus.EMPTY) {
-                            "  No streams"
-                        } else {
-                            "  Failed"
-                        },
-                        color = labelColor,
-                        fontSize = 9.sp,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, androidx.media3.common.util.UnstableApi::class)
-@Composable
-private fun MobileDirectStreamPlayer(
-    state: MobileDirectStreamActivity.MobilePlayerState,
-    engine: PlayerEngine,
-    title: String,
-    isEpisode: Boolean,
-    streams: List<StreamItem>,
-    activeStream: StreamItem?,
-    tracks: Tracks,
-    trackParameters: TrackSelectionParameters,
-    onBack: () -> Unit,
-    onTogglePlayback: () -> Unit,
-    onSeekBack: () -> Unit,
-    onSeekForward: () -> Unit,
-    onSelectStream: () -> Unit,
-    onStreamSelected: (StreamItem) -> Unit,
-    onTracks: () -> Unit,
-    onApplyTracks: (TrackSelectionParameters) -> Unit,
-    onDismissStreamDialog: () -> Unit,
-    onDismissTrackDialog: () -> Unit,
-    onSearchSubtitles: () -> Unit,
-    onRetry: () -> Unit,
-    isPictureInPictureMode: Boolean,
-    onRotate: () -> Unit,
-    resizeMode: Int,
-    onCycleResizeMode: () -> Unit
-) {
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    BackHandler(enabled = !isPictureInPictureMode, onBack = onBack)
-    if (isPictureInPictureMode) {
-        AndroidView(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black),
-            factory = { viewContext ->
-                PlayerView(viewContext).apply {
-                    useController = false
-                    this.resizeMode = resizeMode
-                    player = engine.player
-                }
-            },
-            update = {
-                it.resizeMode = resizeMode
-                it.player = engine.player
-            }
-        )
-    } else if (isLandscape) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black)
-        ) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { viewContext ->
-                    PlayerView(viewContext).apply {
-                        useController = true
-                        this.resizeMode = resizeMode
-                        player = engine.player
-                    }
-                },
-                update = {
-                    it.resizeMode = resizeMode
-                    it.player = engine.player
-                }
-            )
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                FilledIconButton(
-                    onClick = onSelectStream,
-                    enabled = streams.isNotEmpty(),
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = Color.Black.copy(alpha = .72f),
-                        contentColor = TextPrimary
-                    )
-                ) {
-                    Icon(Icons.Default.Dns, "Choose server")
-                }
-                FilledIconButton(
-                    onClick = onRotate,
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = Color.Black.copy(alpha = .72f),
-                        contentColor = TextPrimary
-                    )
-                ) {
-                    Icon(Icons.Default.ScreenRotation, "Return to portrait")
-                }
-            }
-        }
-    } else {
-    Scaffold(
-        containerColor = BackgroundDark,
-        topBar = {
-            if (!isLandscape) {
-                TopAppBar(
-                    title = {
-                        Column {
-                            Text(title, maxLines = 1, fontSize = 18.sp)
-                            if (isEpisode) Text("Direct stream", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
-                        }
-                    },
-                    actions = {
-                        IconButton(
-                            onClick = onCycleResizeMode,
-                            colors = IconButtonDefaults.iconButtonColors(contentColor = TextPrimary)
-                        ) {
-                            Icon(Icons.Default.AspectRatio, "Change resize mode")
-                        }
-                        IconButton(
-                            onClick = onRotate,
-                            colors = IconButtonDefaults.iconButtonColors(contentColor = TextPrimary)
-                        ) {
-                            Icon(Icons.Default.ScreenRotation, "Rotate to landscape")
-                        }
-                        IconButton(
-                            onClick = onRetry,
-                            enabled = !state.isLoading,
-                            colors = IconButtonDefaults.iconButtonColors(contentColor = TextPrimary)
-                        ) {
-                            Icon(Icons.Default.Refresh, "Reload streams")
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundDark)
-                )
-            }
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(BackgroundDark)
-                .padding(padding)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
-                    .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
-                    .background(Color.Black),
-                contentAlignment = Alignment.Center
-            ) {
-                AndroidView(
-                    modifier = Modifier.fillMaxSize(),
-                    factory = { viewContext ->
-                        PlayerView(viewContext).apply {
-                            useController = true
-                            this.resizeMode = resizeMode
-                            player = engine.player
-                            layoutParams = ViewGroup.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.MATCH_PARENT
-                            )
-                        }
-                    },
-                    update = {
-                        it.resizeMode = resizeMode
-                        it.player = engine.player
-                    }
-                )
-                if (state.isBuffering && !state.isLoading) {
-                    Surface(
-                        shape = MaterialTheme.shapes.large,
-                        color = Color.Black.copy(alpha = .72f),
-                        tonalElevation = 4.dp
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.width(22.dp),
-                                color = PrimaryRed,
-                                strokeWidth = 2.5.dp
-                            )
-                            Text("Buffering…", color = TextPrimary, style = MaterialTheme.typography.labelLarge)
-                        }
-                    }
-                }
-                if (state.isLoading && state.providers.isNotEmpty()) {
-                    Surface(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(16.dp),
-                        shape = MaterialTheme.shapes.large,
-                        color = Color.Black.copy(alpha = .78f),
-                        tonalElevation = 6.dp
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text("Finding the best stream", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
-                            ProviderWheel(
-                                providers = state.providers,
-                                activeIndex = state.activeProviderIndex
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (state.isLoading) {
-                LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = PrimaryRed,
-                    trackColor = CardDark
-                )
-            }
-            Column(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (state.activeStreamName.isBlank()) "Ready to play" else state.activeStreamName,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = TextPrimary,
-                            maxLines = 1
-                        )
-                        if (state.providerProgress.isNotBlank()) {
-                            Text(
-                                state.providerProgress,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                    if (state.isBuffering) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.width(18.dp),
-                            color = PrimaryRed,
-                            strokeWidth = 2.dp
-                        )
-                    }
-                }
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(end = 4.dp)
-                ) {
-                    item {
-                    AssistChip(
-                        onClick = onSelectStream,
-                        enabled = state.availableStreamCount > 0,
-                        label = { Text("${state.availableStreamCount} sources") },
-                        leadingIcon = { Icon(Icons.Default.MoreHoriz, null) },
-                        colors = AssistChipDefaults.assistChipColors(containerColor = CardDark)
-                    )
-                    }
-                    item {
-                    AssistChip(
-                        onClick = onTracks,
-                        enabled = state.hasTracks,
-                        label = { Text("Tracks") },
-                        leadingIcon = { Icon(Icons.Default.GraphicEq, null) },
-                        colors = AssistChipDefaults.assistChipColors(containerColor = CardDark)
-                    )
-                    }
-                    item {
-                        AssistChip(
-                            onClick = onSearchSubtitles,
-                            enabled = state.activeStreamName.isNotBlank(),
-                            label = { Text("Subtitles") },
-                            colors = AssistChipDefaults.assistChipColors(containerColor = CardDark)
-                        )
-                    }
-                }
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = CardDark),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(
-                            onClick = onSeekBack,
-                            colors = IconButtonDefaults.iconButtonColors(contentColor = TextPrimary)
-                        ) { Icon(Icons.Default.Replay30, "Back 30 seconds") }
-                        FilledIconButton(
-                            onClick = onTogglePlayback,
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = PrimaryRed,
-                                contentColor = TextPrimary
-                            )
-                        ) {
-                            Icon(
-                                if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                if (state.isPlaying) "Pause" else "Play"
-                            )
-                        }
-                        IconButton(
-                            onClick = onSeekForward,
-                            colors = IconButtonDefaults.iconButtonColors(contentColor = TextPrimary)
-                        ) { Icon(Icons.Default.Forward30, "Forward 30 seconds") }
-                    }
-                }
-                HorizontalDivider(color = CardDark.copy(alpha = .7f))
-                Text(
-                    text = "Tap the video to open the full player controls.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
-                )
-            }
-        }
-    }
-    }
-
-    if (!isPictureInPictureMode && state.isStreamDialogVisible) {
-        MobileStreamSelectionDialog(
-            streams = streams.filterNot { it.shouldHideFromStreamPicker() },
-            activeStream = activeStream,
-            onSelect = onStreamSelected,
-            onDismiss = onDismissStreamDialog
-        )
-    }
-    if (!isPictureInPictureMode && state.isTrackDialogVisible) {
-        MobileTrackSelectionDialog(
-            tracks = tracks,
-            initialParameters = trackParameters,
-            onApply = onApplyTracks,
-            onDismiss = onDismissTrackDialog
-        )
-    }
-
-}
-
-@Composable
-private fun MobileStreamSelectionDialog(
-    streams: List<StreamItem>,
-    activeStream: StreamItem?,
-    onSelect: (StreamItem) -> Unit,
-    onDismiss: () -> Unit
-) {
-    ComposeAlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Choose a stream", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "${streams.size} available sources",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
-                )
-            }
-        },
-        text = {
-            if (streams.isEmpty()) {
-                Text("No playable sources are available.", color = TextSecondary)
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 460.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(streams, key = { it.streamId }) { stream ->
-                        val selected = stream.streamId == activeStream?.streamId
-                        val isVidsrc = stream.provider.equals("vidsrc", ignoreCase = true)
-                        val title = stream.name.ifBlank { stream.title.ifBlank { "Stream" } }
-                        val details = listOfNotNull(
-                            stream.quality.takeIf { it.isNotBlank() && !it.equals("Auto", true) },
-                            stream.provider.takeIf { it.isNotBlank() },
-                            stream.mimeType.takeIf { it.isNotBlank() }
-                        ).joinToString(" · ")
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onSelect(stream); onDismiss() },
-                            shape = MaterialTheme.shapes.large,
-                            color = if (selected) PrimaryRed.copy(alpha = .18f) else CardDark,
-                            tonalElevation = if (selected) 4.dp else 0.dp
-                        ) {
-                            ListItem(
-                                headlineContent = {
-                                    Text(title, color = TextPrimary, maxLines = 1)
-                                },
-                                supportingContent = {
-                                    Column {
-                                        if (details.isNotBlank()) {
-                                            Text(details, color = TextSecondary, maxLines = 1)
-                                        }
-                                        Text(
-                                            text = when {
-                                                isVidsrc -> "Stream OK"
-                                                stream.isChecking -> "Checking source…"
-                                                stream.isValid -> "Ready to play"
-                                                stream.isFailed -> "Source unavailable"
-                                                else -> "Tap to play"
-                                            },
-                                            color = if (stream.isFailed) MaterialTheme.colorScheme.error else TextSecondary,
-                                            style = MaterialTheme.typography.labelSmall
-                                        )
-                                    }
-                                },
-                                leadingContent = {
-                                    RadioButton(selected = selected, onClick = null)
-                                },
-                                colors = androidx.compose.material3.ListItemDefaults.colors(
-                                    containerColor = Color.Transparent
-                                )
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
-        }
-    )
-}
-
-private data class MobileTrackChoice(
-    val group: Tracks.Group,
-    val trackIndex: Int
-)
-
-private data class MobileTrackOption(
-    val type: Int,
-    val label: String,
-    val detail: String,
-    val group: Tracks.Group? = null,
-    val trackIndex: Int = -1,
-    val isAuto: Boolean = false
-)
-
-@Composable
-private fun MobileTrackSelectionDialog(
-    tracks: Tracks,
-    initialParameters: TrackSelectionParameters,
-    onApply: (TrackSelectionParameters) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val availableTypes = listOf(C.TRACK_TYPE_VIDEO, C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_TEXT)
-    val initialChoices = tracks.groups.mapNotNull { group ->
-        if (group.type !in availableTypes) return@mapNotNull null
-        val selectedIndex = (0 until group.length).firstOrNull { group.isTrackSelected(it) }
-            ?: return@mapNotNull null
-        group.type to MobileTrackChoice(group, selectedIndex)
-    }.toMap()
-    var selectedTab by remember(tracks) {
-        mutableStateOf(
-            availableTypes.firstOrNull { type -> tracks.groups.any { it.type == type } }
-                ?: C.TRACK_TYPE_VIDEO
-        )
-    }
-    var choices by remember(tracks, initialParameters) { mutableStateOf(initialChoices) }
-    var disabledTypes by remember(tracks, initialParameters) {
-        mutableStateOf(initialParameters.disabledTrackTypes.toSet())
-    }
-    val tabs = availableTypes.filter { type -> tracks.groups.any { it.type == type } }
-    val options = mobileTrackOptions(tracks, selectedTab)
-
-    fun applyOption(option: MobileTrackOption) {
-        val nextChoices = if (option.isAuto) {
-            choices - option.type
-        } else if (option.group != null) {
-            choices + (option.type to MobileTrackChoice(option.group, option.trackIndex))
-        } else {
-            choices
-        }
-        val nextDisabled = if (option.isAuto && option.type == C.TRACK_TYPE_TEXT) {
-            disabledTypes + option.type
-        } else if (option.isAuto) {
-            disabledTypes - option.type
-        } else {
-            disabledTypes - option.type
-        }
-        val builder = initialParameters.buildUpon().clearOverrides()
-        availableTypes.forEach { type ->
-            builder.setTrackTypeDisabled(type, nextDisabled.contains(type))
-        }
-        nextChoices.values.forEach { choice ->
-            builder.setOverrideForType(TrackSelectionOverride(choice.group.mediaTrackGroup, choice.trackIndex))
-        }
-        val nextParameters = builder.build()
-        choices = nextChoices
-        disabledTypes = nextDisabled
-        onApply(nextParameters)
-    }
-
-    ComposeAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Playback tracks", style = MaterialTheme.typography.headlineSmall) },
-        text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                TabRow(selectedTabIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)) {
-                    tabs.forEach { type ->
-                        Tab(
-                            selected = selectedTab == type,
-                            onClick = { selectedTab = type },
-                            text = { Text(mobileTrackTypeLabel(type)) }
-                        )
-                    }
-                }
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 420.dp),
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    items(options, key = { "${it.type}:${it.trackIndex}:${it.label}" }) { option ->
-                        val selected = when {
-                            option.isAuto -> choices[option.type] == null &&
-                                (option.type != C.TRACK_TYPE_TEXT || disabledTypes.contains(option.type))
-                            else -> choices[option.type]?.trackIndex == option.trackIndex &&
-                                choices[option.type]?.group == option.group
-                            }
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { applyOption(option) },
-                            shape = MaterialTheme.shapes.medium,
-                            color = if (selected) PrimaryRed.copy(alpha = .14f) else Color.Transparent
-                        ) {
-                            ListItem(
-                                headlineContent = { Text(option.label, color = TextPrimary) },
-                                supportingContent = option.detail.takeIf { it.isNotBlank() }?.let { detail ->
-                                    { Text(detail, color = TextSecondary, style = MaterialTheme.typography.bodySmall) }
-                                },
-                                leadingContent = { RadioButton(selected = selected, onClick = null) },
-                                colors = androidx.compose.material3.ListItemDefaults.colors(
-                                    containerColor = Color.Transparent
-                                )
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }
-    )
-}
-
-private fun mobileTrackOptions(tracks: Tracks, type: Int): List<MobileTrackOption> {
-    val options = mutableListOf(
-        MobileTrackOption(
-            type = type,
-            label = if (type == C.TRACK_TYPE_TEXT) "Off" else "Auto",
-            detail = if (type == C.TRACK_TYPE_TEXT) "Disable subtitles" else "Let the player choose",
-            isAuto = true
-        )
-    )
-    tracks.groups.filter { it.type == type }.forEach { group ->
-        for (index in 0 until group.length) {
-            val format = group.getTrackFormat(index)
-            options += MobileTrackOption(
-                type = type,
-                label = mobileTrackTitle(format, type),
-                detail = mobileTrackDetail(format),
-                group = group,
-                trackIndex = index
-            )
-        }
-    }
-    return options
-}
-
-private fun mobileTrackTypeLabel(type: Int): String = when (type) {
-    C.TRACK_TYPE_VIDEO -> "Video"
-    C.TRACK_TYPE_AUDIO -> "Audio"
-    C.TRACK_TYPE_TEXT -> "Subtitles"
-    else -> "Tracks"
-}
-
-private fun mobileTrackTitle(format: Format, type: Int): String {
-    val label = format.label?.trim().orEmpty()
-    val language = format.language?.takeIf { it.isNotBlank() && !it.equals("und", true) }
-    return when {
-        label.isNotBlank() -> label
-        language != null -> language.uppercase()
-        type == C.TRACK_TYPE_VIDEO -> "Video track"
-        type == C.TRACK_TYPE_AUDIO -> "Audio track"
-        else -> "Subtitle track"
-    }
-}
-
-private fun mobileTrackDetail(format: Format): String = listOfNotNull(
-    format.language?.takeIf { it.isNotBlank() && !it.equals("und", true) },
-    format.height.takeIf { it > 0 }?.let { height -> "${height}p" },
-    format.sampleMimeType,
-    format.channelCount.takeIf { it > 0 }?.let { channels -> "${channels}ch" }
-).joinToString(" · ")
