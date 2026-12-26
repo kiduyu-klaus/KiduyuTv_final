@@ -6,6 +6,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -34,6 +36,13 @@ object StreamValidator {
 
     /** How long any individual probe may run before being aborted. */
     private const val PROBE_TIMEOUT_SECONDS = 6L
+
+    /**
+     * Probes in flight at once. The TV player now aggregates every provider for
+     * a title, so an unbounded fan-out would fire one request per candidate at
+     * the same CDNs the provider just scraped and invite 429s.
+     */
+    private const val PROBE_THREADS = 7
 
     /** Number of bytes requested when we have to fall back from HEAD to GET. */
     private const val RANGE_FALLBACK_BYTES = "8192"
@@ -88,29 +97,33 @@ object StreamValidator {
             }
             try {
                 coroutineScope {
+                    val limiter = Semaphore(PROBE_THREADS)
                     streams.map { stream ->
                         async {
-                            val isVidsrc = stream.provider.equals("vidsrc", ignoreCase = true)
-                            if (isVidsrc) {
-                                // Vidsrc manifests use short-lived, generated
-                                // URLs. A preliminary HEAD/Range request can
-                                // return 403 before PlayerEngine refreshes the
-                                // token, so probing it would incorrectly make
-                                // the picker show Unverified/failed.
-                                stream.isValid = true
-                                stream.isFailed = false
+                            limiter.withPermit {
+                                val isVidsrc =
+                                    stream.provider.equals("vidsrc", ignoreCase = true)
+                                if (isVidsrc) {
+                                    // Vidsrc manifests use short-lived, generated
+                                    // URLs. A preliminary HEAD/Range request can
+                                    // return 403 before PlayerEngine refreshes the
+                                    // token, so probing it would incorrectly make
+                                    // the picker show Unverified/failed.
+                                    stream.isValid = true
+                                    stream.isFailed = false
+                                    stream.isChecking = false
+                                    stream.hasBeenValidated = true
+                                    return@async
+                                }
+                                val ok = probe(stream)
+                                stream.isValid = ok
                                 stream.isChecking = false
-                                stream.hasBeenValidated = true
-                                return@async
+                                Log.i(
+                                    TAG,
+                                    "stream ok=${ok} provider=${stream.provider.ifBlank { "?" }} " +
+                                        "quality=${stream.quality} url=${stream.url}"
+                                )
                             }
-                            val ok = probe(stream)
-                            stream.isValid = ok
-                            stream.isChecking = false
-                            Log.i(
-                                TAG,
-                                "stream ok=${ok} provider=${stream.provider.ifBlank { "?" }} " +
-                                    "quality=${stream.quality} url=${stream.url}"
-                            )
                         }
                     }.awaitAll()
                 }

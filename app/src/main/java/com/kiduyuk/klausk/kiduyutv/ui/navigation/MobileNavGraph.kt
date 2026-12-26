@@ -819,7 +819,7 @@ fun MobileNavGraph(
                         ).apply {
                             if (
                                 SettingsManager(navController.context)
-                                    .getDirectStreamActivityChoice() ==
+                                    .directStreamActivityChoiceForDevice() ==
                                 SettingsManager.DIRECT_STREAM_ACTIVITY_NORMAL
                             ) {
                                 setClass(navController.context, DirectStreamActivity::class.java)
@@ -944,7 +944,7 @@ fun MobileNavGraph(
                         ).apply {
                             if (
                                 SettingsManager(navController.context)
-                                    .getDirectStreamActivityChoice() ==
+                                    .directStreamActivityChoiceForDevice() ==
                                 SettingsManager.DIRECT_STREAM_ACTIVITY_NORMAL
                             ) {
                                 setClass(navController.context, DirectStreamActivity::class.java)

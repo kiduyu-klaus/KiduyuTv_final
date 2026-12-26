@@ -708,21 +708,34 @@ object ProvidersApi {
                         .ifBlank { subtitle.optString("name") }
                         .ifBlank { subtitle.optString("title") }
                         .takeIf { it.isNotBlank() },
-                    headers = headers
+                    headers = headers,
+                    isDefault = subtitle.optBoolean(
+                        "isDefault",
+                        subtitle.optBoolean("default", false)
+                    )
                 )
             )
         }
     }.distinctBy { it.url }
 
+    /**
+     * Decides the decoder for a subtitle track. The declared MIME is the
+     * weakest signal: providers label OpenSubtitles mirrors as `text/vtt`
+     * while the mirror converts every download to UTF-8 SRT, and a VTT
+     * decoder fed an SRT file renders nothing at all. A file extension or a
+     * known conversion endpoint therefore wins over the label.
+     */
     private fun subtitleMimeType(rawMimeType: String, url: String): String? {
         val value = rawMimeType.lowercase(Locale.ROOT)
         val path = url.substringBefore('?').lowercase(Locale.ROOT)
         return when {
-            value.contains("vtt") || path.endsWith(".vtt") -> "text/vtt"
-            value.contains("srt") || value.contains("subrip") || path.endsWith(".srt") ->
-                "application/x-subrip"
-            value.contains("ssa") || value.contains("ass") ||
-                path.endsWith(".ssa") || path.endsWith(".ass") -> "text/x-ssa"
+            path.endsWith(".vtt") -> "text/vtt"
+            path.endsWith(".srt") -> "application/x-subrip"
+            path.endsWith(".ssa") || path.endsWith(".ass") -> "text/x-ssa"
+            path.contains("/download/subencoding-") -> "application/x-subrip"
+            value.contains("vtt") -> "text/vtt"
+            value.contains("srt") || value.contains("subrip") -> "application/x-subrip"
+            value.contains("ssa") || value.contains("ass") -> "text/x-ssa"
             else -> null
         }
     }

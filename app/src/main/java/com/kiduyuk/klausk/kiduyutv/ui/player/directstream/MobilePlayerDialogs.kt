@@ -21,7 +21,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,7 +41,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.C
@@ -44,15 +51,23 @@ import androidx.media3.common.Format
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.StreamItem
+import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.shouldHideFromStreamPicker
+import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.PlayerEngine
+import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
 import java.util.Locale
 
 private val DialogSurface = Color(0xFF1C1B1F)
 private val DialogAccent = Color(0xFFD0BCFF)
+private val DialogAccentRed = PrimaryRed
 private val DialogTitleColor = Color(0xFFE6E1E5)
 private val DialogOptionColor = Color(0xFFCAC4D0)
 private val DialogOutline = Color(0xFFCAC4D0)
 private val DialogSupporting = Color(0xFF9A9A9A)
 private val DialogPillSurface = Color(0xFF2F2D35)
+private val ServerSheetSurface = Color(0xFF1C1B1E)
+private val ServerBadgeSurface = Color(0xFF222125)
+private val ServerDetailColor = Color(0xFFA5A3AA)
+private val ServerHandleColor = Color(0xFF706E76)
 
 @Composable
 internal fun PlayerDialogHost(
@@ -60,6 +75,7 @@ internal fun PlayerDialogHost(
     engine: PlayerEngine,
     streams: List<StreamItem>,
     activeStream: StreamItem?,
+    serverOptions: List<PlayerServerOption>,
     actions: MobilePlayerActions
 ) {
     if (state.isAudioDialogVisible) {
@@ -104,6 +120,13 @@ internal fun PlayerDialogHost(
     }
     if (state.isCastDialogVisible) {
         CastDialog(onDismiss = actions.onDismissDialog)
+    }
+    if (state.isServerDialogVisible) {
+        ServerDialog(
+            options = serverOptions,
+            onSelect = actions.onSelectServer,
+            onDismiss = actions.onDismissDialog
+        )
     }
 }
 
@@ -286,33 +309,43 @@ internal fun SubtitleTrackDialog(
     val tracks = engine.currentTracks()
     val parameters = engine.currentTrackSelectionParameters()
     val options = remember(tracks) { textTrackOptions(tracks) }
-    var selectedKey by remember(tracks) {
-        mutableStateOf(
-            options.firstOrNull { it.isSelected }?.key ?: TEXT_OFF_KEY
-        )
-    }
+    val selectedKey = options.firstOrNull { it.isSelected }?.key ?: TEXT_OFF_KEY
+    val listMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
 
     PlayerDialogCard(onDismiss = onDismiss) {
         DialogTitle("Subtitles")
-        options.forEach { option ->
-            DialogOption(
-                label = option.label,
-                selected = option.key == selectedKey,
-                supporting = option.supporting
-            ) {
-                selectedKey = option.key
-                val builder = parameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT)
-                if (option.key == TEXT_OFF_KEY) {
-                    builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-                } else {
-                    builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                    option.group?.let { group ->
-                        builder.setOverrideForType(
-                            TrackSelectionOverride(group.mediaTrackGroup, option.trackIndex)
-                        )
+        if (options.size == 1) {
+            DialogSupportingText("This source ships no subtitle tracks.")
+        }
+        // Providers hand over dozens of languages, so the list scrolls inside a
+        // cap that still fits a landscape phone.
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = listMaxHeight)
+        ) {
+            itemsIndexed(options, key = { _, option -> option.key }) { _, option ->
+                DialogOption(
+                    label = option.label,
+                    selected = option.key == selectedKey,
+                    supporting = option.supporting
+                ) {
+                    val builder = parameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                    if (option.key == TEXT_OFF_KEY) {
+                        builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                    } else {
+                        builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                        option.group?.let { group ->
+                            builder.setOverrideForType(
+                                TrackSelectionOverride(group.mediaTrackGroup, option.trackIndex)
+                            )
+                        }
                     }
+                    engine.applyTrackSelectionParameters(builder.build())
+                    // Picking a track is the whole point of the sheet; leaving it
+                    // open hides the picture the viewer just turned captions on for.
+                    onDismiss()
                 }
-                engine.applyTrackSelectionParameters(builder.build())
             }
         }
         DialogOption(label = "Search online…", selected = false) {
@@ -327,15 +360,24 @@ internal fun SubtitleResultsDialog(
     onSelect: (MobileDirectStreamActivity.MobileSubtitleChoice) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val listMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
     PlayerDialogCard(onDismiss = onDismiss) {
         DialogTitle("Choose a subtitle")
         if (choices.isEmpty()) {
             DialogSupportingText("No subtitles were found for this title.")
         }
-        choices.forEach { choice ->
-            DialogOption(label = choice.label, selected = false) {
-                onSelect(choice)
-                onDismiss()
+        // Search results can run into the dozens per provider; without the
+        // scroll container the tail of the list was unreachable.
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = listMaxHeight)
+        ) {
+            itemsIndexed(choices, key = { index, choice -> "$index:${choice.label}" }) { _, choice ->
+                DialogOption(label = choice.label, selected = false) {
+                    onSelect(choice)
+                    onDismiss()
+                }
             }
         }
     }
@@ -627,4 +669,110 @@ private fun languageLabel(format: Format, fallback: String): String {
     if (language.isBlank() || language.equals("und", ignoreCase = true)) return fallback
     val display = runCatching { Locale.forLanguageTag(language).displayLanguage }.getOrNull()
     return display?.takeIf { it.isNotBlank() } ?: language.uppercase(Locale.ROOT)
+}
+
+/**
+ * Server picker from the mock: a sheet anchored near the top with a drag handle
+ * and one numbered row per enabled provider for this media category.
+ */
+@Composable
+internal fun ServerDialog(
+    options: List<PlayerServerOption>,
+    onSelect: (PlayerServerOption) -> Unit,
+    onDismiss: () -> Unit
+) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        DialogScrim(onDismiss = onDismiss)
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .padding(top = 36.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(ServerSheetSurface)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {}
+                )
+                .padding(top = 14.dp, bottom = 10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .width(40.dp)
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(ServerHandleColor)
+            )
+            Spacer(Modifier.height(18.dp))
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 268.dp)
+            ) {
+                itemsIndexed(options, key = { _, option -> option.name }) { index, option ->
+                    ServerRow(
+                        number = index + 1,
+                        option = option,
+                        onClick = { onSelect(option) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ServerRow(number: Int, option: PlayerServerOption, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 65.dp)
+            .clickable(onClick = onClick)
+            .padding(start = 20.dp, end = 20.dp, top = 13.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(if (option.isCurrent) DialogAccentRed else ServerBadgeSurface),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = number.toString(),
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = option.label,
+                color = Color.White,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = option.detail,
+                color = ServerDetailColor,
+                fontSize = 12.5.sp,
+                lineHeight = 15.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (option.isCurrent) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = "Playing",
+                tint = DialogAccentRed,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
 }

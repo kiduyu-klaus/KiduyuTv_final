@@ -69,7 +69,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.input.pointer.awaitPointerEventScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -80,6 +79,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
 import androidx.media3.ui.PlayerView
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.StreamItem
+import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.PlayerEngine
 import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
 import kotlinx.coroutines.delay
 
@@ -88,6 +88,14 @@ private val PlayerSurfaceDark = Color(0xFF161618)
 private val PlayerMutedText = Color(0xFFD5D5D8)
 private val PlayerTrackGrey = Color(0xFF444444)
 private val PlayerTimeGrey = Color(0xFFAAAAAA)
+
+/** One row of the server sheet. */
+internal data class PlayerServerOption(
+    val name: String,
+    val label: String,
+    val detail: String,
+    val isCurrent: Boolean
+)
 
 /** Everything the player chrome can ask the activity to do. */
 internal data class MobilePlayerActions(
@@ -101,7 +109,8 @@ internal data class MobilePlayerActions(
     val onUnlock: () -> Unit,
     val onLockHoldStart: () -> Unit,
     val onLockHoldCancel: () -> Unit,
-    val onCycleServer: () -> Unit,
+    val onChooseServer: () -> Unit,
+    val onSelectServer: (PlayerServerOption) -> Unit,
     val onRotate: () -> Unit,
     val onResize: () -> Unit,
     val onPictureInPicture: () -> Unit,
@@ -128,6 +137,7 @@ internal fun MobilePlayerScreen(
     resizeMode: Int,
     streams: List<StreamItem>,
     activeStream: StreamItem?,
+    serverOptions: List<PlayerServerOption>,
     isPictureInPictureMode: Boolean,
     lockHoldProgress: () -> Float,
     actions: MobilePlayerActions
@@ -172,7 +182,9 @@ internal fun MobilePlayerScreen(
                         actions = actions
                     )
                 }
-                if (state.isBuffering && !state.isLocked) {
+                // One buffering indicator at a time: the transport row owns it
+                // while the chrome is up, this one covers a bare picture.
+                if (state.isBuffering && !state.isLocked && !state.isChromeVisible) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         PlayerSpinner(
                             modifier = Modifier.size(38.dp),
@@ -196,6 +208,7 @@ internal fun MobilePlayerScreen(
                     engine = engine,
                     streams = streams,
                     activeStream = activeStream,
+                    serverOptions = serverOptions,
                     actions = actions
                 )
             }
@@ -215,7 +228,10 @@ private fun PlayerSurface(engine: PlayerEngine, resizeMode: Int, hideSubtitles: 
                 player = engine.player
                 setBackgroundColor(android.graphics.Color.BLACK)
                 subtitleView?.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
-                subtitleView?.setBottomPaddingFraction(0.24f)
+                // 0.24 parked cues a quarter of the way up the picture, which
+                // read as mid-screen on a phone; keep them just above the
+                // transport bar.
+                subtitleView?.setBottomPaddingFraction(0.08f)
             }
         },
         update = { view ->
@@ -236,7 +252,11 @@ private fun PlayerChrome(
     Column(modifier = Modifier.fillMaxSize()) {
         PlayerTopBar(serverName = state.serverName, actions = actions)
         Spacer(Modifier.weight(1f))
-        TransportRow(isPlaying = state.isPlaying, actions = actions)
+        TransportRow(
+            isPlaying = state.isPlaying,
+            isBuffering = state.isBuffering,
+            actions = actions
+        )
         Spacer(Modifier.weight(1f))
         PlayerBottomControls(
             engine = engine,
@@ -257,7 +277,7 @@ private fun PlayerTopBar(serverName: String, actions: MobilePlayerActions) {
     ) {
         ChromeIcon(Icons.AutoMirrored.Filled.ArrowBack, "Back", actions.onBack)
         Spacer(Modifier.width(18.dp))
-        ServerPill(name = serverName, onClick = actions.onCycleServer)
+        ServerPill(name = serverName, onClick = actions.onChooseServer)
         Spacer(Modifier.weight(1f))
         ChromeIcon(Icons.Default.ScreenRotation, "Rotate", actions.onRotate)
         ChromeIcon(Icons.Default.Lock, "Lock controls", actions.onLock)
@@ -289,7 +309,11 @@ private fun ServerPill(name: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun TransportRow(isPlaying: Boolean, actions: MobilePlayerActions) {
+private fun TransportRow(
+    isPlaying: Boolean,
+    isBuffering: Boolean,
+    actions: MobilePlayerActions
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
@@ -303,13 +327,28 @@ private fun TransportRow(isPlaying: Boolean, actions: MobilePlayerActions) {
             iconSize = 30.dp
         )
         Spacer(Modifier.width(46.dp))
-        ChromeIcon(
-            icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-            label = if (isPlaying) "Pause" else "Play",
-            onClick = actions.onTogglePlayback,
-            boxSize = 52.dp,
-            iconSize = 34.dp
-        )
+        if (isBuffering) {
+            // A play button while the source fills its buffer invites a tap that
+            // does nothing, so the slot reports the wait instead.
+            Box(
+                modifier = Modifier.size(52.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                PlayerSpinner(
+                    modifier = Modifier.size(30.dp),
+                    color = PrimaryRed,
+                    strokeWidth = 3.dp
+                )
+            }
+        } else {
+            ChromeIcon(
+                icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                label = if (isPlaying) "Pause" else "Play",
+                onClick = actions.onTogglePlayback,
+                boxSize = 52.dp,
+                iconSize = 34.dp
+            )
+        }
         Spacer(Modifier.width(46.dp))
         ChromeIcon(
             icon = Icons.Default.Forward10,
@@ -699,7 +738,7 @@ private fun Modifier.holdToUnlockGesture(
     awaitEachGesture {
         val down = awaitFirstDown()
         val center = Offset(size.width / 2f, size.height / 2f)
-        val radius = size.minDimension / 2f
+        val radius = minOf(size.width, size.height) / 2f
         if ((down.position - center).getDistance() > radius) return@awaitEachGesture
         down.consume()
         onHoldStart()

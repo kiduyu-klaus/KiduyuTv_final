@@ -24,6 +24,7 @@ import android.view.WindowManager
 import android.view.animation.LinearInterpolator
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowCompat
@@ -47,6 +48,7 @@ import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.api.ProvidersBackendUn
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.api.SubdlSubtitleClient
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.StreamItem
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.SubtitleItem
+import com.kiduyuk.klausk.kiduyutv.util.UrlUtils
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.shouldHideFromStreamPicker
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.PlayerEngine
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.StreamCatalog
@@ -65,6 +67,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -80,6 +83,13 @@ private const val STATE_LOCKED = "MOBILE_PLAYER_LOCKED"
 
 private const val MOBILE_UNITY_AD_LOAD_TIMEOUT_MS = 5_000L
 private const val MOBILE_UNITY_AD_LOAD_POLL_MS = 100L
+
+/**
+ * How far into a stream a failure still counts as "this file does not play".
+ * Past it the fault is far more likely to be a network blip than a dead server,
+ * and hopping away from a working source would be worse than telling the viewer.
+ */
+private const val EARLY_FAILURE_WINDOW_MS = 60_000L
 
 /**
  * Phone-first native direct-stream player.
@@ -105,6 +115,9 @@ class MobileDirectStreamActivity : ComponentActivity() {
     private var streams: List<StreamItem> = emptyList()
     private var activeStream: StreamItem? = null
     private var videoDecoderRecoveryAttempted = false
+
+    /** Sources playback already proved unusable, keyed by streamId. */
+    private val failedStreamIds = mutableSetOf<String>()
     private var wasPlayingBeforePause = false
     private var lastPlaybackHttpError: Int? = null
     private var pendingCloudflareStream: StreamItem? = null
@@ -123,6 +136,9 @@ class MobileDirectStreamActivity : ComponentActivity() {
     private var subtitleJob: Job? = null
     private var supplementalSubtitles: List<SubtitleItem> = emptyList()
     private var providersWithoutStreams: List<String> = emptyList()
+
+    /** Providers that returned streams but none of them played this session. */
+    private val failedProviders = mutableSetOf<String>()
     private var providerNames: List<String> = emptyList()
     private var providerRoute: ProvidersApi.ProviderRoute? = null
     private var providerIndex = 0
@@ -273,6 +289,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
                     resizeMode = resizeModes[resizeModeIndex].resizeMode,
                     streams = streams,
                     activeStream = activeStream,
+                    serverOptions = serverOptions(),
                     isPictureInPictureMode = isPictureInPicture,
                     lockHoldProgress = { lockHoldProgress },
                     actions = MobilePlayerActions(
@@ -295,7 +312,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
                         onUnlock = ::unlockScreen,
                         onLockHoldStart = ::startLockHold,
                         onLockHoldCancel = ::cancelLockHold,
-                        onCycleServer = ::tryDifferentServer,
+                        onChooseServer = ::openServerDialog,
+                        onSelectServer = { option -> playFromProvider(option.name) },
                         onRotate = ::rotatePlayer,
                         onResize = ::cycleResizeMode,
                         onPictureInPicture = {
@@ -333,6 +351,10 @@ class MobileDirectStreamActivity : ComponentActivity() {
                 )
             }
         }
+
+        // Without a registered callback the system back press finishes the
+        // activity directly, so the player would close without ever asking.
+        onBackPressedDispatcher.addCallback(this) { handleBackPressed() }
 
         if (tmdbId <= 0) {
             showPlaybackErrorDialog(getString(R.string.playback_link_unavailable))
@@ -540,13 +562,16 @@ class MobileDirectStreamActivity : ComponentActivity() {
         if (!isInPictureInPictureMode) enterImmersiveFullscreen()
     }
 
+    /**
+     * Back closes the sheet on top of the picture, then asks before leaving.
+     * Picture-in-picture keeps its own chrome button and the home gesture, so
+     * back is reserved for the quit prompt.
+     */
     private fun handleBackPressed() {
         when {
             anyPlayerDialogVisible() -> dismissPlayerDialogs()
             screenState.isLocked -> Unit
             isPictureInPicture -> finish()
-            ::engine.isInitialized && engine.player.isPlaying ->
-                enterPictureInPictureIfPossible(showFallbackDialog = true)
             else -> showExitConfirmation()
         }
     }
@@ -724,8 +749,10 @@ class MobileDirectStreamActivity : ComponentActivity() {
     /**
      * Walks the compatible providers one at a time and stops at the first one
      * that returns streams, so a working first provider never costs a request
-     * for the rest. [startIndex] lets the loading screen's "Try different
-     * server" button and the server pill skip ahead.
+     * for the rest. Exactly one provider request is in flight on a phone; the
+     * TV player is the side that fans out, through [StreamResolver.load].
+     * [startIndex] lets the loading screen's "Try different server" button and
+     * the server pill skip ahead.
      */
     private fun loadStreams(startIndex: Int = 0) {
         if (tmdbId <= 0) return
@@ -766,6 +793,13 @@ class MobileDirectStreamActivity : ComponentActivity() {
                 if (isFinishing || isDestroyed) return@launch
                 providerIndex = index
                 val providerName = providerNames[index]
+                if (isProviderRuledOut(providerName)) {
+                    Log.i(
+                        "MobileDirectStream",
+                        "Skipping ${displayServerName(providerName)}: ruled out earlier in this session"
+                    )
+                    continue
+                }
                 val serverLabel = displayServerName(providerName)
                 screenState = screenState.copy(
                     isLoading = true,
@@ -773,25 +807,18 @@ class MobileDirectStreamActivity : ComponentActivity() {
                     serverName = serverLabel,
                     loadingMessage = "Giving $serverLabel a shot…"
                 )
-                val found = try {
-                    resolver.streamsFrom(
-                        route = route,
-                        providerName = providerName,
-                        tmdbId = tmdbId,
-                        season = season,
-                        episode = episode,
-                        endpoint = endpoint
-                    )
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (error: Exception) {
-                    Log.w("MobileDirectStream", "Provider $providerName failed", error)
-                    emptyList()
-                }
+                Log.i(
+                    "MobileDirectStream",
+                    "Provider ${index + 1}/${providerNames.size} requested one at a time: $providerName"
+                )
+                val found = fetchStreamsFor(route, providerName)
 
                 if (isFinishing || isDestroyed) return@launch
                 if (found.isNotEmpty()) {
-                    providersWithoutStreams = emptyProviders
+                    // Keep what earlier walks learned: a provider that came back
+                    // empty once must not be paid for again.
+                    providersWithoutStreams =
+                        (providersWithoutStreams + emptyProviders).distinct()
                     streams = found
                     screenState = screenState.copy(
                         isLoading = false,
@@ -799,15 +826,137 @@ class MobileDirectStreamActivity : ComponentActivity() {
                         serverName = serverLabel,
                         availableStreamCount = found.count { !it.shouldHideFromStreamPicker() }
                     )
-                    play(found.first())
+                    play(found.firstOrNull { it.streamId !in failedStreamIds } ?: found.first())
                     return@launch
                 }
                 emptyProviders += providerName
             }
 
-            providersWithoutStreams = emptyProviders
+            providersWithoutStreams = (providersWithoutStreams + emptyProviders).distinct()
             screenState = screenState.copy(isLoading = false, loadingMessage = "")
             showNoStreamsDialog()
+        }
+    }
+
+    /** One provider's streams; a failed provider counts as empty so the walk continues. */
+    private suspend fun fetchStreamsFor(
+        route: ProvidersApi.ProviderRoute,
+        providerName: String
+    ): List<StreamItem> = try {
+        resolver.streamsFrom(
+            route = route,
+            providerName = providerName,
+            tmdbId = tmdbId,
+            season = season,
+            episode = episode,
+            endpoint = endpoint
+        )
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        Log.w("MobileDirectStream", "Provider $providerName failed", error)
+        emptyList()
+    }
+
+    /** Opens the server sheet with every enabled provider for this media category. */
+    private fun openServerDialog() {
+        restartChromeHideTimer()
+        if (providerNames.isNotEmpty()) {
+            screenState = screenState.copy(isServerDialogVisible = true)
+            return
+        }
+        streamLoadJob?.cancel()
+        streamLoadJob = lifecycleScope.launch {
+            val route = try {
+                providerRoute ?: resolver.providersFor(mediaType, tmdbId, provider, endpoint)
+                    .also { providerRoute = it }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (isFinishing || isDestroyed) return@launch
+                screenState = screenState.copy(isLoading = false, loadingMessage = "")
+                if (error is ProvidersBackendUnavailableException) {
+                    showBackendDownDialog()
+                } else {
+                    showNoStreamsDialog()
+                }
+                return@launch
+            }
+            if (isFinishing || isDestroyed) return@launch
+            providerNames = route.providerNames
+            screenState = screenState.copy(isServerDialogVisible = providerNames.isNotEmpty())
+        }
+    }
+
+    /** Rows for the server sheet: position, name, and what this session saw. */
+    private fun serverOptions(): List<PlayerServerOption> {
+        val currentName = providerNames.getOrNull(providerIndex)
+        return providerNames.map { name ->
+            val isCurrent = activeStream != null &&
+                currentName != null &&
+                name.equals(currentName, ignoreCase = true)
+            val hadNoStreams = providersWithoutStreams.any { it.equals(name, ignoreCase = true) }
+            PlayerServerOption(
+                name = name,
+                label = displayServerName(name),
+                detail = when {
+                    isCurrent -> "Playing now"
+                    failedProviders.any { it.equals(name, ignoreCase = true) } -> "Failed to play"
+                    hadNoStreams -> "No streams last time"
+                    else -> "Ready to load"
+                },
+                isCurrent = isCurrent
+            )
+        }
+    }
+
+    /**
+     * Plays the provider the viewer picked in the server sheet and asks no other
+     * provider, so the loading page shows exactly the server being tried.
+     */
+    private fun playFromProvider(providerName: String) {
+        if (tmdbId <= 0) return
+        val route = providerRoute ?: return
+        streamLoadJob?.cancel()
+        val wasPlaying = ::engine.isInitialized && engine.player.isPlaying
+        if (wasPlaying) engine.pause()
+        streamLoadJob = lifecycleScope.launch {
+            val label = displayServerName(providerName)
+            screenState = screenState.copy(
+                isLoading = true,
+                isBuffering = false,
+                isServerDialogVisible = false,
+                serverName = label,
+                loadingMessage = "Giving $label a shot\u2026"
+            )
+            val found = fetchStreamsFor(route, providerName)
+            if (isFinishing || isDestroyed) return@launch
+            if (found.isEmpty()) {
+                providersWithoutStreams =
+                    (providersWithoutStreams + providerName).distinct()
+                screenState = screenState.copy(isLoading = false, loadingMessage = "")
+                // The old stream is still loaded, so a failed switch can put the
+                // viewer back where they were instead of a black frame.
+                if (wasPlaying) engine.resume()
+                showNoStreamsDialog()
+                return@launch
+            }
+            providerNames.indexOfFirst { it.equals(providerName, ignoreCase = true) }
+                .takeIf { it >= 0 }
+                ?.let { providerIndex = it }
+            providersWithoutStreams =
+                providersWithoutStreams.filterNot { it.equals(providerName, ignoreCase = true) }
+            failedProviders.removeAll { it.equals(providerName, ignoreCase = true) }
+            streams = found
+            screenState = screenState.copy(
+                isLoading = false,
+                loadingMessage = "",
+                serverName = label,
+                availableStreamCount = found.count { !it.shouldHideFromStreamPicker() }
+            )
+            // The viewer asked for this server by name, so prefer a file this
+            // session has not already written off.
+            play(found.firstOrNull { it.streamId !in failedStreamIds } ?: found.first())
         }
     }
 
@@ -817,14 +966,75 @@ class MobileDirectStreamActivity : ComponentActivity() {
             .filter { it.isNotBlank() }
             .joinToString(" ") { part -> part.replaceFirstChar { it.uppercase() } }
 
-    /** Skips to the next provider in the configured order, wrapping at the end. */
+    /**
+     * Skips to the next server that has not failed yet. The walk only moves
+     * forward, so a viewer on server 3 who hits a dead file lands on the next
+     * untried one instead of being sent back to server 1.
+     */
     private fun tryDifferentServer() {
         if (providerNames.isEmpty()) {
             providerRoute = null
             loadStreams(0)
             return
         }
-        loadStreams((providerIndex + 1) % providerNames.size)
+        val next = nextUntriedProviderIndex(providerIndex)
+        if (next == null) {
+            Log.w("MobileDirectStream", "No untried server left after #${providerIndex + 1}")
+            Toast.makeText(this, "Every other server has failed too", Toast.LENGTH_LONG).show()
+            showNoStreamsDialog()
+            return
+        }
+        loadStreams(next)
+    }
+
+    /** A provider this session already ruled out: no streams, or none that played. */
+    private fun isProviderRuledOut(name: String): Boolean =
+        failedProviders.any { it.equals(name, ignoreCase = true) } ||
+            providersWithoutStreams.any { it.equals(name, ignoreCase = true) }
+
+    /** First provider after [from] that this session has not ruled out yet. */
+    private fun nextUntriedProviderIndex(from: Int): Int? =
+        (from + 1 until providerNames.size)
+            .firstOrNull { !isProviderRuledOut(providerNames[it]) }
+
+    private fun markProviderFailed(name: String) {
+        if (name.isBlank()) return
+        if (failedProviders.none { it.equals(name, ignoreCase = true) }) {
+            failedProviders += name
+        }
+        providersWithoutStreams =
+            providersWithoutStreams.filterNot { it.equals(name, ignoreCase = true) }
+    }
+
+    /**
+     * Writes off the provider behind a failure and moves to the next server this
+     * session has not tried. Returns false when nothing is left, so the caller
+     * can show its own dialog instead of looping through the same servers.
+     */
+    private fun advanceToNextServer(failedStream: StreamItem?, reason: String): Boolean {
+        val currentName = providerNames.getOrNull(providerIndex)?.takeIf { it.isNotBlank() }
+            ?: failedStream?.provider?.takeIf { it.isNotBlank() }
+            ?: return false
+        markProviderFailed(currentName)
+        failedStream?.provider
+            ?.takeIf { it.isNotBlank() && !it.equals(currentName, ignoreCase = true) }
+            ?.let { markProviderFailed(it) }
+        val next = nextUntriedProviderIndex(providerIndex)
+        if (next == null) {
+            Log.w("MobileDirectStream", "No untried server left after $currentName")
+            return false
+        }
+        Log.w(
+            "MobileDirectStream",
+            "$reason; leaving #${providerIndex + 1} $currentName for #${next + 1} ${providerNames[next]}"
+        )
+        Toast.makeText(
+            this,
+            "Trying ${displayServerName(providerNames[next])}",
+            Toast.LENGTH_LONG
+        ).show()
+        loadStreams(next)
+        return true
     }
 
     private fun seekTo(positionMs: Long) {
@@ -864,7 +1074,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
             isSubtitleResultsVisible ||
             isQualityDialogVisible ||
             isBrightnessDialogVisible ||
-            isCastDialogVisible
+            isCastDialogVisible ||
+            isServerDialogVisible
     }
 
     /**
@@ -953,7 +1164,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
             isSubtitleResultsVisible = false,
             isQualityDialogVisible = false,
             isBrightnessDialogVisible = false,
-            isCastDialogVisible = false
+            isCastDialogVisible = false,
+            isServerDialogVisible = false
         )
         restartChromeHideTimer()
     }
@@ -966,8 +1178,9 @@ class MobileDirectStreamActivity : ComponentActivity() {
         startPlayback(stream)
     }
 
-    private fun startPlayback(stream: StreamItem) {
-        val resumePosition = if (activeStream == null) 0L else engine.player.currentPosition.coerceAtLeast(0L)
+    private fun startPlayback(stream: StreamItem, resumePositionMs: Long? = null) {
+        val resumePosition = resumePositionMs
+            ?: if (activeStream == null) 0L else engine.player.currentPosition.coerceAtLeast(0L)
         activeStream = stream
         lastPlaybackHttpError = null
         screenState = screenState.copy(
@@ -999,7 +1212,12 @@ class MobileDirectStreamActivity : ComponentActivity() {
         val failedUrl = activeStream?.url
         val fallback = streams
             .asSequence()
-            .filter { it.url != failedUrl && it.httpStatusCode != 404 && !it.isFailed }
+            .filter {
+                it.url != failedUrl &&
+                    it.httpStatusCode != 404 &&
+                    !it.isFailed &&
+                    it.streamId !in failedStreamIds
+            }
             .sortedWith(
                 compareBy<StreamItem> { mobileQualityRank(it.quality) }
                     .thenBy { it.provider }
@@ -1045,6 +1263,10 @@ class MobileDirectStreamActivity : ComponentActivity() {
 
     private fun showExitConfirmation() {
         if (quitDialog?.isShowing == true) return
+        // The prompt is a question about a playing video, so hold the picture
+        // and sound while it is open and hand them back on "Continue".
+        val wasPlaying = ::engine.isInitialized && engine.player.isPlaying
+        if (wasPlaying) engine.pause()
         quitDialog = QuitDialog(
             context = this,
             title = "Stop Playback?",
@@ -1052,7 +1274,10 @@ class MobileDirectStreamActivity : ComponentActivity() {
             positiveButtonText = "Stop",
             negativeButtonText = "Continue",
             lottieAnimRes = R.raw.exit,
-            onNo = { quitDialog = null },
+            onNo = {
+                quitDialog = null
+                if (wasPlaying) engine.resume()
+            },
             onYes = {
                 quitDialog = null
                 finish()
@@ -1119,6 +1344,10 @@ class MobileDirectStreamActivity : ComponentActivity() {
             ) { currentDialog, _ ->
                 currentDialog.dismiss()
                 if (tryAllProviders) provider = StreamCatalog.default
+                // The viewer asked for a fresh walk, so the servers this session
+                // already ruled out have to be back in the running.
+                failedProviders.clear()
+                providersWithoutStreams = emptyList()
                 loadStreams()
             }
             .setNegativeButton(R.string.no_streams_exit) { currentDialog, _ ->
@@ -1161,9 +1390,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
         }
 
         lifecycleScope.launch {
-            val statusCode = lastPlaybackHttpError ?: withContext(Dispatchers.IO) {
-                StreamValidator.probeStatus(failedStream)
-            }
+            val failure = classifySourceFailure(failedStream)
+            val statusCode = failure.statusCode
             if (
                 isFinishing ||
                 isDestroyed ||
@@ -1171,16 +1399,115 @@ class MobileDirectStreamActivity : ComponentActivity() {
             ) {
                 return@launch
             }
-            if (statusCode == 403) {
-                showCloudflareBypassDialog(
-                    failedStream,
-                    engine.player.currentPosition.coerceAtLeast(0L)
-                )
-            } else {
+            markStreamFailed(failedStream, statusCode)
+            val resumeMs = engine.player.currentPosition.coerceAtLeast(0L)
+            if (failure.dead) {
+                // Remote providers ship several files per title and the first
+                // (usually the largest) is the one most likely to be over its
+                // Drive quota. Move on instead of dead-ending the viewer in a
+                // challenge dialog that cannot help.
+                val next = nextPlayableStream(failedStream)
+                if (next != null) {
+                    Log.w(
+                        "MobileDirectStream",
+                        "Source unusable (http=$statusCode); retrying provider=${next.provider} " +
+                            "quality=${next.quality} headers=${next.headers.size}"
+                    )
+                    Toast.makeText(
+                        this@MobileDirectStreamActivity,
+                        if (failure.quotaExceeded) {
+                            "That file is over its download quota; trying another stream"
+                        } else {
+                            "That server cannot serve this file; trying another stream"
+                        },
+                        Toast.LENGTH_LONG
+                    ).show()
+                    startPlayback(next, resumeMs)
+                    return@launch
+                }
+                if (advanceToNextServer(failedStream, "Every stream on this server failed")) {
+                    return@launch
+                }
                 showPlaybackErrorDialog(error)
+                return@launch
             }
+            // A bare 403 that is not a quota or locked-download page is the
+            // Cloudflare challenge this app already knows how to solve.
+            if (statusCode == 403) {
+                showCloudflareBypassDialog(failedStream, resumeMs)
+                return@launch
+            }
+            // Any other failure still means this file is unplayable: use the rest
+            // of this provider, then the next untried server, and only then give
+            // up with the error dialog. A stream that already ran for a while is
+            // left to the dialog, because its server is plainly not broken.
+            if (resumeMs > EARLY_FAILURE_WINDOW_MS) {
+                showPlaybackErrorDialog(error)
+                return@launch
+            }
+            val next = nextPlayableStream(failedStream)
+            if (next != null) {
+                Toast.makeText(
+                    this@MobileDirectStreamActivity,
+                    "That stream failed; trying another",
+                    Toast.LENGTH_LONG
+                ).show()
+                startPlayback(next, resumeMs)
+                return@launch
+            }
+            if (advanceToNextServer(failedStream, "No playable stream on this server")) {
+                return@launch
+            }
+            showPlaybackErrorDialog(error)
         }
     }
+
+    /**
+     * Explains why playback died. A HEAD probe is not enough: Drive-backed
+     * CDNs answer 200 to HEAD and 403 to GET, so the first bytes are read
+     * with the provider's own headers to spot quota and locked-download
+     * pages before the viewer is asked to solve a challenge.
+     */
+    private suspend fun classifySourceFailure(stream: StreamItem): SourceFailure =
+        withContext(Dispatchers.IO) {
+            val (bodyStatus, quotaPage) =
+                StreamValidator.responseBodyContains(stream, "downloadQuotaExceeded")
+            val locked = quotaPage ||
+                StreamValidator.responseBodyContains(stream, "Download Locked").second
+            val status = lastPlaybackHttpError
+                ?: bodyStatus
+                ?: StreamValidator.probeStatus(stream)
+            val unrecoverable = status != null && status != 403 &&
+                (status == 404 || status == 410 || status == 429 || status >= 500)
+            SourceFailure(
+                statusCode = status,
+                dead = locked || quotaPage || unrecoverable,
+                quotaExceeded = quotaPage
+            )
+        }
+
+    private data class SourceFailure(
+        val statusCode: Int?,
+        val dead: Boolean,
+        val quotaExceeded: Boolean
+    )
+
+    private fun markStreamFailed(stream: StreamItem, statusCode: Int?) {
+        failedStreamIds += stream.streamId
+        stream.isFailed = true
+        if (statusCode != null) stream.httpStatusCode = statusCode
+        streams = streams.toList()
+        screenState = screenState.copy(
+            availableStreamCount = streams.count { !it.shouldHideFromStreamPicker() }
+        )
+    }
+
+    /** Highest quality source in the current provider that has not failed yet. */
+    private fun nextPlayableStream(after: StreamItem?): StreamItem? =
+        streams
+            .filter { it.streamId != after?.streamId && it.streamId !in failedStreamIds }
+            .sortedByDescending { mobileQualityRank(it.quality) }
+            .firstOrNull()
 
     private fun showCloudflareBypassDialog(stream: StreamItem, resumePositionMs: Long) {
         if (isFinishing || isDestroyed) return
@@ -1212,15 +1539,15 @@ class MobileDirectStreamActivity : ComponentActivity() {
         val blockedStream = pendingCloudflareStream ?: activeStream
         pendingCloudflareStream = null
         pendingCloudflareResumeMs = 0L
-        val next = streams
-            .filter { it.streamId != blockedStream?.streamId }
-            .sortedByDescending { mobileQualityRank(it.quality) }
-            .firstOrNull()
-        if (next == null) {
-            showPlaybackErrorDialog(getString(R.string.playback_failed_try_another_stream))
-        } else {
+        val next = nextPlayableStream(blockedStream)
+        if (next != null) {
             play(next)
+            return
         }
+        if (advanceToNextServer(blockedStream, "Cloudflare blocked every stream on this server")) {
+            return
+        }
+        showPlaybackErrorDialog(getString(R.string.playback_failed_try_another_stream))
     }
 
     private fun solveCloudflareChallenge() {
@@ -1411,26 +1738,89 @@ class MobileDirectStreamActivity : ComponentActivity() {
         )
     }
 
+    /**
+     * A stream the WebView player captured. The request headers and cookie the
+     * page needed travel with it, and the URL wins over the sniffed MIME so a
+     * misreported content type cannot send a manifest to the wrong source.
+     */
     private fun parseSniffedStream(): StreamItem? {
-        val url = intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_URL)
+        val rawUrl = intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_URL)
             ?.takeIf { it.isNotBlank() } ?: return null
         val headers = linkedMapOf<String, String>()
         intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_HEADERS)
             ?.let { raw -> runCatching { JSONObject(raw) }.getOrNull() }
-            ?.let { json -> json.keys().forEach { key -> headers[key] = json.optString(key) } }
+            ?.let { json ->
+                json.keys().forEach { key ->
+                    json.optString(key).takeIf { it.isNotBlank() }?.let { headers[key] = it }
+                }
+            }
         intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_COOKIE)
-            ?.takeIf { it.isNotBlank() }
-            ?.let { headers.putIfAbsent("Cookie", it) }
+            ?.takeIf { it.isNotBlank() && headers.keys.none { it.equals("Cookie", true) } }
+            ?.let { headers["Cookie"] = it }
+
+        val url = UrlUtils.normalize(rawUrl)
+        val isHlsUrl = url.lowercase().let {
+            it.contains(".m3u8") ||
+                it.contains("/m3u8-proxy") ||
+                it.contains("/m3u8_proxy")
+        }
+        val captions = parseSniffedSubtitles()
         return StreamItem(
             title = "Captured stream",
             name = "Captured stream",
             url = url,
             quality = "Auto",
             provider = "Web Sniffer",
-            type = intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_TYPE).orEmpty(),
-            mimeType = intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_MIME_TYPE).orEmpty(),
-            headers = headers
+            type = if (isHlsUrl) "hls" else
+                intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_TYPE).orEmpty(),
+            mimeType = when {
+                isHlsUrl -> "application/vnd.apple.mpegurl"
+                url.contains("video-downloads.googleusercontent.com") -> "video/x-matroska"
+                else -> intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_MIME_TYPE).orEmpty()
+            },
+            headers = headers,
+            subtitles = captions
         )
+    }
+
+    private fun parseSniffedSubtitles(): List<SubtitleItem> {
+        val encoded = intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_SUBTITLES)
+            ?: return emptyList()
+        return runCatching {
+            val array = JSONArray(encoded)
+            buildList {
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    val url = item.optString("url")
+                    val mimeType = item.optString("mimeType")
+                    if (url.isBlank() || mimeType.isBlank()) continue
+                    val headers = linkedMapOf<String, String>()
+                    item.optJSONObject("headers")?.let { json ->
+                        json.keys().forEach { key ->
+                            json.optString(key).takeIf { it.isNotBlank() }?.let { headers[key] = it }
+                        }
+                    }
+                    item.optString("cookie")
+                        .takeIf {
+                            it.isNotBlank() &&
+                                headers.keys.none { key -> key.equals("Cookie", ignoreCase = true) }
+                        }
+                        ?.let { headers["Cookie"] = it }
+                    add(
+                        SubtitleItem(
+                            url = url,
+                            mimeType = mimeType,
+                            language = item.optString("language").ifBlank { null },
+                            label = item.optString("label").ifBlank { null },
+                            headers = headers
+                        )
+                    )
+                }
+            }
+        }.getOrElse {
+            Log.w("MobileDirectStream", "Could not parse sniffed subtitles", it)
+            emptyList()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -1475,6 +1865,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
         val subtitleChoices: List<MobileSubtitleChoice> = emptyList(),
         val isQualityDialogVisible: Boolean = false,
         val isBrightnessDialogVisible: Boolean = false,
-        val isCastDialogVisible: Boolean = false
+        val isCastDialogVisible: Boolean = false,
+        val isServerDialogVisible: Boolean = false
     )
 }

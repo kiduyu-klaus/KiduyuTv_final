@@ -26,7 +26,12 @@ class StreamResolver {
     private val tag = "KiduyuLiteProvider"
 
     private companion object {
-        const val MAX_CONCURRENT_PROVIDER_REQUESTS = 7
+        /**
+         * The TV player's provider fan-out. Each provider request is a blocking
+         * HTTP call on its own IO thread, so seven permits means seven threads
+         * talking to the backend at once.
+         */
+        const val PROVIDER_FETCH_THREADS = 7
         const val EXCLUDED_STREAM_EXTENSION = ".zip"
     }
 
@@ -46,10 +51,10 @@ class StreamResolver {
     ): ProvidersApi.ProviderRoute = withContext(Dispatchers.IO) {
         ProvidersApi.requireBackendAvailable(endpoint)
         val route = ProvidersApi.providerRouteForMedia(type, tmdbId, endpoint)
-        val selected = provider.key.takeIf { requested ->
-            route.providerNames.any { it.equals(requested, ignoreCase = true) }
-        }
-        if (selected == null) {
+        val preferred = provider.key
+            .takeIf { it.isNotBlank() }
+            ?.let { key -> route.providerNames.firstOrNull { it.equals(key, ignoreCase = true) } }
+        if (preferred == null) {
             if (provider.key.isNotBlank()) {
                 Log.w(
                     tag,
@@ -57,12 +62,13 @@ class StreamResolver {
                         "walking the compatible enabled providers"
                 )
             }
+            // The full list stays available so the server picker can offer every
+            // enabled provider, not just the saved one.
             route
         } else {
             route.copy(
-                providerNames = listOf(
-                    route.providerNames.first { it.equals(selected, ignoreCase = true) }
-                )
+                providerNames = listOf(preferred) +
+                    route.providerNames.filterNot { it.equals(preferred, ignoreCase = true) }
             )
         }
     }
@@ -71,6 +77,10 @@ class StreamResolver {
      * Fetches streams from a single provider, using the same two-attempt rule as
      * [load]: a provider that answers with no streams, or with HTTP 500, is tried
      * once more before it counts as empty.
+     *
+     * The phone player calls this once per provider and only moves on when the
+     * current provider answers, so exactly one provider request is ever in
+     * flight on a phone. Do not fan out here: that is what [load] is for.
      */
     suspend fun streamsFrom(
         route: ProvidersApi.ProviderRoute,
@@ -131,7 +141,8 @@ class StreamResolver {
     /**
      * Returns the combined stream list in provider response order. For series
      * titles, both [season] and [episode] are required and must be > 0.
-     * At most seven provider requests are active at once. [onProviderProgress]
+     * Every enabled provider is queried, with at most seven requests active at
+     * once; [provider] only moves the saved provider to the front. [onProviderProgress]
      * is invoked after each provider completes, so its [index] is the number
      * of completed providers. [onProviderRetry] is invoked before retrying a
      * failed or empty request. [onStreamProgress] reports the aggregate number
@@ -164,14 +175,21 @@ class StreamResolver {
         val providerRoute = ProvidersApi.providerRouteForMedia(type, tmdbId, endpoint)
         val enabledProviderNames = providerRoute.providerNames
         val requestType = providerRoute.streamType
-        val selectedProvider = provider.key.takeIf { selected ->
-            enabledProviderNames.any { it.equals(selected, ignoreCase = true) }
+        // The TV player fetches every provider the backend enables for this
+        // title. The saved provider used to narrow the request to itself, which
+        // hid every stream the other providers could serve and made the TV come
+        // back empty while the phone player found those same streams. It now
+        // only decides the order, so ties inside playBest stay on it.
+        val preferredProvider = provider.key.takeIf { selected ->
+            selected.isNotBlank() &&
+                enabledProviderNames.any { it.equals(selected, ignoreCase = true) }
         }
-        val providerNames = selectedProvider?.let { selected ->
-            listOf(enabledProviderNames.first { it.equals(selected, ignoreCase = true) })
+        val providerNames = preferredProvider?.let { selected ->
+            listOf(enabledProviderNames.first { it.equals(selected, ignoreCase = true) }) +
+                enabledProviderNames.filterNot { it.equals(selected, ignoreCase = true) }
         } ?: enabledProviderNames
 
-        if (provider.key.isNotBlank() && selectedProvider == null) {
+        if (provider.key.isNotBlank() && preferredProvider == null) {
             Log.w(
                 tag,
                 "Saved provider ${provider.key} is not enabled or compatible with this media; using compatible enabled providers"
@@ -187,7 +205,12 @@ class StreamResolver {
         onProviderStreamsStart(totalProviders)
         val completedProviders = AtomicInteger(0)
         val fetchedStreamCount = AtomicInteger(0)
-        val requestLimiter = Semaphore(MAX_CONCURRENT_PROVIDER_REQUESTS)
+        val requestLimiter = Semaphore(PROVIDER_FETCH_THREADS)
+        Log.i(
+            tag,
+            "Resolver.load fetching ${providerNames.size} providers with " +
+                "$PROVIDER_FETCH_THREADS in flight: ${providerNames.joinToString()}"
+        )
 
         val providerResults = coroutineScope {
             providerNames.mapIndexed { index, providerName ->
