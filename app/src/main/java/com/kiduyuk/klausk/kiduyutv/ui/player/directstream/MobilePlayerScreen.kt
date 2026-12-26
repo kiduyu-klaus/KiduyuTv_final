@@ -89,6 +89,14 @@ private val PlayerMutedText = Color(0xFFD5D5D8)
 private val PlayerTrackGrey = Color(0xFF444444)
 private val PlayerTimeGrey = Color(0xFFAAAAAA)
 
+/** One row of the server sheet. */
+internal data class PlayerServerOption(
+    val name: String,
+    val label: String,
+    val detail: String,
+    val isCurrent: Boolean
+)
+
 /** Everything the player chrome can ask the activity to do. */
 internal data class MobilePlayerActions(
     val onBack: () -> Unit,
@@ -101,7 +109,8 @@ internal data class MobilePlayerActions(
     val onUnlock: () -> Unit,
     val onLockHoldStart: () -> Unit,
     val onLockHoldCancel: () -> Unit,
-    val onCycleServer: () -> Unit,
+    val onChooseServer: () -> Unit,
+    val onSelectServer: (PlayerServerOption) -> Unit,
     val onRotate: () -> Unit,
     val onResize: () -> Unit,
     val onPictureInPicture: () -> Unit,
@@ -128,6 +137,7 @@ internal fun MobilePlayerScreen(
     resizeMode: Int,
     streams: List<StreamItem>,
     activeStream: StreamItem?,
+    serverOptions: List<PlayerServerOption>,
     isPictureInPictureMode: Boolean,
     lockHoldProgress: () -> Float,
     actions: MobilePlayerActions
@@ -196,6 +206,7 @@ internal fun MobilePlayerScreen(
                     engine = engine,
                     streams = streams,
                     activeStream = activeStream,
+                    serverOptions = serverOptions,
                     actions = actions
                 )
             }
@@ -257,7 +268,7 @@ private fun PlayerTopBar(serverName: String, actions: MobilePlayerActions) {
     ) {
         ChromeIcon(Icons.AutoMirrored.Filled.ArrowBack, "Back", actions.onBack)
         Spacer(Modifier.width(18.dp))
-        ServerPill(name = serverName, onClick = actions.onCycleServer)
+        ServerPill(name = serverName, onClick = actions.onChooseServer)
         Spacer(Modifier.weight(1f))
         ChromeIcon(Icons.Default.ScreenRotation, "Rotate", actions.onRotate)
         ChromeIcon(Icons.Default.Lock, "Lock controls", actions.onLock)

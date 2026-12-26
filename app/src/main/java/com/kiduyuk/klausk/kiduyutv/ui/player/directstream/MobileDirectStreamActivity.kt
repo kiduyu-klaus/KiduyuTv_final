@@ -273,6 +273,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
                     resizeMode = resizeModes[resizeModeIndex].resizeMode,
                     streams = streams,
                     activeStream = activeStream,
+                    serverOptions = serverOptions(),
                     isPictureInPictureMode = isPictureInPicture,
                     lockHoldProgress = { lockHoldProgress },
                     actions = MobilePlayerActions(
@@ -295,7 +296,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
                         onUnlock = ::unlockScreen,
                         onLockHoldStart = ::startLockHold,
                         onLockHoldCancel = ::cancelLockHold,
-                        onCycleServer = ::tryDifferentServer,
+                        onChooseServer = ::openServerDialog,
+                        onSelectServer = { option -> playFromProvider(option.name) },
                         onRotate = ::rotatePlayer,
                         onResize = ::cycleResizeMode,
                         onPictureInPicture = {
@@ -773,21 +775,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
                     serverName = serverLabel,
                     loadingMessage = "Giving $serverLabel a shot…"
                 )
-                val found = try {
-                    resolver.streamsFrom(
-                        route = route,
-                        providerName = providerName,
-                        tmdbId = tmdbId,
-                        season = season,
-                        episode = episode,
-                        endpoint = endpoint
-                    )
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (error: Exception) {
-                    Log.w("MobileDirectStream", "Provider $providerName failed", error)
-                    emptyList()
-                }
+                val found = fetchStreamsFor(route, providerName)
 
                 if (isFinishing || isDestroyed) return@launch
                 if (found.isNotEmpty()) {
@@ -808,6 +796,124 @@ class MobileDirectStreamActivity : ComponentActivity() {
             providersWithoutStreams = emptyProviders
             screenState = screenState.copy(isLoading = false, loadingMessage = "")
             showNoStreamsDialog()
+        }
+    }
+
+    /** One provider's streams; a failed provider counts as empty so the walk continues. */
+    private suspend fun fetchStreamsFor(
+        route: ProvidersApi.ProviderRoute,
+        providerName: String
+    ): List<StreamItem> = try {
+        resolver.streamsFrom(
+            route = route,
+            providerName = providerName,
+            tmdbId = tmdbId,
+            season = season,
+            episode = episode,
+            endpoint = endpoint
+        )
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        Log.w("MobileDirectStream", "Provider $providerName failed", error)
+        emptyList()
+    }
+
+    /** Opens the server sheet with every enabled provider for this media category. */
+    private fun openServerDialog() {
+        restartChromeHideTimer()
+        if (providerNames.isNotEmpty()) {
+            screenState = screenState.copy(isServerDialogVisible = true)
+            return
+        }
+        streamLoadJob?.cancel()
+        streamLoadJob = lifecycleScope.launch {
+            val route = try {
+                providerRoute ?: resolver.providersFor(mediaType, tmdbId, provider, endpoint)
+                    .also { providerRoute = it }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (isFinishing || isDestroyed) return@launch
+                screenState = screenState.copy(isLoading = false, loadingMessage = "")
+                if (error is ProvidersBackendUnavailableException) {
+                    showBackendDownDialog()
+                } else {
+                    showNoStreamsDialog()
+                }
+                return@launch
+            }
+            if (isFinishing || isDestroyed) return@launch
+            providerNames = route.providerNames
+            screenState = screenState.copy(isServerDialogVisible = providerNames.isNotEmpty())
+        }
+    }
+
+    /** Rows for the server sheet: position, name, and what this session saw. */
+    private fun serverOptions(): List<PlayerServerOption> {
+        val currentName = providerNames.getOrNull(providerIndex)
+        return providerNames.map { name ->
+            val isCurrent = activeStream != null &&
+                currentName != null &&
+                name.equals(currentName, ignoreCase = true)
+            val hadNoStreams = providersWithoutStreams.any { it.equals(name, ignoreCase = true) }
+            PlayerServerOption(
+                name = name,
+                label = displayServerName(name),
+                detail = when {
+                    isCurrent -> "Playing now"
+                    hadNoStreams -> "No streams last time"
+                    else -> "Ready to load"
+                },
+                isCurrent = isCurrent
+            )
+        }
+    }
+
+    /**
+     * Plays the provider the viewer picked in the server sheet and asks no other
+     * provider, so the loading page shows exactly the server being tried.
+     */
+    private fun playFromProvider(providerName: String) {
+        if (tmdbId <= 0) return
+        val route = providerRoute ?: return
+        streamLoadJob?.cancel()
+        val wasPlaying = ::engine.isInitialized && engine.player.isPlaying
+        if (wasPlaying) engine.pause()
+        streamLoadJob = lifecycleScope.launch {
+            val label = displayServerName(providerName)
+            screenState = screenState.copy(
+                isLoading = true,
+                isBuffering = false,
+                isServerDialogVisible = false,
+                serverName = label,
+                loadingMessage = "Giving $label a shot\u2026"
+            )
+            val found = fetchStreamsFor(route, providerName)
+            if (isFinishing || isDestroyed) return@launch
+            if (found.isEmpty()) {
+                providersWithoutStreams =
+                    (providersWithoutStreams + providerName).distinct()
+                screenState = screenState.copy(isLoading = false, loadingMessage = "")
+                // The old stream is still loaded, so a failed switch can put the
+                // viewer back where they were instead of a black frame.
+                if (wasPlaying) engine.resume()
+                showNoStreamsDialog()
+                return@launch
+            }
+            providerNames.indexOfFirst { it.equals(providerName, ignoreCase = true) }
+                .takeIf { it >= 0 }
+                ?.let { providerIndex = it }
+            providersWithoutStreams =
+                providersWithoutStreams.filterNot { it.equals(providerName, ignoreCase = true) }
+            streams = found
+            screenState = screenState.copy(
+                isLoading = false,
+                loadingMessage = "",
+                serverName = label,
+                availableStreamCount = found.count { !it.shouldHideFromStreamPicker() }
+            )
+            play(found.first())
         }
     }
 
@@ -864,7 +970,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
             isSubtitleResultsVisible ||
             isQualityDialogVisible ||
             isBrightnessDialogVisible ||
-            isCastDialogVisible
+            isCastDialogVisible ||
+            isServerDialogVisible
     }
 
     /**
@@ -953,7 +1060,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
             isSubtitleResultsVisible = false,
             isQualityDialogVisible = false,
             isBrightnessDialogVisible = false,
-            isCastDialogVisible = false
+            isCastDialogVisible = false,
+            isServerDialogVisible = false
         )
         restartChromeHideTimer()
     }
@@ -1475,6 +1583,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
         val subtitleChoices: List<MobileSubtitleChoice> = emptyList(),
         val isQualityDialogVisible: Boolean = false,
         val isBrightnessDialogVisible: Boolean = false,
-        val isCastDialogVisible: Boolean = false
+        val isCastDialogVisible: Boolean = false,
+        val isServerDialogVisible: Boolean = false
     )
 }

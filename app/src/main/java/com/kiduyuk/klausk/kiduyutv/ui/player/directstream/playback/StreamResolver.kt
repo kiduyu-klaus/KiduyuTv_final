@@ -46,10 +46,10 @@ class StreamResolver {
     ): ProvidersApi.ProviderRoute = withContext(Dispatchers.IO) {
         ProvidersApi.requireBackendAvailable(endpoint)
         val route = ProvidersApi.providerRouteForMedia(type, tmdbId, endpoint)
-        val selected = provider.key.takeIf { requested ->
-            route.providerNames.any { it.equals(requested, ignoreCase = true) }
-        }
-        if (selected == null) {
+        val preferred = provider.key
+            .takeIf { it.isNotBlank() }
+            ?.let { key -> route.providerNames.firstOrNull { it.equals(key, ignoreCase = true) } }
+        if (preferred == null) {
             if (provider.key.isNotBlank()) {
                 Log.w(
                     tag,
@@ -57,12 +57,13 @@ class StreamResolver {
                         "walking the compatible enabled providers"
                 )
             }
+            // The full list stays available so the server picker can offer every
+            // enabled provider, not just the saved one.
             route
         } else {
             route.copy(
-                providerNames = listOf(
-                    route.providerNames.first { it.equals(selected, ignoreCase = true) }
-                )
+                providerNames = listOf(preferred) +
+                    route.providerNames.filterNot { it.equals(preferred, ignoreCase = true) }
             )
         }
     }
