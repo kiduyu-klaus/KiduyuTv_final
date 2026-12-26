@@ -24,6 +24,7 @@ import android.view.WindowManager
 import android.view.animation.LinearInterpolator
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowCompat
@@ -341,6 +342,10 @@ class MobileDirectStreamActivity : ComponentActivity() {
             }
         }
 
+        // Without a registered callback the system back press finishes the
+        // activity directly, so the player would close without ever asking.
+        onBackPressedDispatcher.addCallback(this) { handleBackPressed() }
+
         if (tmdbId <= 0) {
             showPlaybackErrorDialog(getString(R.string.playback_link_unavailable))
         } else {
@@ -547,13 +552,16 @@ class MobileDirectStreamActivity : ComponentActivity() {
         if (!isInPictureInPictureMode) enterImmersiveFullscreen()
     }
 
+    /**
+     * Back closes the sheet on top of the picture, then asks before leaving.
+     * Picture-in-picture keeps its own chrome button and the home gesture, so
+     * back is reserved for the quit prompt.
+     */
     private fun handleBackPressed() {
         when {
             anyPlayerDialogVisible() -> dismissPlayerDialogs()
             screenState.isLocked -> Unit
             isPictureInPicture -> finish()
-            ::engine.isInitialized && engine.player.isPlaying ->
-                enterPictureInPictureIfPossible(showFallbackDialog = true)
             else -> showExitConfirmation()
         }
     }
@@ -1164,6 +1172,10 @@ class MobileDirectStreamActivity : ComponentActivity() {
 
     private fun showExitConfirmation() {
         if (quitDialog?.isShowing == true) return
+        // The prompt is a question about a playing video, so hold the picture
+        // and sound while it is open and hand them back on "Continue".
+        val wasPlaying = ::engine.isInitialized && engine.player.isPlaying
+        if (wasPlaying) engine.pause()
         quitDialog = QuitDialog(
             context = this,
             title = "Stop Playback?",
@@ -1171,7 +1183,10 @@ class MobileDirectStreamActivity : ComponentActivity() {
             positiveButtonText = "Stop",
             negativeButtonText = "Continue",
             lottieAnimRes = R.raw.exit,
-            onNo = { quitDialog = null },
+            onNo = {
+                quitDialog = null
+                if (wasPlaying) engine.resume()
+            },
             onYes = {
                 quitDialog = null
                 finish()
