@@ -69,7 +69,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.input.pointer.awaitPointerEventScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -80,6 +79,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
 import androidx.media3.ui.PlayerView
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.StreamItem
+import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.PlayerEngine
 import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
 import kotlinx.coroutines.delay
 
@@ -699,7 +699,7 @@ private fun Modifier.holdToUnlockGesture(
     awaitEachGesture {
         val down = awaitFirstDown()
         val center = Offset(size.width / 2f, size.height / 2f)
-        val radius = size.minDimension / 2f
+        val radius = minOf(size.width, size.height) / 2f
         if ((down.position - center).getDistance() > radius) return@awaitEachGesture
         down.consume()
         onHoldStart()
