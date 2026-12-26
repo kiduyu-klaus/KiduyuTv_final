@@ -182,7 +182,9 @@ internal fun MobilePlayerScreen(
                         actions = actions
                     )
                 }
-                if (state.isBuffering && !state.isLocked) {
+                // One buffering indicator at a time: the transport row owns it
+                // while the chrome is up, this one covers a bare picture.
+                if (state.isBuffering && !state.isLocked && !state.isChromeVisible) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         PlayerSpinner(
                             modifier = Modifier.size(38.dp),
@@ -226,7 +228,10 @@ private fun PlayerSurface(engine: PlayerEngine, resizeMode: Int, hideSubtitles: 
                 player = engine.player
                 setBackgroundColor(android.graphics.Color.BLACK)
                 subtitleView?.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
-                subtitleView?.setBottomPaddingFraction(0.24f)
+                // 0.24 parked cues a quarter of the way up the picture, which
+                // read as mid-screen on a phone; keep them just above the
+                // transport bar.
+                subtitleView?.setBottomPaddingFraction(0.08f)
             }
         },
         update = { view ->
@@ -247,7 +252,11 @@ private fun PlayerChrome(
     Column(modifier = Modifier.fillMaxSize()) {
         PlayerTopBar(serverName = state.serverName, actions = actions)
         Spacer(Modifier.weight(1f))
-        TransportRow(isPlaying = state.isPlaying, actions = actions)
+        TransportRow(
+            isPlaying = state.isPlaying,
+            isBuffering = state.isBuffering,
+            actions = actions
+        )
         Spacer(Modifier.weight(1f))
         PlayerBottomControls(
             engine = engine,
@@ -300,7 +309,11 @@ private fun ServerPill(name: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun TransportRow(isPlaying: Boolean, actions: MobilePlayerActions) {
+private fun TransportRow(
+    isPlaying: Boolean,
+    isBuffering: Boolean,
+    actions: MobilePlayerActions
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
@@ -314,13 +327,28 @@ private fun TransportRow(isPlaying: Boolean, actions: MobilePlayerActions) {
             iconSize = 30.dp
         )
         Spacer(Modifier.width(46.dp))
-        ChromeIcon(
-            icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-            label = if (isPlaying) "Pause" else "Play",
-            onClick = actions.onTogglePlayback,
-            boxSize = 52.dp,
-            iconSize = 34.dp
-        )
+        if (isBuffering) {
+            // A play button while the source fills its buffer invites a tap that
+            // does nothing, so the slot reports the wait instead.
+            Box(
+                modifier = Modifier.size(52.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                PlayerSpinner(
+                    modifier = Modifier.size(30.dp),
+                    color = PrimaryRed,
+                    strokeWidth = 3.dp
+                )
+            }
+        } else {
+            ChromeIcon(
+                icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                label = if (isPlaying) "Pause" else "Play",
+                onClick = actions.onTogglePlayback,
+                boxSize = 52.dp,
+                iconSize = 34.dp
+            )
+        }
         Spacer(Modifier.width(46.dp))
         ChromeIcon(
             icon = Icons.Default.Forward10,

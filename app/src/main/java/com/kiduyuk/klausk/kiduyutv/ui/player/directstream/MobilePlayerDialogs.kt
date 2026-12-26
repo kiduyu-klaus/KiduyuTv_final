@@ -41,6 +41,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -308,33 +309,43 @@ internal fun SubtitleTrackDialog(
     val tracks = engine.currentTracks()
     val parameters = engine.currentTrackSelectionParameters()
     val options = remember(tracks) { textTrackOptions(tracks) }
-    var selectedKey by remember(tracks) {
-        mutableStateOf(
-            options.firstOrNull { it.isSelected }?.key ?: TEXT_OFF_KEY
-        )
-    }
+    val selectedKey = options.firstOrNull { it.isSelected }?.key ?: TEXT_OFF_KEY
+    val listMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
 
     PlayerDialogCard(onDismiss = onDismiss) {
         DialogTitle("Subtitles")
-        options.forEach { option ->
-            DialogOption(
-                label = option.label,
-                selected = option.key == selectedKey,
-                supporting = option.supporting
-            ) {
-                selectedKey = option.key
-                val builder = parameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT)
-                if (option.key == TEXT_OFF_KEY) {
-                    builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-                } else {
-                    builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                    option.group?.let { group ->
-                        builder.setOverrideForType(
-                            TrackSelectionOverride(group.mediaTrackGroup, option.trackIndex)
-                        )
+        if (options.size == 1) {
+            DialogSupportingText("This source ships no subtitle tracks.")
+        }
+        // Providers hand over dozens of languages, so the list scrolls inside a
+        // cap that still fits a landscape phone.
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = listMaxHeight)
+        ) {
+            itemsIndexed(options, key = { _, option -> option.key }) { _, option ->
+                DialogOption(
+                    label = option.label,
+                    selected = option.key == selectedKey,
+                    supporting = option.supporting
+                ) {
+                    val builder = parameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                    if (option.key == TEXT_OFF_KEY) {
+                        builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                    } else {
+                        builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                        option.group?.let { group ->
+                            builder.setOverrideForType(
+                                TrackSelectionOverride(group.mediaTrackGroup, option.trackIndex)
+                            )
+                        }
                     }
+                    engine.applyTrackSelectionParameters(builder.build())
+                    // Picking a track is the whole point of the sheet; leaving it
+                    // open hides the picture the viewer just turned captions on for.
+                    onDismiss()
                 }
-                engine.applyTrackSelectionParameters(builder.build())
             }
         }
         DialogOption(label = "Search online…", selected = false) {
@@ -349,15 +360,24 @@ internal fun SubtitleResultsDialog(
     onSelect: (MobileDirectStreamActivity.MobileSubtitleChoice) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val listMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
     PlayerDialogCard(onDismiss = onDismiss) {
         DialogTitle("Choose a subtitle")
         if (choices.isEmpty()) {
             DialogSupportingText("No subtitles were found for this title.")
         }
-        choices.forEach { choice ->
-            DialogOption(label = choice.label, selected = false) {
-                onSelect(choice)
-                onDismiss()
+        // Search results can run into the dozens per provider; without the
+        // scroll container the tail of the list was unreachable.
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = listMaxHeight)
+        ) {
+            itemsIndexed(choices, key = { index, choice -> "$index:${choice.label}" }) { _, choice ->
+                DialogOption(label = choice.label, selected = false) {
+                    onSelect(choice)
+                    onDismiss()
+                }
             }
         }
     }
