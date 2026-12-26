@@ -339,13 +339,24 @@ class PlayerEngine(context: Context) {
         // The datasource wrapper preserves stream headers and overlays each
         // subtitle's own headers when its URI is opened.
         if (validSubtitles.isNotEmpty()) {
+            // Media3 only turns captions on by itself for a track flagged
+            // default. Flag the provider's pick, never the first entry: the
+            // providers list their tracks alphabetically, so "first" would
+            // force Arabic captions onto every viewer.
+            val defaultIndex = validSubtitles.indexOfFirst { it.isDefault }
+            Log.i(
+                TAG,
+                "Attaching ${validSubtitles.size} subtitle track(s) " +
+                    "defaultIndex=$defaultIndex " +
+                    "mimes=${validSubtitles.map { it.mimeType }.distinct()}"
+            )
             val subtitleConfigurations = validSubtitles.mapIndexed { index, subtitle ->
                 MediaItem.SubtitleConfiguration.Builder(Uri.parse(subtitle.url))
                     .setMimeType(subtitle.mimeType)
                     .apply {
                         subtitle.language?.let { setLanguage(it) }
                         subtitle.label?.let { setLabel(it) }
-                        if (index == 0) setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                        if (index == defaultIndex) setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
                     }
                     .build()
             }

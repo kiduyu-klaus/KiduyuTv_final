@@ -11,5 +11,7 @@ data class SubtitleItem(
     val mimeType: String,
     val language: String? = null,
     val label: String? = null,
-    val headers: Map<String, String> = emptyMap()
+    val headers: Map<String, String> = emptyMap(),
+    /** Provider says this is the track to start with. */
+    val isDefault: Boolean = false
 )
