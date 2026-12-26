@@ -1,0 +1,630 @@
+package com.kiduyuk.klausk.kiduyutv.ui.player.directstream
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
+import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.StreamItem
+import java.util.Locale
+
+private val DialogSurface = Color(0xFF1C1B1F)
+private val DialogAccent = Color(0xFFD0BCFF)
+private val DialogTitleColor = Color(0xFFE6E1E5)
+private val DialogOptionColor = Color(0xFFCAC4D0)
+private val DialogOutline = Color(0xFFCAC4D0)
+private val DialogSupporting = Color(0xFF9A9A9A)
+private val DialogPillSurface = Color(0xFF2F2D35)
+
+@Composable
+internal fun PlayerDialogHost(
+    state: MobileDirectStreamActivity.MobilePlayerState,
+    engine: PlayerEngine,
+    streams: List<StreamItem>,
+    activeStream: StreamItem?,
+    actions: MobilePlayerActions
+) {
+    if (state.isAudioDialogVisible) {
+        AudioTrackDialog(engine = engine, onDismiss = actions.onDismissDialog)
+    }
+    if (state.isSubtitleDialogVisible) {
+        SubtitleTrackDialog(
+            engine = engine,
+            onDismiss = actions.onDismissDialog,
+            onSearchOnline = {
+                actions.onDismissDialog()
+                actions.onSearchOnlineSubtitles()
+            }
+        )
+    }
+    if (state.isSubtitleResultsVisible) {
+        SubtitleResultsDialog(
+            choices = state.subtitleChoices,
+            onSelect = actions.onSelectSubtitleChoice,
+            onDismiss = actions.onDismissDialog
+        )
+    }
+    if (state.isQualityDialogVisible) {
+        QualityDialog(
+            engine = engine,
+            streams = streams,
+            activeStream = activeStream,
+            onSelect = actions.onSelectStream,
+            onDismiss = actions.onDismissDialog
+        )
+    }
+    if (state.isBrightnessDialogVisible) {
+        BrightnessDialog(
+            initialBrightness = state.brightness,
+            onChange = actions.onBrightnessChange,
+            onUseSystemBrightness = {
+                actions.onUseSystemBrightness()
+                actions.onDismissDialog()
+            },
+            onDismiss = actions.onDismissDialog
+        )
+    }
+    if (state.isCastDialogVisible) {
+        CastDialog(onDismiss = actions.onDismissDialog)
+    }
+}
+
+@Composable
+private fun DialogScrim(onDismiss: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.45f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss
+            )
+    )
+}
+
+@Composable
+private fun PlayerDialogCard(
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        DialogScrim(onDismiss = onDismiss)
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(
+                modifier = Modifier
+                    .width(302.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(DialogSurface)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {}
+                    )
+                    .padding(vertical = 22.dp),
+                content = content
+            )
+        }
+    }
+}
+
+@Composable
+private fun DialogTitle(text: String) {
+    Text(
+        text = text,
+        color = DialogTitleColor,
+        fontSize = 23.sp,
+        lineHeight = 27.sp,
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
+    )
+}
+
+@Composable
+private fun DialogSupportingText(text: String) {
+    Text(
+        text = text,
+        color = DialogSupporting,
+        fontSize = 13.sp,
+        lineHeight = 17.sp,
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp)
+    )
+}
+
+@Composable
+private fun DialogSectionLabel(text: String) {
+    Text(
+        text = text,
+        color = DialogSupporting,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.sp,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp)
+    )
+}
+
+@Composable
+private fun DialogOption(
+    label: String,
+    selected: Boolean,
+    supporting: String? = null,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(20.dp)
+                .clip(CircleShape)
+                .border(2.dp, if (selected) DialogAccent else DialogOutline, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .size(9.dp)
+                        .clip(CircleShape)
+                        .background(DialogAccent)
+                )
+            }
+        }
+        Spacer(Modifier.width(24.dp))
+        Column {
+            Text(
+                text = label,
+                color = if (selected) DialogTitleColor else DialogOptionColor,
+                fontSize = 16.sp,
+                lineHeight = 20.sp
+            )
+            supporting?.let {
+                Text(text = it, color = DialogSupporting, fontSize = 12.sp, lineHeight = 16.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DialogPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .height(40.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(DialogPillSurface)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text = text, color = Color.White, fontSize = 14.sp, maxLines = 1)
+    }
+}
+
+/** Audio variants of the current source, mirroring the mock's "Pick an audio track". */
+@Composable
+internal fun AudioTrackDialog(engine: PlayerEngine, onDismiss: () -> Unit) {
+    val tracks = engine.currentTracks()
+    val parameters = engine.currentTrackSelectionParameters()
+    val options = remember(tracks) { audioTrackOptions(tracks) }
+    var selectedKey by remember(tracks) {
+        mutableStateOf(
+            options.firstOrNull { it.isSelected }?.key ?: options.firstOrNull()?.key.orEmpty()
+        )
+    }
+
+    PlayerDialogCard(onDismiss = onDismiss) {
+        DialogTitle("Pick an audio track")
+        options.forEach { option ->
+            DialogOption(
+                label = option.label,
+                selected = option.key == selectedKey,
+                supporting = option.supporting
+            ) {
+                selectedKey = option.key
+                val builder = parameters.buildUpon()
+                    .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+                    .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
+                if (option.group != null) {
+                    builder.setOverrideForType(
+                        TrackSelectionOverride(option.group.mediaTrackGroup, option.trackIndex)
+                    )
+                }
+                engine.applyTrackSelectionParameters(builder.build())
+            }
+        }
+    }
+}
+
+/** Internal caption tracks plus the online subtitle search. */
+@Composable
+internal fun SubtitleTrackDialog(
+    engine: PlayerEngine,
+    onDismiss: () -> Unit,
+    onSearchOnline: () -> Unit
+) {
+    val tracks = engine.currentTracks()
+    val parameters = engine.currentTrackSelectionParameters()
+    val options = remember(tracks) { textTrackOptions(tracks) }
+    var selectedKey by remember(tracks) {
+        mutableStateOf(
+            options.firstOrNull { it.isSelected }?.key ?: TEXT_OFF_KEY
+        )
+    }
+
+    PlayerDialogCard(onDismiss = onDismiss) {
+        DialogTitle("Subtitles")
+        options.forEach { option ->
+            DialogOption(
+                label = option.label,
+                selected = option.key == selectedKey,
+                supporting = option.supporting
+            ) {
+                selectedKey = option.key
+                val builder = parameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                if (option.key == TEXT_OFF_KEY) {
+                    builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                } else {
+                    builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                    option.group?.let { group ->
+                        builder.setOverrideForType(
+                            TrackSelectionOverride(group.mediaTrackGroup, option.trackIndex)
+                        )
+                    }
+                }
+                engine.applyTrackSelectionParameters(builder.build())
+            }
+        }
+        DialogOption(label = "Search online…", selected = false) {
+            onSearchOnline()
+        }
+    }
+}
+
+@Composable
+internal fun SubtitleResultsDialog(
+    choices: List<MobileDirectStreamActivity.MobileSubtitleChoice>,
+    onSelect: (MobileDirectStreamActivity.MobileSubtitleChoice) -> Unit,
+    onDismiss: () -> Unit
+) {
+    PlayerDialogCard(onDismiss = onDismiss) {
+        DialogTitle("Choose a subtitle")
+        if (choices.isEmpty()) {
+            DialogSupportingText("No subtitles were found for this title.")
+        }
+        choices.forEach { choice ->
+            DialogOption(label = choice.label, selected = false) {
+                onSelect(choice)
+                onDismiss()
+            }
+        }
+    }
+}
+
+/** Source qualities for the active provider, with the playing stream's codecs above them. */
+@Composable
+internal fun QualityDialog(
+    engine: PlayerEngine,
+    streams: List<StreamItem>,
+    activeStream: StreamItem?,
+    onSelect: (StreamItem) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val tracks = engine.currentTracks()
+    val videoFormat = remember(tracks) { selectedFormat(tracks, C.TRACK_TYPE_VIDEO) }
+    val audioFormat = remember(tracks) { selectedFormat(tracks, C.TRACK_TYPE_AUDIO) }
+    val videoDetail = remember(videoFormat) { videoDetailLine(videoFormat) }
+    val audioDetail = remember(audioFormat) { audioDetailLine(audioFormat) }
+    val options = remember(streams) {
+        streams
+            .filterNot { it.shouldHideFromStreamPicker() }
+            .distinctBy { it.quality.trim().lowercase() }
+    }
+
+    PlayerDialogCard(onDismiss = onDismiss) {
+        DialogTitle("Quality")
+        videoDetail?.let { DialogSupportingText(it) }
+        audioDetail?.let { DialogSupportingText(it) }
+        options.forEach { stream ->
+            DialogOption(
+                label = qualityOptionLabel(stream, videoFormat),
+                selected = stream.streamId == activeStream?.streamId
+            ) {
+                onSelect(stream)
+                onDismiss()
+            }
+        }
+        if (options.isEmpty()) {
+            DialogSupportingText("This source only exposes one quality.")
+        }
+    }
+}
+
+@Composable
+internal fun BrightnessDialog(
+    initialBrightness: Float,
+    onChange: (Float) -> Unit,
+    onUseSystemBrightness: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var value by remember {
+        mutableStateOf(if (initialBrightness in 0f..1f) initialBrightness else 0.5f)
+    }
+
+    PlayerDialogCard(onDismiss = onDismiss) {
+        DialogTitle("Brightness")
+        DialogSlider(
+            value = value,
+            onChange = {
+                value = it
+                onChange(it)
+            }
+        )
+        Spacer(Modifier.height(20.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.End
+        ) {
+            DialogPill(text = "OK", onClick = onDismiss)
+        }
+        Spacer(Modifier.height(12.dp))
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            DialogPill(text = "Use system brightness", onClick = onUseSystemBrightness)
+        }
+    }
+}
+
+@Composable
+internal fun CastDialog(onDismiss: () -> Unit) {
+    PlayerDialogCard(onDismiss = onDismiss) {
+        DialogTitle("Cast to…")
+        DialogSectionLabel("OTHER TVs & DEVICES")
+        DialogSupportingText(
+            "Casting needs the Google Cast SDK, which this build does not ship. " +
+                "Use your TV's own casting app to mirror the screen instead."
+        )
+        DialogSupportingText(
+            "Heads-up: Casting might be unstable at times. A VPN can also block " +
+                "casting, turn it off if casting fails."
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.End
+        ) {
+            DialogPill(text = "Close", onClick = onDismiss)
+        }
+    }
+}
+
+@Composable
+private fun DialogSlider(value: Float, onChange: (Float) -> Unit) {
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .height(30.dp)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    val width = size.width.toFloat().coerceAtLeast(1f)
+                    onChange((down.position.x / width).coerceIn(0f, 1f))
+                    var pressed = true
+                    while (pressed) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id }
+                        if (change == null) {
+                            pressed = false
+                        } else if (change.pressed) {
+                            onChange((change.position.x / width).coerceIn(0f, 1f))
+                            change.consume()
+                        } else {
+                            pressed = false
+                        }
+                    }
+                }
+            }
+    ) {
+        val centerY = size.height / 2f
+        val trackHeight = 2.dp.toPx()
+        val corner = CornerRadius(trackHeight / 2f)
+        drawRoundRect(
+            color = Color(0xFF4A4750),
+            topLeft = Offset(0f, centerY - trackHeight / 2f),
+            size = Size(size.width, trackHeight),
+            cornerRadius = corner
+        )
+        drawRoundRect(
+            color = DialogAccent,
+            topLeft = Offset(0f, centerY - trackHeight / 2f),
+            size = Size(size.width * value.coerceIn(0f, 1f), trackHeight),
+            cornerRadius = corner
+        )
+        drawCircle(
+            color = DialogAccent,
+            radius = 6.dp.toPx(),
+            center = Offset(size.width * value.coerceIn(0f, 1f), centerY)
+        )
+    }
+}
+
+private const val TEXT_OFF_KEY = "off"
+
+private data class TrackOption(
+    val key: String,
+    val label: String,
+    val supporting: String? = null,
+    val group: Tracks.Group? = null,
+    val trackIndex: Int = -1,
+    val isSelected: Boolean = false
+)
+
+private fun audioTrackOptions(tracks: Tracks): List<TrackOption> {
+    val options = mutableListOf(
+        TrackOption(key = "auto", label = "Auto", supporting = "Let the player choose")
+    )
+    tracks.groups.forEachIndexed { groupIndex, group ->
+        if (group.type != C.TRACK_TYPE_AUDIO) return@forEachIndexed
+        for (index in 0 until group.length) {
+            val format = group.getTrackFormat(index)
+            options += TrackOption(
+                key = "audio:$groupIndex:$index",
+                label = audioOptionLabel(format, index),
+                group = group,
+                trackIndex = index,
+                isSelected = group.isTrackSelected(index)
+            )
+        }
+    }
+    return options
+}
+
+private fun textTrackOptions(tracks: Tracks): List<TrackOption> {
+    val options = mutableListOf(
+        TrackOption(key = TEXT_OFF_KEY, label = "Off", supporting = "Disable subtitles")
+    )
+    tracks.groups.forEachIndexed { groupIndex, group ->
+        if (group.type != C.TRACK_TYPE_TEXT) return@forEachIndexed
+        for (index in 0 until group.length) {
+            val format = group.getTrackFormat(index)
+            options += TrackOption(
+                key = "text:$groupIndex:$index",
+                label = languageLabel(format, "Subtitle ${index + 1}"),
+                supporting = listOfNotNull(
+                    codecLabel(format).takeIf { it.isNotBlank() },
+                    format.label?.takeIf { it.isNotBlank() }
+                ).joinToString(" · ").takeIf { it.isNotBlank() },
+                group = group,
+                trackIndex = index,
+                isSelected = group.isTrackSelected(index)
+            )
+        }
+    }
+    return options
+}
+
+private fun audioOptionLabel(format: Format, index: Int): String {
+    val language = languageLabel(format, "Audio ${index + 1}")
+    return listOfNotNull(
+        language,
+        codecLabel(format).takeIf { it.isNotBlank() },
+        channelLabel(format.channelCount).takeIf { it.isNotBlank() }
+    ).joinToString(" · ")
+}
+
+private fun selectedFormat(tracks: Tracks, type: Int): Format? {
+    val group = tracks.groups.firstOrNull { it.type == type } ?: return null
+    val index = (0 until group.length).firstOrNull { group.isTrackSelected(it) } ?: return null
+    return group.getTrackFormat(index)
+}
+
+private fun videoDetailLine(format: Format?): String? {
+    if (format == null) return null
+    val resolution = if (format.width > 0 && format.height > 0) {
+        "${format.width}×${format.height}"
+    } else {
+        null
+    }
+    val bitrate = format.bitrate.takeIf { it > 0 }?.let { "${(it / 100_000) / 10.0} Mb/s" }
+    return listOfNotNull(
+        codecLabel(format).takeIf { it.isNotBlank() },
+        resolution,
+        bitrate
+    ).joinToString(" · ").takeIf { it.isNotBlank() }
+}
+
+private fun audioDetailLine(format: Format?): String? {
+    if (format == null) return null
+    return listOfNotNull(
+        codecLabel(format).takeIf { it.isNotBlank() },
+        channelLabel(format.channelCount).takeIf { it.isNotBlank() }
+    ).joinToString(" · ").takeIf { it.isNotBlank() }
+}
+
+private fun qualityOptionLabel(stream: StreamItem, videoFormat: Format?): String {
+    val quality = stream.quality.trim()
+    if (quality.isBlank() || quality.equals("auto", ignoreCase = true)) {
+        val height = videoFormat?.height?.takeIf { it > 0 }
+        return if (height != null) "Auto (${height}p)" else "Auto"
+    }
+    return quality
+}
+
+private fun codecLabel(format: Format): String {
+    val mime = format.sampleMimeType.orEmpty()
+    val codecs = format.codecs.orEmpty()
+    val haystack = "$mime $codecs"
+    return when {
+        haystack.contains("avc", ignoreCase = true) -> "H.264"
+        haystack.contains("hevc", ignoreCase = true) -> "HEVC"
+        haystack.contains("hvc1", ignoreCase = true) -> "HEVC"
+        haystack.contains("av01", ignoreCase = true) -> "AV1"
+        haystack.contains("vp9", ignoreCase = true) -> "VP9"
+        haystack.contains("opus", ignoreCase = true) -> "Opus"
+        haystack.contains("ec-3", ignoreCase = true) -> "E-AC3"
+        haystack.contains("eac3", ignoreCase = true) -> "E-AC3"
+        haystack.contains("ac-3", ignoreCase = true) -> "AC3"
+        haystack.contains("ac3", ignoreCase = true) -> "AC3"
+        haystack.contains("aac", ignoreCase = true) -> "AAC"
+        haystack.contains("mp4a", ignoreCase = true) -> "AAC"
+        mime.isNotBlank() -> mime.substringAfter('/').uppercase(Locale.ROOT)
+        else -> ""
+    }
+}
+
+private fun channelLabel(count: Int): String = when {
+    count <= 0 -> ""
+    count == 1 -> "1.0"
+    count == 2 -> "2.0"
+    count == 6 -> "5.1"
+    count == 8 -> "7.1"
+    else -> "${count}ch"
+}
+
+private fun languageLabel(format: Format, fallback: String): String {
+    val label = format.label?.trim().orEmpty()
+    if (label.isNotBlank()) return label
+    val language = format.language?.trim().orEmpty()
+    if (language.isBlank() || language.equals("und", ignoreCase = true)) return fallback
+    val display = runCatching { Locale.forLanguageTag(language).displayLanguage }.getOrNull()
+    return display?.takeIf { it.isNotBlank() } ?: language.uppercase(Locale.ROOT)
+}

@@ -954,6 +954,11 @@ class PlayerEngine(context: Context) {
         player.seekTo(target)
     }
 
+    /** Applies a playback speed multiplier (1x, 1.25x, 1.5x, 2x). */
+    fun setPlaybackSpeed(speed: Float) {
+        player.setPlaybackSpeed(speed)
+    }
+
     fun pause() {
         player.pause()
     }
