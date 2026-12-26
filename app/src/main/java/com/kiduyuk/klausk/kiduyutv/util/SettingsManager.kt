@@ -1,7 +1,9 @@
 package com.kiduyuk.klausk.kiduyutv.util
 
+import android.app.UiModeManager
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -136,6 +138,19 @@ class SettingsManager(context: Context) {
                 it == DIRECT_STREAM_ACTIVITY_MOBILE || it == DIRECT_STREAM_ACTIVITY_NORMAL
             }
             ?: DIRECT_STREAM_ACTIVITY_MOBILE
+
+    /**
+     * Resolves which player activity this device should open. The stored
+     * choice is a phone preference, so a television always keeps
+     * [DIRECT_STREAM_ACTIVITY_NORMAL]: otherwise whatever the phone player
+     * wrote would decide how the TV app plays.
+     */
+    fun directStreamActivityChoiceForDevice(): String =
+        if (isTelevisionDevice()) DIRECT_STREAM_ACTIVITY_NORMAL else getDirectStreamActivityChoice()
+
+    private fun isTelevisionDevice(): Boolean =
+        (appContext.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager)
+            ?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
 
     fun setWebSnifferEnabled(enabled: Boolean) {
         preferences.edit().putBoolean(KEY_WEB_SNIFFER_ENABLED, enabled).apply()

@@ -739,8 +739,10 @@ class MobileDirectStreamActivity : ComponentActivity() {
     /**
      * Walks the compatible providers one at a time and stops at the first one
      * that returns streams, so a working first provider never costs a request
-     * for the rest. [startIndex] lets the loading screen's "Try different
-     * server" button and the server pill skip ahead.
+     * for the rest. Exactly one provider request is in flight on a phone; the
+     * TV player is the side that fans out, through [StreamResolver.load].
+     * [startIndex] lets the loading screen's "Try different server" button and
+     * the server pill skip ahead.
      */
     private fun loadStreams(startIndex: Int = 0) {
         if (tmdbId <= 0) return
@@ -787,6 +789,10 @@ class MobileDirectStreamActivity : ComponentActivity() {
                     isBuffering = false,
                     serverName = serverLabel,
                     loadingMessage = "Giving $serverLabel a shot…"
+                )
+                Log.i(
+                    "MobileDirectStream",
+                    "Provider ${index + 1}/${providerNames.size} requested one at a time: $providerName"
                 )
                 val found = fetchStreamsFor(route, providerName)
 

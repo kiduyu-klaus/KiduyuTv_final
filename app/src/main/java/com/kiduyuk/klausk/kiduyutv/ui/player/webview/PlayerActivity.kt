@@ -630,16 +630,14 @@ class PlayerActivity : AppCompatActivity() {
                     mimeType = stream.mimeType,
                     subtitles = subtitles
                 ).apply {
-                    if (!this@PlayerActivity.currentIsTvDevice) {
-                        if (
-                            SettingsManager(this@PlayerActivity)
-                                .getDirectStreamActivityChoice() ==
-                            SettingsManager.DIRECT_STREAM_ACTIVITY_NORMAL
-                        ) {
-                            setClass(this@PlayerActivity, DirectStreamActivity::class.java)
-                        } else {
-                            setClass(this@PlayerActivity, MobileDirectStreamActivity::class.java)
-                        }
+                    if (
+                        SettingsManager(this@PlayerActivity)
+                            .directStreamActivityChoiceForDevice() ==
+                        SettingsManager.DIRECT_STREAM_ACTIVITY_NORMAL
+                    ) {
+                        setClass(this@PlayerActivity, DirectStreamActivity::class.java)
+                    } else {
+                        setClass(this@PlayerActivity, MobileDirectStreamActivity::class.java)
                     }
                 },
                 onLaunched = { finish() }
