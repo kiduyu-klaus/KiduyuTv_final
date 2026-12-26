@@ -22,6 +22,10 @@ import kotlinx.coroutines.launch
  * @param currentPage The current page number.
  * @param totalPages The total number of pages available.
  * @param error Error message if fetching fails.
+ * @param moviesAvailable Whether this collection can contain movies at all.
+ * @param showsAvailable Whether this collection can contain TV shows at all.
+ * @param showPage The current page of the TV show list.
+ * @param showTotalPages The total number of TV show pages available.
  */
 data class MediaListUiState(
     val isLoading: Boolean = true,
@@ -32,7 +36,11 @@ data class MediaListUiState(
     val currentPage: Int = 1,
     val totalPages: Int = 1,
     val isSaved: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val moviesAvailable: Boolean = true,
+    val showsAvailable: Boolean = true,
+    val showPage: Int = 1,
+    val showTotalPages: Int = 1
 )
 
 /**
@@ -46,6 +54,118 @@ class MediaListViewModel : ViewModel() {
 
     private var currentCompanyId: Int = 0
     private var currentNetworkId: Int = 0
+    private var collectionType: String = ""
+    private var collectionId: Int = 0
+
+    /**
+     * Loads everything a company or network page can show.
+     *
+     * TMDB exposes no movies-by-network endpoint, so a network collection holds TV
+     * shows only and reports [MediaListUiState.moviesAvailable] as false. A company
+     * holds both, because discover/tv accepts the same with_companies filter.
+     *
+     * @param type Either "company" or "network".
+     * @param id The TMDB company or network ID.
+     * @param name The name to display as the title.
+     */
+    fun loadCollection(type: String, id: Int, name: String) {
+        collectionType = type
+        collectionId = id
+        viewModelScope.launch {
+            val isSaved = MyListManager.isInList(id, type)
+            _uiState.value = MediaListUiState(
+                isLoading = true,
+                title = name,
+                isSaved = isSaved,
+                moviesAvailable = type == "company",
+                showsAvailable = true
+            )
+
+            val failures = mutableListOf<String>()
+
+            if (type == "company") {
+                repository.getMoviesByCompany(id)
+                    .onSuccess { response ->
+                        _uiState.value = _uiState.value.copy(
+                            movies = response.results,
+                            currentPage = response.page,
+                            totalPages = response.totalPages
+                        )
+                    }
+                    .onFailure { failures += it.message ?: "Could not load movies" }
+            }
+
+            val showsResult = if (type == "company") {
+                repository.getTvShowsByCompany(id)
+            } else {
+                repository.getTvShowsByNetwork(id)
+            }
+            showsResult
+                .onSuccess { response ->
+                    _uiState.value = _uiState.value.copy(
+                        tvShows = response.results,
+                        showPage = response.page,
+                        showTotalPages = response.totalPages
+                    )
+                }
+                .onFailure { failures += it.message ?: "Could not load series" }
+
+            val state = _uiState.value
+            val hasContent = state.movies.isNotEmpty() || state.tvShows.isNotEmpty()
+            _uiState.value = state.copy(
+                isLoading = false,
+                error = if (hasContent) null else failures.firstOrNull()
+            )
+        }
+    }
+
+    /**
+     * Appends the next page of every list in the current collection that still has
+     * one. Both lists paginate independently, so a collection heavy on films keeps
+     * loading films after its series run out.
+     */
+    fun loadMoreCollection() {
+        if (collectionType.isEmpty()) return
+        val state = _uiState.value
+        if (state.isLoading || state.isLoadingMore) return
+        val nextMoviePage = state.currentPage + 1
+        val nextShowPage = state.showPage + 1
+        val loadMovies = state.moviesAvailable && nextMoviePage <= state.totalPages
+        val loadShows = state.showsAvailable && nextShowPage <= state.showTotalPages
+        if (!loadMovies && !loadShows) return
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoadingMore = true)
+
+            if (loadMovies) {
+                repository.getMoviesByCompany(collectionId, nextMoviePage)
+                    .onSuccess { response ->
+                        _uiState.value = _uiState.value.copy(
+                            movies = _uiState.value.movies + response.results,
+                            currentPage = response.page,
+                            totalPages = response.totalPages
+                        )
+                    }
+            }
+
+            if (loadShows) {
+                val result = if (collectionType == "company") {
+                    repository.getTvShowsByCompany(collectionId, nextShowPage)
+                } else {
+                    repository.getTvShowsByNetwork(collectionId, nextShowPage)
+                }
+                result.onSuccess { response ->
+                    _uiState.value = _uiState.value.copy(
+                        tvShows = _uiState.value.tvShows + response.results,
+                        showPage = response.page,
+                        showTotalPages = response.totalPages
+                    )
+                }
+            }
+
+            _uiState.value = _uiState.value.copy(isLoadingMore = false)
+        }
+    }
 
     /**
      * Loads movies for a specific production company.

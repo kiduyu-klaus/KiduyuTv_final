@@ -104,6 +104,14 @@ interface TmdbApiService {
         @Query("page") page: Int = 1
     ): MovieResponse
 
+    /** Fetches TV shows belonging to a specific production company. */
+    @GET("discover/tv")
+    suspend fun getTvShowsByCompany(
+        @Query("with_companies") companyId: Int,
+        @Query("sort_by") sortBy: String = "popularity.desc",
+        @Query("page") page: Int = 1
+    ): TvShowResponse
+
     /** Fetches TV shows belonging to a specific network. */
     @GET("discover/tv")
     suspend fun getTvShowsByNetwork(

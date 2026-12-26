@@ -441,6 +441,12 @@ class TmdbRepository {
             api.getMoviesByCompany(companyId, page = page)
         }
 
+    /** Fetches TV shows filtered by a specific production company. */
+    suspend fun getTvShowsByCompany(companyId: Int, page: Int = 1): Result<TvShowResponse> =
+        runCatching {
+            api.getTvShowsByCompany(companyId, page = page)
+        }
+
     /** Fetches TV shows filtered by a specific network. */
     suspend fun getTvShowsByNetwork(networkId: Int, page: Int = 1): Result<TvShowResponse> =
         runCatching {
