@@ -47,6 +47,7 @@ import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.api.ProvidersBackendUn
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.api.SubdlSubtitleClient
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.StreamItem
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.SubtitleItem
+import com.kiduyuk.klausk.kiduyutv.util.UrlUtils
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.shouldHideFromStreamPicker
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.PlayerEngine
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.StreamCatalog
@@ -65,6 +66,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -105,6 +107,9 @@ class MobileDirectStreamActivity : ComponentActivity() {
     private var streams: List<StreamItem> = emptyList()
     private var activeStream: StreamItem? = null
     private var videoDecoderRecoveryAttempted = false
+
+    /** Sources playback already proved unusable, keyed by streamId. */
+    private val failedStreamIds = mutableSetOf<String>()
     private var wasPlayingBeforePause = false
     private var lastPlaybackHttpError: Int? = null
     private var pendingCloudflareStream: StreamItem? = null
@@ -1074,8 +1079,9 @@ class MobileDirectStreamActivity : ComponentActivity() {
         startPlayback(stream)
     }
 
-    private fun startPlayback(stream: StreamItem) {
-        val resumePosition = if (activeStream == null) 0L else engine.player.currentPosition.coerceAtLeast(0L)
+    private fun startPlayback(stream: StreamItem, resumePositionMs: Long? = null) {
+        val resumePosition = resumePositionMs
+            ?: if (activeStream == null) 0L else engine.player.currentPosition.coerceAtLeast(0L)
         activeStream = stream
         lastPlaybackHttpError = null
         screenState = screenState.copy(
@@ -1107,7 +1113,12 @@ class MobileDirectStreamActivity : ComponentActivity() {
         val failedUrl = activeStream?.url
         val fallback = streams
             .asSequence()
-            .filter { it.url != failedUrl && it.httpStatusCode != 404 && !it.isFailed }
+            .filter {
+                it.url != failedUrl &&
+                    it.httpStatusCode != 404 &&
+                    !it.isFailed &&
+                    it.streamId !in failedStreamIds
+            }
             .sortedWith(
                 compareBy<StreamItem> { mobileQualityRank(it.quality) }
                     .thenBy { it.provider }
@@ -1269,9 +1280,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
         }
 
         lifecycleScope.launch {
-            val statusCode = lastPlaybackHttpError ?: withContext(Dispatchers.IO) {
-                StreamValidator.probeStatus(failedStream)
-            }
+            val failure = classifySourceFailure(failedStream)
+            val statusCode = failure.statusCode
             if (
                 isFinishing ||
                 isDestroyed ||
@@ -1279,6 +1289,45 @@ class MobileDirectStreamActivity : ComponentActivity() {
             ) {
                 return@launch
             }
+            markStreamFailed(failedStream, statusCode)
+            if (failure.dead) {
+                // Remote providers ship several files per title and the first
+                // (usually the largest) is the one most likely to be over its
+                // Drive quota. Move on instead of dead-ending the viewer in a
+                // challenge dialog that cannot help.
+                val resumeMs = engine.player.currentPosition.coerceAtLeast(0L)
+                val next = nextPlayableStream(failedStream)
+                if (next != null) {
+                    Log.w(
+                        "MobileDirectStream",
+                        "Source unusable (http=$statusCode); retrying provider=${next.provider} " +
+                            "quality=${next.quality} headers=${next.headers.size}"
+                    )
+                    Toast.makeText(
+                        this@MobileDirectStreamActivity,
+                        if (failure.quotaExceeded) {
+                            "That file is over its download quota; trying another stream"
+                        } else {
+                            "That server cannot serve this file; trying another stream"
+                        },
+                        Toast.LENGTH_LONG
+                    ).show()
+                    startPlayback(next, resumeMs)
+                    return@launch
+                }
+                if (providerIndex + 1 < providerNames.size) {
+                    Log.w("MobileDirectStream", "Every stream failed; trying the next server")
+                    Toast.makeText(
+                        this@MobileDirectStreamActivity,
+                        "Trying the next server",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    loadStreams(providerIndex + 1)
+                    return@launch
+                }
+            }
+            // A bare 403 that is not a quota or locked-download page is the
+            // Cloudflare challenge this app already knows how to solve.
             if (statusCode == 403) {
                 showCloudflareBypassDialog(
                     failedStream,
@@ -1289,6 +1338,53 @@ class MobileDirectStreamActivity : ComponentActivity() {
             }
         }
     }
+
+    /**
+     * Explains why playback died. A HEAD probe is not enough: Drive-backed
+     * CDNs answer 200 to HEAD and 403 to GET, so the first bytes are read
+     * with the provider's own headers to spot quota and locked-download
+     * pages before the viewer is asked to solve a challenge.
+     */
+    private suspend fun classifySourceFailure(stream: StreamItem): SourceFailure =
+        withContext(Dispatchers.IO) {
+            val (bodyStatus, quotaPage) =
+                StreamValidator.responseBodyContains(stream, "downloadQuotaExceeded")
+            val locked = quotaPage ||
+                StreamValidator.responseBodyContains(stream, "Download Locked").second
+            val status = lastPlaybackHttpError
+                ?: bodyStatus
+                ?: StreamValidator.probeStatus(stream)
+            val unrecoverable = status != null && status != 403 &&
+                (status == 404 || status == 410 || status == 429 || status >= 500)
+            SourceFailure(
+                statusCode = status,
+                dead = locked || quotaPage || unrecoverable,
+                quotaExceeded = quotaPage
+            )
+        }
+
+    private data class SourceFailure(
+        val statusCode: Int?,
+        val dead: Boolean,
+        val quotaExceeded: Boolean
+    )
+
+    private fun markStreamFailed(stream: StreamItem, statusCode: Int?) {
+        failedStreamIds += stream.streamId
+        stream.isFailed = true
+        if (statusCode != null) stream.httpStatusCode = statusCode
+        streams = streams.toList()
+        screenState = screenState.copy(
+            availableStreamCount = streams.count { !it.shouldHideFromStreamPicker() }
+        )
+    }
+
+    /** Highest quality source in the current provider that has not failed yet. */
+    private fun nextPlayableStream(after: StreamItem?): StreamItem? =
+        streams
+            .filter { it.streamId != after?.streamId && it.streamId !in failedStreamIds }
+            .sortedByDescending { mobileQualityRank(it.quality) }
+            .firstOrNull()
 
     private fun showCloudflareBypassDialog(stream: StreamItem, resumePositionMs: Long) {
         if (isFinishing || isDestroyed) return
@@ -1519,26 +1615,89 @@ class MobileDirectStreamActivity : ComponentActivity() {
         )
     }
 
+    /**
+     * A stream the WebView player captured. The request headers and cookie the
+     * page needed travel with it, and the URL wins over the sniffed MIME so a
+     * misreported content type cannot send a manifest to the wrong source.
+     */
     private fun parseSniffedStream(): StreamItem? {
-        val url = intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_URL)
+        val rawUrl = intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_URL)
             ?.takeIf { it.isNotBlank() } ?: return null
         val headers = linkedMapOf<String, String>()
         intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_HEADERS)
             ?.let { raw -> runCatching { JSONObject(raw) }.getOrNull() }
-            ?.let { json -> json.keys().forEach { key -> headers[key] = json.optString(key) } }
+            ?.let { json ->
+                json.keys().forEach { key ->
+                    json.optString(key).takeIf { it.isNotBlank() }?.let { headers[key] = it }
+                }
+            }
         intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_COOKIE)
-            ?.takeIf { it.isNotBlank() }
-            ?.let { headers.putIfAbsent("Cookie", it) }
+            ?.takeIf { it.isNotBlank() && headers.keys.none { it.equals("Cookie", true) } }
+            ?.let { headers["Cookie"] = it }
+
+        val url = UrlUtils.normalize(rawUrl)
+        val isHlsUrl = url.lowercase().let {
+            it.contains(".m3u8") ||
+                it.contains("/m3u8-proxy") ||
+                it.contains("/m3u8_proxy")
+        }
+        val captions = parseSniffedSubtitles()
         return StreamItem(
             title = "Captured stream",
             name = "Captured stream",
             url = url,
             quality = "Auto",
             provider = "Web Sniffer",
-            type = intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_TYPE).orEmpty(),
-            mimeType = intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_MIME_TYPE).orEmpty(),
-            headers = headers
+            type = if (isHlsUrl) "hls" else
+                intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_TYPE).orEmpty(),
+            mimeType = when {
+                isHlsUrl -> "application/vnd.apple.mpegurl"
+                url.contains("video-downloads.googleusercontent.com") -> "video/x-matroska"
+                else -> intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_MIME_TYPE).orEmpty()
+            },
+            headers = headers,
+            subtitles = captions
         )
+    }
+
+    private fun parseSniffedSubtitles(): List<SubtitleItem> {
+        val encoded = intent.getStringExtra(DirectStreamActivity.EXTRA_SNIFFED_SUBTITLES)
+            ?: return emptyList()
+        return runCatching {
+            val array = JSONArray(encoded)
+            buildList {
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    val url = item.optString("url")
+                    val mimeType = item.optString("mimeType")
+                    if (url.isBlank() || mimeType.isBlank()) continue
+                    val headers = linkedMapOf<String, String>()
+                    item.optJSONObject("headers")?.let { json ->
+                        json.keys().forEach { key ->
+                            json.optString(key).takeIf { it.isNotBlank() }?.let { headers[key] = it }
+                        }
+                    }
+                    item.optString("cookie")
+                        .takeIf {
+                            it.isNotBlank() &&
+                                headers.keys.none { key -> key.equals("Cookie", ignoreCase = true) }
+                        }
+                        ?.let { headers["Cookie"] = it }
+                    add(
+                        SubtitleItem(
+                            url = url,
+                            mimeType = mimeType,
+                            language = item.optString("language").ifBlank { null },
+                            label = item.optString("label").ifBlank { null },
+                            headers = headers
+                        )
+                    )
+                }
+            }
+        }.getOrElse {
+            Log.w("MobileDirectStream", "Could not parse sniffed subtitles", it)
+            emptyList()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
