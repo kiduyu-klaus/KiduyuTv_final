@@ -1206,28 +1206,51 @@ class SplashActivity : ComponentActivity() {
         compact: Boolean = false
     ) {
         Surface(color = Color(0xFF32282C), shape = RoundedCornerShape(10.dp), modifier = modifier) {
-            Row(
-                Modifier.padding(
-                    horizontal = if (compact) 7.dp else 9.dp,
-                    vertical = if (compact) 5.dp else 6.dp
-                ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                Icon(
-                    icon,
-                    null,
-                    tint = Color(0xFFFF5A63),
-                    modifier = Modifier.size(if (compact) 13.dp else 15.dp)
-                )
-                Text(
-                    text,
-                    color = Color(0xFFF7EEF0),
-                    fontSize = if (compact) 10.sp else 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
+            if (compact) {
+                Row(
+                    Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        icon,
+                        null,
+                        tint = Color(0xFFFF5A63),
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text,
+                        color = Color(0xFFF7EEF0),
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .widthIn(min = 78.dp, max = 116.dp)
+                        .padding(horizontal = 8.dp, vertical = 7.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Icon(
+                        icon,
+                        null,
+                        tint = Color(0xFFFF5A63),
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Text(
+                        text,
+                        color = Color(0xFFF7EEF0),
+                        fontSize = 9.sp,
+                        lineHeight = 11.sp,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
