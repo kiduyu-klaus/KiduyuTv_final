@@ -92,6 +92,12 @@ private const val MOBILE_UNITY_AD_LOAD_POLL_MS = 100L
 private const val EARLY_FAILURE_WINDOW_MS = 60_000L
 
 /**
+ * The provider the phone tries before any other. The backend serves it for both
+ * movies and series, so it is present whenever the first fetch can use it.
+ */
+private const val PREFERRED_FIRST_PROVIDER = "showbox"
+
+/**
  * Phone-first native direct-stream player.
  *
  * TV keeps using [DirectStreamActivity]'s D-pad-oriented chrome. This activity
@@ -781,7 +787,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
                 return@launch
             }
 
-            providerNames = route.providerNames
+            providerNames = prioritizeFirstProvider(route.providerNames)
             if (providerNames.isEmpty()) {
                 screenState = screenState.copy(isLoading = false, loadingMessage = "")
                 showNoStreamsDialog()
@@ -883,7 +889,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
                 return@launch
             }
             if (isFinishing || isDestroyed) return@launch
-            providerNames = route.providerNames
+            providerNames = prioritizeFirstProvider(route.providerNames)
             screenState = screenState.copy(isServerDialogVisible = providerNames.isNotEmpty())
         }
     }
@@ -985,6 +991,23 @@ class MobileDirectStreamActivity : ComponentActivity() {
             return
         }
         loadStreams(next)
+    }
+
+    /**
+     * Puts [PREFERRED_FIRST_PROVIDER] at the head of the walk. Provider
+     * positions, the server sheet numbers and the forward-only failure hop all
+     * read the same list, so moving it here keeps them consistent. A route that
+     * does not carry the provider (anime, say) is returned untouched.
+     */
+    private fun prioritizeFirstProvider(names: List<String>): List<String> {
+        val first = names.firstOrNull {
+            it.equals(PREFERRED_FIRST_PROVIDER, ignoreCase = true)
+        } ?: return names
+        Log.i(
+            "MobileDirectStream",
+            "Starting the walk at $first, ahead of ${names.firstOrNull() ?: "none"}"
+        )
+        return listOf(first) + names.filterNot { it.equals(first, ignoreCase = true) }
     }
 
     /** A provider this session already ruled out: no streams, or none that played. */
