@@ -120,8 +120,9 @@ class SettingsManager(context: Context) {
         preferences.edit().putBoolean(KEY_DIRECT_STREAM_ENABLED, enabled).apply()
     }
 
+    /** Direct stream is on by default on every form factor; only an explicit opt-out is stored. */
     fun isDirectStreamEnabled(): Boolean {
-        return preferences.getBoolean(KEY_DIRECT_STREAM_ENABLED, false)
+        return preferences.getBoolean(KEY_DIRECT_STREAM_ENABLED, true)
     }
 
     fun setDirectStreamActivityChoice(choice: String) {
@@ -133,11 +134,11 @@ class SettingsManager(context: Context) {
     }
 
     fun getDirectStreamActivityChoice(): String =
-        preferences.getString(KEY_DIRECT_STREAM_ACTIVITY_CHOICE, DIRECT_STREAM_ACTIVITY_MOBILE)
+        preferences.getString(KEY_DIRECT_STREAM_ACTIVITY_CHOICE, DEFAULT_DIRECT_STREAM_ACTIVITY_CHOICE)
             ?.takeIf {
                 it == DIRECT_STREAM_ACTIVITY_MOBILE || it == DIRECT_STREAM_ACTIVITY_NORMAL
             }
-            ?: DIRECT_STREAM_ACTIVITY_MOBILE
+            ?: DEFAULT_DIRECT_STREAM_ACTIVITY_CHOICE
 
     /**
      * Resolves which player activity this device should open. The stored
@@ -234,6 +235,9 @@ class SettingsManager(context: Context) {
         const val PLAYER_EXOPLAYER = "exoplayer"
         const val DIRECT_STREAM_ACTIVITY_MOBILE = "mobile"
         const val DIRECT_STREAM_ACTIVITY_NORMAL = "normal"
+
+        /** Phone/tablet default; a television always resolves to [DIRECT_STREAM_ACTIVITY_NORMAL]. */
+        const val DEFAULT_DIRECT_STREAM_ACTIVITY_CHOICE = DIRECT_STREAM_ACTIVITY_MOBILE
 
         private const val ENDPOINT_DISCOVERY_URL = "https://sflatransport.com/api/getEndpoints"
 
