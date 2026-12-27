@@ -832,7 +832,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
                         serverName = serverLabel,
                         availableStreamCount = found.count { !it.shouldHideFromStreamPicker() }
                     )
-                    play(found.firstOrNull { it.streamId !in failedStreamIds } ?: found.first())
+                    selectBestStream(found)?.let(::play)
                     return@launch
                 }
                 emptyProviders += providerName
@@ -962,7 +962,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
             )
             // The viewer asked for this server by name, so prefer a file this
             // session has not already written off.
-            play(found.firstOrNull { it.streamId !in failedStreamIds } ?: found.first())
+            selectBestStream(found)?.let(::play)
         }
     }
 
@@ -1275,6 +1275,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
 
     private fun mobileQualityRank(quality: String): Int {
         val normalized = quality.lowercase()
+        if (normalized.contains("4k")) return 2160
+        if (normalized.contains("2k")) return 1440
         if (normalized.contains("auto") || normalized.contains("adaptive")) return 720
         return Regex("(\\d{3,4})")
             .find(normalized)
@@ -1282,6 +1284,22 @@ class MobileDirectStreamActivity : ComponentActivity() {
             ?.getOrNull(1)
             ?.toIntOrNull()
             ?: 0
+    }
+
+    /**
+     * Chooses the stream to auto-play, mirroring the TV player: never start on
+     * a 4K/1440p+ source (phones frequently cannot decode 2160p HEVC/HDR) and
+     * prefer the highest remaining resolution. Providers list their sources
+     * download-first, so the first entry can be a multi-gigabyte MKV "ORG"
+     * file instead of the playable HLS ladder.
+     */
+    private fun selectBestStream(candidates: List<StreamItem>): StreamItem? {
+        if (candidates.isEmpty()) return null
+        val untried = candidates.filter { it.streamId !in failedStreamIds }
+        val pool = untried.ifEmpty { candidates }
+        val automatic = pool.filterNot { mobileQualityRank(it.quality) >= 1440 }
+        val ranked = automatic.ifEmpty { pool }
+        return ranked.maxByOrNull { mobileQualityRank(it.quality) } ?: pool.first()
     }
 
     private fun showExitConfirmation() {
@@ -1526,11 +1544,14 @@ class MobileDirectStreamActivity : ComponentActivity() {
     }
 
     /** Highest quality source in the current provider that has not failed yet. */
-    private fun nextPlayableStream(after: StreamItem?): StreamItem? =
-        streams
-            .filter { it.streamId != after?.streamId && it.streamId !in failedStreamIds }
-            .sortedByDescending { mobileQualityRank(it.quality) }
-            .firstOrNull()
+    private fun nextPlayableStream(after: StreamItem?): StreamItem? {
+        val untried = streams.filter {
+            it.streamId != after?.streamId && it.streamId !in failedStreamIds
+        }
+        val automatic = untried.filterNot { mobileQualityRank(it.quality) >= 1440 }
+        val pool = automatic.ifEmpty { untried }
+        return pool.maxByOrNull { mobileQualityRank(it.quality) }
+    }
 
     private fun showCloudflareBypassDialog(stream: StreamItem, resumePositionMs: Long) {
         if (isFinishing || isDestroyed) return
