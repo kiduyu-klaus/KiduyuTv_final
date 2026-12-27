@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ always draws a system splash. Keep it to a plain black
+         screen so it blends into SplashActivity's own Compose splash instead of
+         flashing the legacy launcher icon inside a white square. -->
+    <style name="Theme.KiduyuTv.Splash" parent="Theme.KiduyuTv.Splash.Base">
+        <item name="android:windowSplashScreenBackground">@android:color/black</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/black</item>
+    </style>
+</resources>

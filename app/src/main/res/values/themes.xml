@@ -18,7 +18,7 @@
         <item name="android:navigationBarColor">@android:color/black</item>
     </style>
 
-    <style name="Theme.KiduyuTv.Splash" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="Theme.KiduyuTv.Splash.Base" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/kiduyu_red</item>
         <item name="colorOnPrimary">@color/text_primary</item>
         <item name="colorSurface">@color/surface_dark</item>
@@ -29,6 +29,8 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowContentOverlay">@null</item>
     </style>
+
+    <style name="Theme.KiduyuTv.Splash" parent="Theme.KiduyuTv.Splash.Base" />
 
     <style name="Theme.KiduyuTv.Player" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/kiduyu_red</item>
