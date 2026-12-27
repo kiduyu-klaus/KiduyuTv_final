@@ -269,7 +269,15 @@ class MobileDirectStreamActivity : ComponentActivity() {
                 )
             }
             onIsPlayingChanged = { isPlaying ->
-                screenState = screenState.copy(isPlaying = isPlaying, isBuffering = false)
+                // Clear the buffering flag only when playback actually starts.
+                // Unconditionally clearing it on every change let a stalled
+                // source look paused: the spinner never replaced the play
+                // button and tapping play was a no-op while playWhenReady was
+                // already true.
+                screenState = screenState.copy(
+                    isPlaying = isPlaying,
+                    isBuffering = if (isPlaying) false else screenState.isBuffering
+                )
                 if (isPlaying) restartChromeHideTimer() else chromeHideJob?.cancel()
             }
             onTracksChanged = { tracks ->
