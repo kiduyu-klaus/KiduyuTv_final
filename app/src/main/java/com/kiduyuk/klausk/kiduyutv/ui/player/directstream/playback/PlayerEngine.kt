@@ -377,6 +377,12 @@ class PlayerEngine(context: Context) {
                 .createMediaSource(mediaItem)
             isDash(stream) -> DashMediaSource.Factory(dataSourceFactory)
                 .createMediaSource(mediaItem)
+            // Matroska (.mkv) has no dedicated MediaSource. Route it explicitly
+            // through DefaultMediaSourceFactory, which resolves a progressive
+            // container to ProgressiveMediaSource backed by the default
+            // MatroskaExtractor instead of relying on the fallback branch.
+            isMatroska(stream) -> DefaultMediaSourceFactory(dataSourceFactory)
+                .createMediaSource(mediaItem)
             else -> ProgressiveMediaSource.Factory(dataSourceFactory)
                 .createMediaSource(mediaItem)
         }
