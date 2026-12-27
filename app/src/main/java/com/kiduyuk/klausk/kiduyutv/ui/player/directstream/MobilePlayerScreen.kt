@@ -1,5 +1,6 @@
 package com.kiduyuk.klausk.kiduyutv.ui.player.directstream
 
+import android.content.res.Configuration
 import android.util.TypedValue
 import android.view.View
 import androidx.compose.animation.core.LinearEasing
@@ -70,8 +71,10 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -134,6 +137,7 @@ internal data class MobilePlayerActions(
 internal fun MobilePlayerScreen(
     state: MobileDirectStreamActivity.MobilePlayerState,
     engine: PlayerEngine,
+    title: String,
     resizeMode: Int,
     streams: List<StreamItem>,
     activeStream: StreamItem?,
@@ -178,6 +182,7 @@ internal fun MobilePlayerScreen(
                     PlayerChrome(
                         state = state,
                         engine = engine,
+                        title = title,
                         qualityLabel = qualityLabel(activeStream),
                         actions = actions
                     )
@@ -246,11 +251,19 @@ private fun PlayerSurface(engine: PlayerEngine, resizeMode: Int, hideSubtitles: 
 private fun PlayerChrome(
     state: MobileDirectStreamActivity.MobilePlayerState,
     engine: PlayerEngine,
+    title: String,
     qualityLabel: String,
     actions: MobilePlayerActions
 ) {
+    val isLandscape =
+        LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Column(modifier = Modifier.fillMaxSize()) {
-        PlayerTopBar(serverName = state.serverName, actions = actions)
+        PlayerTopBar(
+            title = title,
+            serverName = state.serverName,
+            isLandscape = isLandscape,
+            actions = actions
+        )
         Spacer(Modifier.weight(1f))
         TransportRow(
             isPlaying = state.isPlaying,
@@ -262,13 +275,19 @@ private fun PlayerChrome(
             engine = engine,
             speed = state.playbackSpeed,
             qualityLabel = qualityLabel,
+            isLandscape = isLandscape,
             actions = actions
         )
     }
 }
 
 @Composable
-private fun PlayerTopBar(serverName: String, actions: MobilePlayerActions) {
+private fun PlayerTopBar(
+    title: String,
+    serverName: String,
+    isLandscape: Boolean,
+    actions: MobilePlayerActions
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -277,8 +296,23 @@ private fun PlayerTopBar(serverName: String, actions: MobilePlayerActions) {
     ) {
         ChromeIcon(Icons.AutoMirrored.Filled.ArrowBack, "Back", actions.onBack)
         Spacer(Modifier.width(18.dp))
-        ServerPill(name = serverName, onClick = actions.onChooseServer)
-        Spacer(Modifier.weight(1f))
+        if (isLandscape) {
+            // Landscape has room for the media title beside the back button;
+            // the server pill moves to the right, in front of the icon cluster.
+            Text(
+                text = title.ifBlank { serverName },
+                color = Color.White,
+                fontSize = 20.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(12.dp))
+            ServerPill(name = serverName, onClick = actions.onChooseServer)
+        } else {
+            ServerPill(name = serverName, onClick = actions.onChooseServer)
+            Spacer(Modifier.weight(1f))
+        }
         ChromeIcon(Icons.Default.ScreenRotation, "Rotate", actions.onRotate)
         ChromeIcon(Icons.Default.Lock, "Lock controls", actions.onLock)
         ChromeIcon(Icons.Default.Fullscreen, "Change resize mode", actions.onResize)
@@ -365,6 +399,7 @@ private fun PlayerBottomControls(
     engine: PlayerEngine,
     speed: Float,
     qualityLabel: String,
+    isLandscape: Boolean,
     actions: MobilePlayerActions
 ) {
     var positionMs by remember { mutableStateOf(0L) }
@@ -384,6 +419,20 @@ private fun PlayerBottomControls(
 
     val displayPositionMs = if (dragging) dragPositionMs else positionMs
 
+    val tracks = engine.currentTracks()
+    val videoHeight = remember(tracks) {
+        selectedFormat(tracks, C.TRACK_TYPE_VIDEO)?.height?.takeIf { it > 0 }
+    }
+    val qualityText = remember(qualityLabel, videoHeight) {
+        if ((qualityLabel.isBlank() || qualityLabel.equals("Auto", ignoreCase = true)) &&
+            videoHeight != null
+        ) {
+            "Auto · ${videoHeight}p"
+        } else {
+            qualityLabel.ifBlank { "Auto" }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -392,14 +441,28 @@ private fun PlayerBottomControls(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = if (isLandscape) Arrangement.Start else Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LabeledControl(Icons.Default.ClosedCaption, "Subtitles", actions.onSubtitles)
-            ChromeIcon(Icons.Default.VolumeUp, "Audio track", actions.onAudio, boxSize = 34.dp)
-            LabeledControl(Icons.Default.Monitor, qualityLabel, actions.onQuality)
-            ChromeIcon(Icons.Default.Brightness6, "Brightness", actions.onBrightness, boxSize = 34.dp)
-            SpeedControl(speed = speed, onClick = actions.onSpeed)
+            if (isLandscape) {
+                // Mock layout: the four controls sit together on the left and
+                // the speed chip is pushed to the far right.
+                LabeledControl(Icons.Default.ClosedCaption, "Subtitles", actions.onSubtitles)
+                Spacer(Modifier.width(22.dp))
+                LabeledControl(Icons.Default.VolumeUp, "Audio", actions.onAudio)
+                Spacer(Modifier.width(22.dp))
+                LabeledControl(Icons.Default.Monitor, qualityText, actions.onQuality)
+                Spacer(Modifier.width(22.dp))
+                LabeledControl(Icons.Default.Brightness6, "Brightness", actions.onBrightness)
+                Spacer(Modifier.weight(1f))
+                SpeedControl(speed = speed, onClick = actions.onSpeed)
+            } else {
+                LabeledControl(Icons.Default.ClosedCaption, "Subtitles", actions.onSubtitles)
+                ChromeIcon(Icons.Default.VolumeUp, "Audio track", actions.onAudio, boxSize = 34.dp)
+                LabeledControl(Icons.Default.Monitor, qualityText, actions.onQuality)
+                ChromeIcon(Icons.Default.Brightness6, "Brightness", actions.onBrightness, boxSize = 34.dp)
+                SpeedControl(speed = speed, onClick = actions.onSpeed)
+            }
         }
         Spacer(Modifier.height(8.dp))
         Row(

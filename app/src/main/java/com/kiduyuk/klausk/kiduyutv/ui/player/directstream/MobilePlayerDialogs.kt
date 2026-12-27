@@ -593,7 +593,7 @@ private fun audioOptionLabel(format: Format, index: Int): String {
     ).joinToString(" · ")
 }
 
-private fun selectedFormat(tracks: Tracks, type: Int): Format? {
+internal fun selectedFormat(tracks: Tracks, type: Int): Format? {
     val group = tracks.groups.firstOrNull { it.type == type } ?: return null
     val index = (0 until group.length).firstOrNull { group.isTrackSelected(it) } ?: return null
     return group.getTrackFormat(index)

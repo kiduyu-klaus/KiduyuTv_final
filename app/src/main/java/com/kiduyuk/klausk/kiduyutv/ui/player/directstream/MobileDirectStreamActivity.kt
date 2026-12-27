@@ -300,6 +300,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
                 MobilePlayerScreen(
                     state = screenState,
                     engine = engine,
+                    title = title,
                     resizeMode = resizeModes[resizeModeIndex].resizeMode,
                     streams = streams,
                     activeStream = activeStream,
