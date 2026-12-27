@@ -984,6 +984,12 @@ class PlayerEngine(context: Context) {
         player.play()
     }
 
+    /** Halt playback and drop the prepared buffer; the next play() starts fresh. */
+    fun stop() {
+        preparationJob?.cancel()
+        player.stop()
+    }
+
     /**
      * Apply a new [TrackSelectionParameters] to the underlying player. Used
      * by the track selection dialog to switch video / audio / subtitle

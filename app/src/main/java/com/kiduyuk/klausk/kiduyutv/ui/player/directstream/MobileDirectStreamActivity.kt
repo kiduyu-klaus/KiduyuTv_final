@@ -761,6 +761,13 @@ class MobileDirectStreamActivity : ComponentActivity() {
         }
     }
 
+    /** Stops the player so a stream fetch never plays over the previous source. */
+    private fun stopActivePlayback() {
+        if (!::engine.isInitialized) return
+        runCatching { engine.stop() }
+        screenState = screenState.copy(isPlaying = false, isBuffering = false)
+    }
+
     /**
      * Walks the compatible providers one at a time and stops at the first one
      * that returns streams, so a working first provider never costs a request
@@ -772,6 +779,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
     private fun loadStreams(startIndex: Int = 0) {
         if (tmdbId <= 0) return
         streamLoadJob?.cancel()
+        stopActivePlayback()
         streamLoadJob = lifecycleScope.launch {
             screenState = screenState.copy(
                 isLoading = true,
@@ -933,8 +941,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
         if (tmdbId <= 0) return
         val route = providerRoute ?: return
         streamLoadJob?.cancel()
-        val wasPlaying = ::engine.isInitialized && engine.player.isPlaying
-        if (wasPlaying) engine.pause()
+        stopActivePlayback()
         streamLoadJob = lifecycleScope.launch {
             val label = displayServerName(providerName)
             screenState = screenState.copy(
@@ -950,9 +957,6 @@ class MobileDirectStreamActivity : ComponentActivity() {
                 providersWithoutStreams =
                     (providersWithoutStreams + providerName).distinct()
                 screenState = screenState.copy(isLoading = false, loadingMessage = "")
-                // The old stream is still loaded, so a failed switch can put the
-                // viewer back where they were instead of a black frame.
-                if (wasPlaying) engine.resume()
                 showNoStreamsDialog()
                 return@launch
             }
