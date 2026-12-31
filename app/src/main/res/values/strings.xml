@@ -668,4 +668,8 @@
     <string name="version_name">Version %1$s</string>
     <string name="app_version_label">KiduyuTV v%1$s</string>
     <string name="failed_to_delete_account">Failed to delete account: %1$s</string>
+    <string name="splash_version_mismatch_message">This %1$s app does not match the official version.\n\nCurrent: %2$s\nRequired: %3$s\n\nPlease download the correct APK from the configured app update source.</string>
+    <string name="welcome_back_user">Welcome back, %1$s!</string>
+    <string name="splash_download_complete_message">%1$s\n\nHas been downloaded.\nTap Install to apply the update.</string>
+    <string name="version_short">v%1$s</string>
 </resources>

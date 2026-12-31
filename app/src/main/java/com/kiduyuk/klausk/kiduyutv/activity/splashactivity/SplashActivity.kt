@@ -498,10 +498,12 @@ class SplashActivity : ComponentActivity() {
         QuitDialog(
             context = this,
             title = getString(R.string.splash_activity_wrong_app_version),
-            message = "This $deviceType app does not match the official version.\n\n" +
-                    "Current: $packageName\n" +
-                    "Required: $expectedVersion\n\n" +
-                    "Please download the correct APK from the configured app update source.",
+            message = getString(
+                R.string.splash_version_mismatch_message,
+                deviceType,
+                packageName,
+                expectedVersion
+            ),
             positiveButtonText = getString(R.string.splash_activity_download),
             negativeButtonText = getString(R.string.no_streams_exit),
             lottieAnimRes = R.raw.exit,
@@ -549,7 +551,7 @@ class SplashActivity : ComponentActivity() {
 
         Log.i(TAG, "User logged in - starting Firebase data sync...")
         val displayName = AuthManager.userDisplayName.value ?: "User"
-        Toast.makeText(this, "Welcome back, $displayName!", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.welcome_back_user, displayName), Toast.LENGTH_SHORT).show()
         // Start sync and observe progress
         FirebaseSyncManager.startSync()
 
@@ -894,7 +896,7 @@ class SplashActivity : ComponentActivity() {
             val apkFile = UpdateUtil.downloadApk(this@SplashActivity, apkInfo) { pct, fileName ->
                 progressBar.progress = pct
                 statusText.text = if (pct < 100) "Downloading update…" else "Download complete"
-                percentageText.text = "$pct%"
+                percentageText.text = getString(R.string.progress_percent, pct)
                 if (fileNameText.text != fileName) fileNameText.text = fileName
             }
 
@@ -926,7 +928,7 @@ class SplashActivity : ComponentActivity() {
         QuitDialog(
             context = this,
             title = getString(R.string.splash_activity_download_complete),
-            message = "${apkInfo.fileName}\n\nHas been downloaded.\nTap Install to apply the update.",
+            message = getString(R.string.splash_download_complete_message, apkInfo.fileName),
             positiveButtonText = getString(R.string.splash_activity_install),
             negativeButtonText = getString(R.string.no_streams_exit),
             lottieAnimRes = R.raw.splash_loading,
@@ -1521,7 +1523,7 @@ class SplashActivity : ComponentActivity() {
                     )
                 ) {
                     Text(
-                        text = "v${BuildConfig.VERSION_NAME}",
+                        text = stringResource(R.string.version_short, BuildConfig.VERSION_NAME),
                         color = Color(0xFF9AA3AE),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
