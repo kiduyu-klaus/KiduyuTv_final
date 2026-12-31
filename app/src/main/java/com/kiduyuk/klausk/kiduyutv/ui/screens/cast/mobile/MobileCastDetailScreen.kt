@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil.compose.AsyncImage
@@ -233,7 +234,7 @@ fun MobileCastDetailScreen(
                 title = { Text(castMember.name, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = handleBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = context.getString(R.string.medialist_screen_back), tint = TextPrimary)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundDark)
@@ -409,7 +410,7 @@ val horizontalPadding = 16.dp
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Biography",
+                        text = stringResource(R.string.mobilecastdetail_screen_biography),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
@@ -431,7 +432,7 @@ val horizontalPadding = 16.dp
                             colors = ButtonDefaults.buttonColors(containerColor = SurfaceDark),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Show Cast Images")
+                            Text(stringResource(R.string.mobilecastdetail_screen_show_cast_images))
                         }
                     }
                 }
@@ -440,7 +441,7 @@ val horizontalPadding = 16.dp
 
         // Filmography Section
         Text(
-            text = "Filmography",
+            text = stringResource(R.string.mobilecastdetail_screen_filmography),
             style = MaterialTheme.typography.titleLarge,
             color = TextPrimary,
             fontWeight = FontWeight.Bold,
@@ -455,7 +456,7 @@ val horizontalPadding = 16.dp
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No credits found",
+                    text = stringResource(R.string.mobilecastdetail_screen_no_credits_found),
                     style = MaterialTheme.typography.bodyLarge,
                     color = TextSecondary
                 )

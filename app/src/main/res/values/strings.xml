@@ -167,4 +167,8 @@
     <string name="mobilesearch_screen_clear">Clear</string>
     <string name="mobilesearch_screen_find_your_favorite_content">Find your favorite content</string>
     <string name="mobilesearch_screen_recent_searches">Recent Searches</string>
+    <string name="mobilecastdetail_screen_biography">Biography</string>
+    <string name="mobilecastdetail_screen_show_cast_images">Show Cast Images</string>
+    <string name="mobilecastdetail_screen_filmography">Filmography</string>
+    <string name="mobilecastdetail_screen_no_credits_found">No credits found</string>
 </resources>
