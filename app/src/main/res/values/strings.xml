@@ -685,4 +685,5 @@
     <string name="recommended_for_you">Recommended for you</string>
     <string name="update_tag_release_notes">%1$s • release notes</string>
     <string name="update_tag_latest">latest</string>
+    <string name="trakt_code_placeholder">e.g. A7B29X</string>
 </resources>

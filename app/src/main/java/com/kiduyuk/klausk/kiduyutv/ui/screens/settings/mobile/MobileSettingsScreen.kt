@@ -594,7 +594,7 @@ fun MobileSettingsScreen(
                             onValueChange = { if (it.length <= 6) tvCodeInput = it.uppercase() },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text(context.getString(R.string.mobilesettings_screen_6_digit_code)) },
-                            placeholder = { Text("e.g. A7B29X") },
+                            placeholder = { Text(stringResource(R.string.trakt_code_placeholder)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
                                 imeAction = ImeAction.Done
