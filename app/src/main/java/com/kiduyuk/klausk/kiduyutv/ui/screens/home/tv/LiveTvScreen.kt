@@ -108,6 +108,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.data.model.CountryPlaylist
 import com.kiduyuk.klausk.kiduyutv.data.model.CountryPlaylistCategory
 import com.kiduyuk.klausk.kiduyutv.data.model.IptvChannel
@@ -2459,7 +2460,7 @@ private fun ChannelsContent(
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Text(
-                    text = context.getString(R.string.livetv_screen_u2190_back),
+                    text = stringResource(R.string.livetv_screen_u2190_back),
                     color = Color.White,
                     fontSize = 14.sp
                 )
@@ -2490,7 +2491,7 @@ private fun ChannelsContent(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = context.getString(R.string.livetv_screen_no_channels_in_this_category),
+                    text = stringResource(R.string.livetv_screen_no_channels_in_this_category),
                     color = TextSecondary,
                     fontSize = 16.sp
                 )

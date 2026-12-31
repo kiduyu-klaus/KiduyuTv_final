@@ -27,11 +27,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kiduyuk.klausk.kiduyutv.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -604,7 +606,7 @@ fun AdBlockingDnsDialogContent(
         ) {
             // Title
             Text(
-                text = context.getString(R.string.networkstate_dialog_unable_to_use_kiduyutv),
+                text = stringResource(R.string.networkstate_dialog_unable_to_use_kiduyutv),
                 color = androidx.compose.ui.graphics.Color.White,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
@@ -642,7 +644,7 @@ fun AdBlockingDnsDialogContent(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 14.dp)
             ) {
                 Text(
-                    text = context.getString(R.string.networkstate_dialog_recheck),
+                    text = stringResource(R.string.networkstate_dialog_recheck),
                     color = androidx.compose.ui.graphics.Color.White,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold

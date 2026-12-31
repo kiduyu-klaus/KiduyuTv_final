@@ -2713,10 +2713,10 @@ private fun LogcatContent(
                 onClick = {
                     QuitDialog(
                         context = context,
-                        title = stringResource(R.string.settings_screen_clear_all_logs),
-                        message = stringResource(R.string.settings_screen_are_you_sure_you_want_to_delete_all_log),
-                        positiveButtonText = stringResource(R.string.mobilesearch_screen_clear),
-                        negativeButtonText = stringResource(R.string.medialistfilters_cancel),
+                        title = context.getString(R.string.settings_screen_clear_all_logs),
+                        message = context.getString(R.string.settings_screen_are_you_sure_you_want_to_delete_all_log),
+                        positiveButtonText = context.getString(R.string.mobilesearch_screen_clear),
+                        negativeButtonText = context.getString(R.string.medialistfilters_cancel),
                         lottieAnimRes = R.raw.exit,
                         onNo = {},
                         onYes = { logcatViewModel.clearAllLogs() }
@@ -3095,7 +3095,7 @@ private fun LogcatViewerDialog(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = stringResource(R.string.settings_logcat_no_entries, filterLevel),
+                                    text = stringResource(R.string.settings_logcat_no_entries, filterLevel.orEmpty()),
                                     color = TextTertiary,
                                     fontSize = 16.sp,
                                     textAlign = TextAlign.Center,
@@ -4051,10 +4051,10 @@ private fun TraktContent(
                             .clickable {
                                 QuitDialog(
                                     context = context,
-                                    title = stringResource(R.string.mobilesettings_screen_disconnect_trakt_tv),
-                                    message = stringResource(R.string.mobilesettings_screen_are_you_sure_you_want_to_disconnect_your),
-                                    positiveButtonText = stringResource(R.string.mobilesettings_screen_disconnect),
-                                    negativeButtonText = stringResource(R.string.medialistfilters_cancel),
+                                    title = context.getString(R.string.mobilesettings_screen_disconnect_trakt_tv),
+                                    message = context.getString(R.string.mobilesettings_screen_are_you_sure_you_want_to_disconnect_your),
+                                    positiveButtonText = context.getString(R.string.mobilesettings_screen_disconnect),
+                                    negativeButtonText = context.getString(R.string.medialistfilters_cancel),
                                     lottieAnimRes = R.raw.exit,
                                     onNo = {},
                                     onYes = { onSignOutClick() }

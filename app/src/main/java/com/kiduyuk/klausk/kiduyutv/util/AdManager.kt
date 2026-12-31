@@ -19,8 +19,8 @@ import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.OnAdInspectorClosedListener
 import com.google.android.gms.ads.RequestConfiguration
 import com.google.android.gms.ads.VideoOptions
-import com.google.android.gms.ads.initialization.AdapterStatus
 import com.google.android.gms.ads.appopen.AppOpenAd
+import com.google.android.gms.ads.initialization.AdapterStatus
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.nativead.NativeAd
@@ -30,16 +30,17 @@ import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAd
 import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAdLoadCallback
 import com.kiduyuk.klausk.kiduyutv.BuildConfig
+import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.ui.components.BannerAdView
+import java.util.Date
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.util.Date
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.launch
 
 object AdManager {
 
@@ -187,7 +188,7 @@ object AdManager {
         val statuses = initStatus.adapterStatusMap.entries
             .joinToString { "${it.key}: ${it.value.initializationState}" }
         Log.i(TAG, "MobileAds initialised — $statuses")
-        Toast.makeText(context.applicationContext, getString(R.string.admanager_admob_initialized_successfully), Toast.LENGTH_LONG).show()
+        Toast.makeText(context.applicationContext, context.getString(R.string.admanager_admob_initialized_successfully), Toast.LENGTH_LONG).show()
         val metaStatus = initStatus.adapterStatusMap.entries.firstOrNull { entry ->
             entry.key.contains("facebook", ignoreCase = true) ||
                 entry.key.contains("audience", ignoreCase = true)

@@ -65,13 +65,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,9 +80,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.res.stringResource
 import androidx.media3.common.C
 import androidx.media3.ui.PlayerView
+import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.StreamItem
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.PlayerEngine
 import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
@@ -730,6 +731,8 @@ private fun LockCircle(
     onUnlock: () -> Unit
 ) {
     val ringProgress = progress()
+    val lockedDescription = stringResource(R.string.mobileplayer_screen_screen_locked)
+    val unlockLabel = stringResource(R.string.mobileplayer_screen_unlock_controls)
     Box(
         modifier = Modifier
             .size(83.dp)
@@ -737,14 +740,14 @@ private fun LockCircle(
             .background(Color.Black.copy(alpha = 0.28f))
             .holdToUnlockGesture(onHoldStart = onHoldStart, onHoldCancel = onHoldCancel)
             .semantics(mergeDescendants = true) {
-                contentDescription = stringResource(R.string.mobileplayer_screen_screen_locked)
+                contentDescription = lockedDescription
                 customActions = listOf(
-                    CustomAccessibilityAction(label = stringResource(R.string.mobileplayer_screen_unlock_controls)) {
+                    CustomAccessibilityAction(label = unlockLabel) {
                         onUnlock()
                         true
                     }
                 )
-                onClick(label = stringResource(R.string.mobileplayer_screen_unlock_controls)) {
+                onClick(label = unlockLabel) {
                     onUnlock()
                     true
                 }

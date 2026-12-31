@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
 import com.kiduyuk.klausk.kiduyutv.data.model.CastMember
 import com.kiduyuk.klausk.kiduyutv.data.model.CrewMember
@@ -88,6 +89,11 @@ fun EpisodeOverviewScreen(
             .fillMaxSize()
             .background(BackgroundDark)
     ) {
+        val episodeTitle = stringResource(
+            R.string.episode_overview_title,
+            state.tvShow?.name ?: tvShowName,
+            state.episode?.name.orEmpty()
+        )
         when {
             state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 LottieLoadingView(size = 260.dp)
@@ -107,11 +113,7 @@ fun EpisodeOverviewScreen(
                         Screen.StreamLinks.createRoute(
                             tmdbId = tvId,
                             isTv = true,
-                            title = stringResource(
-                                R.string.episode_overview_title,
-                                state.tvShow?.name ?: tvShowName,
-                                state.episode!!.name
-                            ),
+                            title = episodeTitle,
                             overview = state.episode!!.overview,
                             posterPath = state.episode!!.stillPath,
                             backdropPath = state.tvShow?.backdropPath,

@@ -1843,10 +1843,10 @@ private fun TraktSettingsItem(
                     if (isConnected) {
                         QuitDialog(
                             context = context,
-                            title = stringResource(R.string.mobilesettings_screen_disconnect_trakt_tv),
-                            message = stringResource(R.string.mobilesettings_screen_are_you_sure_you_want_to_disconnect_your),
-                            positiveButtonText = stringResource(R.string.mobilesettings_screen_disconnect),
-                            negativeButtonText = stringResource(R.string.medialistfilters_cancel),
+                            title = context.getString(R.string.mobilesettings_screen_disconnect_trakt_tv),
+                            message = context.getString(R.string.mobilesettings_screen_are_you_sure_you_want_to_disconnect_your),
+                            positiveButtonText = context.getString(R.string.mobilesettings_screen_disconnect),
+                            negativeButtonText = context.getString(R.string.medialistfilters_cancel),
                             lottieAnimRes = R.raw.exit,
                             onNo = {},
                             onYes = { onSignOut() }

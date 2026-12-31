@@ -9,6 +9,7 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.DecelerateInterpolator
+import com.kiduyuk.klausk.kiduyutv.R
 import kotlin.math.min
 import kotlin.math.roundToInt
 

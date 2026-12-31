@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.data.model.LiveSportsEvent
 import com.kiduyuk.klausk.kiduyutv.data.model.LiveSportsSource
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark

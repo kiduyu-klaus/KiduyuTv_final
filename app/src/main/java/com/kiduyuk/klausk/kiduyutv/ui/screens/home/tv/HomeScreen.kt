@@ -28,21 +28,22 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.data.model.Movie
 import com.kiduyuk.klausk.kiduyutv.data.model.TvShow
 import com.kiduyuk.klausk.kiduyutv.data.model.WatchHistoryItem
 import com.kiduyuk.klausk.kiduyutv.ui.components.ContentRow
 import com.kiduyuk.klausk.kiduyutv.ui.components.HeroCarouselItem
 import com.kiduyuk.klausk.kiduyutv.ui.components.HeroSection
-import com.kiduyuk.klausk.kiduyutv.ui.components.buildHeroCarouselItems
 import com.kiduyuk.klausk.kiduyutv.ui.components.MovieCard
 import com.kiduyuk.klausk.kiduyutv.ui.components.NetworkRow
 import com.kiduyuk.klausk.kiduyutv.ui.components.SectionNativeAd
 import com.kiduyuk.klausk.kiduyutv.ui.components.TopBar
 import com.kiduyuk.klausk.kiduyutv.ui.components.TvShowCard
+import com.kiduyuk.klausk.kiduyutv.ui.components.buildHeroCarouselItems
 import com.kiduyuk.klausk.kiduyutv.ui.components.shimmer.TvHomeSkeleton
 import com.kiduyuk.klausk.kiduyutv.ui.navigation.Screen
 import com.kiduyuk.klausk.kiduyutv.ui.player.webview.PlayerActivity
@@ -320,7 +321,7 @@ private fun HomeContent(
                     // Now Playing Row - First row, gets initial focus
                     if (uiState.nowPlayingMovies.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.mobilemovies_screen_now_playing),
+                            title = stringResource(R.string.mobilemovies_screen_now_playing),
                             items = uiState.nowPlayingMovies,
                             initialFocusRequester = firstItemFocusRequester,
                             restoreFocusItemId = lastClickedItemId,
@@ -342,7 +343,7 @@ private fun HomeContent(
 
                     if (uiState.continueWatching.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.continue_watching),
+                            title = stringResource(R.string.continue_watching),
                             items = uiState.continueWatching,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -391,7 +392,7 @@ private fun HomeContent(
 
                     if (uiState.popularNetworks.isNotEmpty()) {
                         NetworkRow(
-                            title = context.getString(R.string.popular_networks),
+                            title = stringResource(R.string.popular_networks),
                             items = uiState.popularNetworks,
                             restoreFocusItemId = lastClickedItemId,  // Added
                             onItemClick = { network ->
@@ -403,7 +404,7 @@ private fun HomeContent(
 
                     if (uiState.popularCompanies.isNotEmpty()) {
                         NetworkRow(
-                            title = context.getString(R.string.popular_companies),
+                            title = stringResource(R.string.popular_companies),
                             items = uiState.popularCompanies,
                             restoreFocusItemId = lastClickedItemId,  // Added
                             onItemClick = { company ->
@@ -413,7 +414,7 @@ private fun HomeContent(
                         )
                     }
                     ContentRow(
-                        title = context.getString(R.string.trending_tv_shows),
+                        title = stringResource(R.string.trending_tv_shows),
                         items = uiState.trendingTvShows,
                         restoreFocusItemId = lastClickedItemId,
                         getItemId = { it.id },
@@ -436,7 +437,7 @@ private fun HomeContent(
                     // Content Row for Movies Trending This Week.
                     if (uiState.trendingMoviesThisWeek.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.home_screen_movies_trending_this_week),
+                            title = stringResource(R.string.home_screen_movies_trending_this_week),
                             items = uiState.trendingMoviesThisWeek,
                             onItemFocus = { movie -> onSelectItem(movie) },
                             onItemClick = { movie -> onMovieClick(movie.id) }
@@ -471,7 +472,7 @@ private fun HomeContent(
 
 
                     ContentRow(
-                        title = context.getString(R.string.home_screen_top_rated_movies),
+                        title = stringResource(R.string.home_screen_top_rated_movies),
                         items = uiState.latestMovies,
                         restoreFocusItemId = lastClickedItemId,
                         getItemId = { it.id },
@@ -489,7 +490,7 @@ private fun HomeContent(
                     }
 
                     ContentRow(
-                        title = context.getString(R.string.home_screen_top_rated_tv_shows),
+                        title = stringResource(R.string.home_screen_top_rated_tv_shows),
                         items = uiState.topTvShows,
                         restoreFocusItemId = lastClickedItemId,
                         getItemId = { it.id },
@@ -514,20 +515,20 @@ private fun HomeContent(
                         // complete home state has been published.
                         uiState.secondaryError != null && !uiState.hasSecondaryContent() -> {
                             SecondaryContentFallback(
-                                message = context.getString(R.string.home_screen_recommendations_are_temporarily_unavailable)
+                                message = stringResource(R.string.home_screen_recommendations_are_temporarily_unavailable)
                             )
                         }
 
                         !uiState.hasSecondaryContent() -> {
                             SecondaryContentFallback(
-                                message = context.getString(R.string.home_screen_no_additional_recommendations_are_available)
+                                message = stringResource(R.string.home_screen_no_additional_recommendations_are_available)
                             )
                         }
                     }
 
                     if (uiState.oscarWinners2026.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.home_screen_2026_oscar_winners),
+                            title = stringResource(R.string.home_screen_2026_oscar_winners),
                             items = uiState.oscarWinners2026,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -547,7 +548,7 @@ private fun HomeContent(
 
                     if (uiState.marvelCinematicUniverse.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.home_screen_marvel_cinematic_universe),
+                            title = stringResource(R.string.home_screen_marvel_cinematic_universe),
                             items = uiState.marvelCinematicUniverse,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -567,7 +568,7 @@ private fun HomeContent(
 
                     if (uiState.harryPotterCollection.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.home_screen_harry_potter_collection),
+                            title = stringResource(R.string.home_screen_harry_potter_collection),
                             items = uiState.harryPotterCollection,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -583,7 +584,7 @@ private fun HomeContent(
 
                     if (uiState.animeToWatch.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.home_screen_100_anime_to_watch_before_you_die),
+                            title = stringResource(R.string.home_screen_100_anime_to_watch_before_you_die),
                             items = uiState.animeToWatch,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -601,7 +602,7 @@ private fun HomeContent(
 
                     if (uiState.popularHorror.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.home_screen_popular_horror),
+                            title = stringResource(R.string.home_screen_popular_horror),
                             items = uiState.popularHorror,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -617,7 +618,7 @@ private fun HomeContent(
 
                     if (uiState.shutUpAndWatch.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.home_screen_shut_up_and_watch),
+                            title = stringResource(R.string.home_screen_shut_up_and_watch),
                             items = uiState.shutUpAndWatch,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -633,7 +634,7 @@ private fun HomeContent(
 
                     if (uiState.jamesBondCollection.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.home_screen_james_bond_collection),
+                            title = stringResource(R.string.home_screen_james_bond_collection),
                             items = uiState.jamesBondCollection,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -649,7 +650,7 @@ private fun HomeContent(
 
                     if (uiState.piratesOfTheCaribbean.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.home_screen_pirates_of_the_caribbean),
+                            title = stringResource(R.string.home_screen_pirates_of_the_caribbean),
                             items = uiState.piratesOfTheCaribbean,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -665,7 +666,7 @@ private fun HomeContent(
 
                     if (uiState.hallmarkMovies.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.mobilemovies_screen_hallmark_movies),
+                            title = stringResource(R.string.mobilemovies_screen_hallmark_movies),
                             items = uiState.hallmarkMovies,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -685,7 +686,7 @@ private fun HomeContent(
 
                     if (uiState.trueStoryMovies.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.home_screen_movies_based_on_true_stories),
+                            title = stringResource(R.string.home_screen_movies_based_on_true_stories),
                             items = uiState.trueStoryMovies,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -705,7 +706,7 @@ private fun HomeContent(
 
                     if (uiState.bestSitcoms.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.home_screen_best_sitcoms_ever),
+                            title = stringResource(R.string.home_screen_best_sitcoms_ever),
                             items = uiState.bestSitcoms,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -725,7 +726,7 @@ private fun HomeContent(
 
                     if (uiState.bestClassics.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.home_screen_best_movie_classics),
+                            title = stringResource(R.string.home_screen_best_movie_classics),
                             items = uiState.bestClassics,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -745,7 +746,7 @@ private fun HomeContent(
 
                     if (uiState.spyMovies.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.home_screen_cia_mossad_spies),
+                            title = stringResource(R.string.home_screen_cia_mossad_spies),
                             items = uiState.spyMovies,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -765,7 +766,7 @@ private fun HomeContent(
 
                     if (uiState.stathamMovies.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.home_screen_jason_statham_movies),
+                            title = stringResource(R.string.home_screen_jason_statham_movies),
                             items = uiState.stathamMovies,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -785,7 +786,7 @@ private fun HomeContent(
 
                     if (uiState.timeTravelMovies.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.home_screen_time_travel_movies),
+                            title = stringResource(R.string.home_screen_time_travel_movies),
                             items = uiState.timeTravelMovies,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -805,7 +806,7 @@ private fun HomeContent(
 
                     if (uiState.timeTravelTvShows.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.home_screen_time_travel_tv_shows),
+                            title = stringResource(R.string.home_screen_time_travel_tv_shows),
                             items = uiState.timeTravelTvShows,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -825,7 +826,7 @@ private fun HomeContent(
 
                     if (uiState.christianMovies.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.mobilemovies_screen_christian_movies),
+                            title = stringResource(R.string.mobilemovies_screen_christian_movies),
                             items = uiState.christianMovies,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -845,7 +846,7 @@ private fun HomeContent(
 
                     if (uiState.bibleMovies.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.mobilemovies_screen_movies_from_the_bible),
+                            title = stringResource(R.string.mobilemovies_screen_movies_from_the_bible),
                             items = uiState.bibleMovies,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -865,7 +866,7 @@ private fun HomeContent(
 
                     if (uiState.christianTvShows.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.mobiletvshows_screen_christian_tv_shows),
+                            title = stringResource(R.string.mobiletvshows_screen_christian_tv_shows),
                             items = uiState.christianTvShows,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
@@ -885,7 +886,7 @@ private fun HomeContent(
 
                     if (uiState.doctorWhoSpecials.isNotEmpty()) {
                         ContentRow(
-                            title = context.getString(R.string.mobilemovies_screen_doctor_who_specials),
+                            title = stringResource(R.string.mobilemovies_screen_doctor_who_specials),
                             items = uiState.doctorWhoSpecials,
                             restoreFocusItemId = lastClickedItemId,
                             getItemId = { it.id },
