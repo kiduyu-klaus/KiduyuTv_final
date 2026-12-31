@@ -397,10 +397,10 @@ class PlayerActivity : AppCompatActivity() {
     private fun showExitConfirmationDialog() {
         QuitDialog(
             context = this,
-            title = "Stop Playback?",
-            message = "Are you sure you want to stop playback and exit?",
-            positiveButtonText = "Stop",
-            negativeButtonText = "Continue",
+            title = getString(R.string.player_activity_stop_playback),
+            message = getString(R.string.player_activity_are_you_sure_you_want_to_stop_playback_and),
+            positiveButtonText = getString(R.string.player_activity_stop),
+            negativeButtonText = getString(R.string.player_activity_continue),
             lottieAnimRes = R.raw.exit,
             onNo = { },
             onYes = { finish() }
@@ -656,7 +656,7 @@ class PlayerActivity : AppCompatActivity() {
             if (isFinishing || isDestroyed) return@post
             try {
                 loadingDialog = ProgressDialog(this).apply {
-                    setMessage("Loading stream...")
+                    setMessage(getString(R.string.player_activity_loading_stream))
                     setCancelable(false)
                     setCanceledOnTouchOutside(false)
                     show()

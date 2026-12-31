@@ -130,4 +130,9 @@
     <string name="episode_panel_loading">Loading episodes…</string>
     <string name="episode_panel_error">Could not load episodes. Try again later.</string>
     <string name="close">Close</string>
+    <string name="player_activity_stop_playback">Stop Playback?</string>
+    <string name="player_activity_are_you_sure_you_want_to_stop_playback_and">Are you sure you want to stop playback and exit?</string>
+    <string name="player_activity_loading_stream">Loading stream...</string>
+    <string name="player_activity_stop">Stop</string>
+    <string name="player_activity_continue">Continue</string>
 </resources>
