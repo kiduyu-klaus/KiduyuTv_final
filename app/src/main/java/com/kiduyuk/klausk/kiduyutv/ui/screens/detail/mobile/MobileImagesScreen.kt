@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil.compose.AsyncImage
@@ -144,7 +145,7 @@ fun MobileImagesScreen(
             uiState.images.isEmpty() -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = "No images found",
+                        text = stringResource(R.string.mobileimages_screen_no_images_found),
                         color = TextSecondary,
                         style = MaterialTheme.typography.bodyMedium
                     )

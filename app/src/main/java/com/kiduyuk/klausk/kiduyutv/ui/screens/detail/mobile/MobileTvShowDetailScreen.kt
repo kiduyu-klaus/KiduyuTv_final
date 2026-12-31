@@ -137,7 +137,7 @@ fun MobileTvShowDetailScreen(
                         onClick = handleBackClick,
                         modifier = Modifier.padding(16.dp)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = context.getString(R.string.medialist_screen_back), tint = Color.White)
                     }
                 }
 
@@ -255,7 +255,7 @@ fun MobileTvShowDetailScreen(
                         ) {
                             Icon(Icons.Default.PlayArrow, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Play Now")
+                            Text(context.getString(R.string.play_now))
                         }
 
                         OutlinedButton(
@@ -274,7 +274,7 @@ fun MobileTvShowDetailScreen(
                         ) {
                             Icon(Icons.AutoMirrored.Filled.List, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Episodes")
+                            Text(context.getString(R.string.player_episodes))
                         }
                     }
 
@@ -316,7 +316,7 @@ fun MobileTvShowDetailScreen(
                                 tint = PrimaryRed
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Videos")
+                            Text(context.getString(R.string.moviedetail_screen_videos))
                         }
 
                         OutlinedButton(
@@ -332,7 +332,7 @@ fun MobileTvShowDetailScreen(
                                 tint = PrimaryRed
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Images")
+                            Text(context.getString(R.string.moviedetail_screen_images))
                         }
                     }
 
@@ -348,7 +348,7 @@ fun MobileTvShowDetailScreen(
                     Spacer(modifier = Modifier.height(24.dp))
 
                     if (tvShow.genres != null) {
-                        Text(text = "Genres", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                        Text(text = context.getString(R.string.mobilemoviedetail_screen_genres), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             tvShow.genres.take(3).forEach { genre ->
@@ -370,7 +370,7 @@ fun MobileTvShowDetailScreen(
 
                     if (tvShow.networks != null && tvShow.networks.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text(text = "Networks", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                        Text(text = context.getString(R.string.mobiletvshowdetail_screen_networks), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -399,7 +399,7 @@ fun MobileTvShowDetailScreen(
 
                     if (uiState.writingAndProductionCrew.isNotEmpty()) {
                         CrewRow(
-                            title = "Writing & Production",
+                            title = context.getString(R.string.episodeoverview_screen_writing_production),
                             crew = uiState.writingAndProductionCrew,
                             onCrewClick = { crewMember ->
                                 val route = Screen.MobileCastDetail.createRoute(
@@ -416,7 +416,7 @@ fun MobileTvShowDetailScreen(
 
                     if (uiState.cast.isNotEmpty()) {
                         CastRow(
-                            title = "Cast",
+                            title = context.getString(R.string.episodeoverview_screen_cast),
                             cast = uiState.cast,
                             onCastClick = { castMember ->
                                 val route = Screen.MobileCastDetail.createRoute(
@@ -435,7 +435,7 @@ fun MobileTvShowDetailScreen(
 
                     if (uiState.similarTvShows.isNotEmpty()) {
                         MobileCategoryRow(
-                            title = "Similar TV Shows",
+                            title = context.getString(R.string.mobiletvshowdetail_screen_similar_tv_shows),
                             items = uiState.similarTvShows,
                             onItemClick = { onTvShowClick(it.id) }
                         )

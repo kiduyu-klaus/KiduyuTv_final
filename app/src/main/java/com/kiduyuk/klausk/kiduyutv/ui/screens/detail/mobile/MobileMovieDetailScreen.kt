@@ -143,7 +143,7 @@ fun MobileMovieDetailScreen(
                         onClick = handleBackClick,
                         modifier = Modifier.padding(16.dp)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = context.getString(R.string.medialist_screen_back), tint = Color.White)
                     }
                 }
 
@@ -234,7 +234,7 @@ fun MobileMovieDetailScreen(
                         ) {
                             Icon(Icons.Default.PlayArrow, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Play Now")
+                            Text(context.getString(R.string.play_now))
                         }
 
                         Button(
@@ -274,7 +274,7 @@ fun MobileMovieDetailScreen(
                                 tint = PrimaryRed
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Videos")
+                            Text(context.getString(R.string.moviedetail_screen_videos))
                         }
 
                         OutlinedButton(
@@ -290,7 +290,7 @@ fun MobileMovieDetailScreen(
                                 tint = PrimaryRed
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Images")
+                            Text(context.getString(R.string.moviedetail_screen_images))
                         }
                     }
 
@@ -306,7 +306,7 @@ fun MobileMovieDetailScreen(
                     Spacer(modifier = Modifier.height(24.dp))
 
                     if (movie.genres != null) {
-                        Text(text = "Genres", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                        Text(text = context.getString(R.string.mobilemoviedetail_screen_genres), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             movie.genres.take(3).forEach { genre ->
@@ -328,7 +328,7 @@ fun MobileMovieDetailScreen(
 
                     if (movie.productionCompanies != null && movie.productionCompanies.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text(text = "Production Companies", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                        Text(text = context.getString(R.string.mobilemoviedetail_screen_production_companies), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                         Spacer(modifier = Modifier.height(8.dp))
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
@@ -357,7 +357,7 @@ fun MobileMovieDetailScreen(
 
                     if (uiState.writingAndProductionCrew.isNotEmpty()) {
                         CrewRow(
-                            title = "Writing & Production",
+                            title = context.getString(R.string.episodeoverview_screen_writing_production),
                             crew = uiState.writingAndProductionCrew,
                             onCrewClick = { crewMember ->
                                 val route = Screen.MobileCastDetail.createRoute(
@@ -374,7 +374,7 @@ fun MobileMovieDetailScreen(
 
                     if (uiState.cast.isNotEmpty()) {
                         CastRow(
-                            title = "Cast",
+                            title = context.getString(R.string.episodeoverview_screen_cast),
                             cast = uiState.cast,
                             onCastClick = { castMember ->
                                 val route = Screen.MobileCastDetail.createRoute(
@@ -393,7 +393,7 @@ fun MobileMovieDetailScreen(
 
                     if (uiState.similarMovies.isNotEmpty()) {
                         MobileCategoryRow(
-                            title = "Similar Movies",
+                            title = context.getString(R.string.mobilemoviedetail_screen_similar_movies),
                             items = uiState.similarMovies,
                             onItemClick = { onMovieClick(it.id) }
                         )

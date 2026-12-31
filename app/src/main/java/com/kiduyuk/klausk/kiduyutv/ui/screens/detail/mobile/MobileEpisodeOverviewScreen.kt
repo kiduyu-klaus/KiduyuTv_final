@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
@@ -195,12 +196,12 @@ private fun MobileEpisodeOverviewContent(
                         MobileActionButton(onClick = onPlayClick, primary = true, modifier = Modifier.weight(1f)) {
                             Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(19.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Play")
+                            Text(stringResource(R.string.episodeoverview_screen_play))
                         }
                         MobileActionButton(onClick = onImagesClick, primary = false, modifier = Modifier.weight(1f)) {
                             Icon(Icons.Default.Image, null, modifier = Modifier.size(19.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Images")
+                            Text(stringResource(R.string.moviedetail_screen_images))
                         }
                         nextEpisode?.let { next ->
                             MobileActionButton(
@@ -210,7 +211,7 @@ private fun MobileEpisodeOverviewContent(
                             ) {
                                 Icon(Icons.Default.SkipNext, null, modifier = Modifier.size(19.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Next Episode", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(R.string.episodeoverview_screen_next_episode), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -232,8 +233,8 @@ private fun MobileEpisodeOverviewContent(
                 }
             }
         }
-        if (crew.isNotEmpty()) item { CrewRow(title = "Writing & production", crew = crew, onCrewClick = onCrewClick) }
-        if (cast.isNotEmpty()) item { CastRow(title = "Guest cast", cast = cast, onCastClick = onCastClick) }
+        if (crew.isNotEmpty()) item { CrewRow(title = stringResource(R.string.mobileepisodeoverview_screen_writing_production), crew = crew, onCrewClick = onCrewClick) }
+        if (cast.isNotEmpty()) item { CastRow(title = stringResource(R.string.mobileepisodeoverview_screen_guest_cast), cast = cast, onCastClick = onCastClick) }
     }
 }
 

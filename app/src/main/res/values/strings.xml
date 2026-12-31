@@ -284,4 +284,22 @@
     <string name="scheduleplayer_activity_stop_playback">Stop playback</string>
     <string name="scheduleplayer_activity_playback_servers">Playback servers</string>
     <string name="scheduleplayer_activity_currently_selected">Currently selected</string>
+    <string name="mobileepisodeoverview_screen_writing_production">Writing &amp; production</string>
+    <string name="mobileepisodeoverview_screen_guest_cast">Guest cast</string>
+    <string name="mobileimages_screen_no_images_found">No images found</string>
+    <string name="mobilemoviedetail_screen_genres">Genres</string>
+    <string name="mobilemoviedetail_screen_production_companies">Production Companies</string>
+    <string name="mobilemoviedetail_screen_similar_movies">Similar Movies</string>
+    <string name="mobileseasonepisodes_screen_select_season">Select Season</string>
+    <string name="mobileseasonepisodes_screen_no_episodes_available">No episodes available</string>
+    <string name="mobilestreamlinks_screen_select_a_streaming_provider">Select a streaming provider:</string>
+    <string name="mobilestreamlinks_screen_fast">FAST</string>
+    <string name="mobilestreamlinks_screen_high_speed">HIGH SPEED</string>
+    <string name="mobilestreamlinks_screen_best_for_movies">BEST FOR MOVIES</string>
+    <string name="mobilestreamlinks_screen_best_for_tv">BEST FOR TV</string>
+    <string name="mobilestreamlinks_screen_best_for_both">BEST FOR BOTH</string>
+    <string name="mobilestreamlinks_screen_available">Available</string>
+    <string name="mobiletvshowdetail_screen_networks">Networks</string>
+    <string name="mobiletvshowdetail_screen_similar_tv_shows">Similar TV Shows</string>
+    <string name="mobilevideos_screen_no_videos_found">No videos found</string>
 </resources>

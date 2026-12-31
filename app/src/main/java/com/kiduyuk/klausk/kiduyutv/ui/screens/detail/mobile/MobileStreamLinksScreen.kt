@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
@@ -113,17 +114,17 @@ fun MobileStreamLinksScreen(
     LaunchedEffect(tmdbId) {
         if (!directStreamPromptResolved) {
             android.app.AlertDialog.Builder(context)
-                .setTitle("Enable Direct Stream?")
+                .setTitle(context.getString(R.string.streamlinks_screen_enable_direct_stream))
                 .setMessage(
                     "Direct Stream uses the native player and automatically loads streams " +
                         "from all enabled providers."
                 )
-                .setPositiveButton("Open Settings") { dialog, _ ->
+                .setPositiveButton(context.getString(R.string.streamlinks_screen_open_settings)) { dialog, _ ->
                     directStreamPromptResolved = true
                     dialog.dismiss()
                     onOpenSettings()
                 }
-                .setNegativeButton("Not now") { dialog, _ ->
+                .setNegativeButton(context.getString(R.string.pip_blocked_not_now)) { dialog, _ ->
                     directStreamPromptResolved = true
                     dialog.dismiss()
                 }
@@ -239,7 +240,7 @@ fun MobileStreamLinksScreen(
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = context.getString(R.string.medialist_screen_back),
                         tint = Color.White,
                         modifier = Modifier.size(28.dp)
                     )
@@ -290,7 +291,7 @@ fun MobileStreamLinksScreen(
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Select a streaming provider:",
+                        text = context.getString(R.string.mobilestreamlinks_screen_select_a_streaming_provider),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary
                     )
@@ -489,7 +490,7 @@ private fun MobileStreamProviderCard(
                         shape = RoundedCornerShape(4.dp)
                     ) {
                         Text(
-                            text = "FAST",
+                            text = stringResource(R.string.mobilestreamlinks_screen_fast),
                             color = Color.White,
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
@@ -504,7 +505,7 @@ private fun MobileStreamProviderCard(
                             shape = RoundedCornerShape(4.dp)
                         ) {
                             Text(
-                                text = "HIGH SPEED",
+                                text = stringResource(R.string.mobilestreamlinks_screen_high_speed),
                                 color = Color.White,
                                 style = MaterialTheme.typography.labelSmall,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
@@ -520,7 +521,7 @@ private fun MobileStreamProviderCard(
                                 shape = RoundedCornerShape(4.dp)
                             ) {
                                 Text(
-                                    text = "BEST FOR MOVIES",
+                                    text = stringResource(R.string.mobilestreamlinks_screen_best_for_movies),
                                     color = Color.Black,
                                     style = MaterialTheme.typography.labelSmall,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
@@ -534,7 +535,7 @@ private fun MobileStreamProviderCard(
                                 shape = RoundedCornerShape(4.dp)
                             ) {
                                 Text(
-                                    text = "BEST FOR TV",
+                                    text = stringResource(R.string.mobilestreamlinks_screen_best_for_tv),
                                     color = Color.Black,
                                     style = MaterialTheme.typography.labelSmall,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
@@ -548,7 +549,7 @@ private fun MobileStreamProviderCard(
                                 shape = RoundedCornerShape(4.dp)
                             ) {
                                 Text(
-                                    text = "BEST FOR BOTH",
+                                    text = stringResource(R.string.mobilestreamlinks_screen_best_for_both),
                                     color = Color.Black,
                                     style = MaterialTheme.typography.labelSmall,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
@@ -563,7 +564,7 @@ private fun MobileStreamProviderCard(
             if (provider.isAvailable) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
-                    contentDescription = "Available",
+                    contentDescription = stringResource(R.string.mobilestreamlinks_screen_available),
                     tint = Color.Green,
                     modifier = Modifier.size(24.dp)
                 )

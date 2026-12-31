@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
@@ -122,7 +123,7 @@ fun MobileSeasonEpisodesScreen(
                     ) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.medialist_screen_back),
                             tint = TextPrimary,
                             modifier = Modifier.size(24.dp)
                         )
@@ -154,7 +155,7 @@ fun MobileSeasonEpisodesScreen(
                 item {
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Select Season",
+                        text = stringResource(R.string.mobileseasonepisodes_screen_select_season),
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
                         fontWeight = FontWeight.SemiBold
@@ -228,7 +229,7 @@ fun MobileSeasonEpisodesScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "No episodes available",
+                                text = stringResource(R.string.mobileseasonepisodes_screen_no_episodes_available),
                                 color = TextSecondary,
                                 style = MaterialTheme.typography.bodyMedium
                             )

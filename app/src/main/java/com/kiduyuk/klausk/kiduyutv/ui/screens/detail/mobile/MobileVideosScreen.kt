@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil.compose.AsyncImage
@@ -162,7 +163,7 @@ fun MobileVideosScreen(
             uiState.videos.isEmpty() -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = "No videos found",
+                        text = stringResource(R.string.mobilevideos_screen_no_videos_found),
                         color = TextSecondary,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -320,7 +321,7 @@ internal fun MobileMediaHeader(
         IconButton(onClick = onBackClick) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = stringResource(R.string.medialist_screen_back),
                 tint = TextPrimary
             )
         }
