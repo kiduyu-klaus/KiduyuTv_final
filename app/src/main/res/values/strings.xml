@@ -138,4 +138,5 @@
     <string name="medialist_screen_back">Back</string>
     <string name="streamselection_dialog_no_streams_available">No streams available</string>
     <string name="streamselection_dialog_playing">Playing</string>
+    <string name="mobilesearchtopbar_entertainment_simplified">Entertainment, simplified</string>
 </resources>

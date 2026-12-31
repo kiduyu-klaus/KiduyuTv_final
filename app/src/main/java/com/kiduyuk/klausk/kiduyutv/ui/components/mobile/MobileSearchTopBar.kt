@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.CardDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
@@ -64,7 +65,7 @@ fun MobileSearchTopBar(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.medialist_screen_back),
                         tint = TextPrimary
                     )
                 }
@@ -99,7 +100,7 @@ fun MobileSearchTopBar(
                 )
                 if (onBackClick == null) {
                     Text(
-                        text = "Entertainment, simplified",
+                        text = stringResource(R.string.mobilesearchtopbar_entertainment_simplified),
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )
@@ -116,7 +117,7 @@ fun MobileSearchTopBar(
                     .clip(CircleShape)
                     .background(CardDark)
             ) {
-                Icon(Icons.Default.Search, contentDescription = "Search", tint = TextSecondary)
+                Icon(Icons.Default.Search, contentDescription = stringResource(R.string.search), tint = TextSecondary)
             }
 
             IconButton(
@@ -125,7 +126,7 @@ fun MobileSearchTopBar(
                     .clip(CircleShape)
                     .background(CardDark)
             ) {
-                Icon(Icons.Default.Settings, contentDescription = "Settings", tint = TextSecondary)
+                Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings), tint = TextSecondary)
             }
         }
     }
