@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.lifecycleScope
 import com.airbnb.lottie.compose.*
 import com.kiduyuk.klausk.kiduyutv.BuildConfig
@@ -496,13 +497,13 @@ class SplashActivity : ComponentActivity() {
         val deviceType = if (isTvDevice) "TV" else "phone"
         QuitDialog(
             context = this,
-            title = "Wrong App Version",
+            title = getString(R.string.splash_activity_wrong_app_version),
             message = "This $deviceType app does not match the official version.\n\n" +
                     "Current: $packageName\n" +
                     "Required: $expectedVersion\n\n" +
                     "Please download the correct APK from the configured app update source.",
-            positiveButtonText = "Download",
-            negativeButtonText = "Exit",
+            positiveButtonText = getString(R.string.splash_activity_download),
+            negativeButtonText = getString(R.string.no_streams_exit),
             lottieAnimRes = R.raw.exit,
             onNo = {
                 versionCheckHandled = true
@@ -906,10 +907,10 @@ class SplashActivity : ComponentActivity() {
             } else {
                 QuitDialog(
                     context = this@SplashActivity,
-                    title = "Download Failed",
-                    message = "Could not download the update.\nPlease check your connection and try again.",
-                    positiveButtonText = "Retry",
-                    negativeButtonText = "Exit",
+                    title = getString(R.string.splash_activity_download_failed),
+                    message = getString(R.string.splash_activity_could_not_download_the_update_nplease_check),
+                    positiveButtonText = getString(R.string.no_streams_retry),
+                    negativeButtonText = getString(R.string.no_streams_exit),
                     lottieAnimRes = R.raw.exit,
                     onYes = { downloadAndInstallApk(apkInfo) },
                     onNo = { finish() }
@@ -924,10 +925,10 @@ class SplashActivity : ComponentActivity() {
 
         QuitDialog(
             context = this,
-            title = "Download Complete",
+            title = getString(R.string.splash_activity_download_complete),
             message = "${apkInfo.fileName}\n\nHas been downloaded.\nTap Install to apply the update.",
-            positiveButtonText = "Install",
-            negativeButtonText = "Exit",
+            positiveButtonText = getString(R.string.splash_activity_install),
+            negativeButtonText = getString(R.string.no_streams_exit),
             lottieAnimRes = R.raw.splash_loading,
             onYes = {
                 // Store the APK file reference for result handling
@@ -980,10 +981,10 @@ class SplashActivity : ComponentActivity() {
     private fun showPermissionDialog(apkFile: File, versionCode: Int = -1) {
         QuitDialog(
             context = this,
-            title = "Permission Required",
-            message = "To install the update, Kiduyu TV needs permission to install unknown apps. Please enable it in the settings.",
-            positiveButtonText = "Settings",
-            negativeButtonText = "Exit",
+            title = getString(R.string.splash_activity_permission_required),
+            message = getString(R.string.splash_activity_to_install_the_update_kiduyu_tv_needs),
+            positiveButtonText = getString(R.string.settings),
+            negativeButtonText = getString(R.string.no_streams_exit),
             lottieAnimRes = R.raw.exit,
             onNo = { finish() },
             onYes = {
@@ -1131,7 +1132,7 @@ class SplashActivity : ComponentActivity() {
         ) {
             Image(
                 painter = painterResource(R.mipmap.ic_launcher11),
-                contentDescription = "KiduyuTV",
+                contentDescription = stringResource(R.string.app_name),
                 modifier = Modifier.size(if (compact) 44.dp else 52.dp).clip(RoundedCornerShape(14.dp))
             )
             Column(Modifier.weight(1f)) {
@@ -1347,7 +1348,7 @@ class SplashActivity : ComponentActivity() {
                 ) {
                     Icon(Icons.Default.Close, null, modifier = Modifier.size(if (compact) 16.dp else 18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Exit", maxLines = 1, fontSize = if (compact) 13.sp else 14.sp)
+                    Text(stringResource(R.string.no_streams_exit), maxLines = 1, fontSize = if (compact) 13.sp else 14.sp)
                 }
                 Button(
                     onClick = onDownload,
@@ -1370,7 +1371,7 @@ class SplashActivity : ComponentActivity() {
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = "Download",
+                        text = stringResource(R.string.splash_activity_download),
                         maxLines = 1,
                         fontSize = if (compact) 13.sp else 14.sp
                     )
@@ -1551,7 +1552,7 @@ class SplashActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Image(
                             painter = painterResource(id = R.mipmap.ic_launcher11),
-                            contentDescription = "KiduyuTV icon",
+                            contentDescription = stringResource(R.string.splash_activity_kiduyutv_icon),
                             modifier = Modifier
                                 .size(logoSize)
                                 .clip(RoundedCornerShape(if (compactHeight) 18.dp else 24.dp))
@@ -1561,14 +1562,14 @@ class SplashActivity : ComponentActivity() {
 
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
-                        text = "Kiduyu",
+                        text = stringResource(R.string.splash_activity_kiduyu),
                         color = Color.White,
                         fontSize = brandTextSize,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 0.sp
                     )
                     Text(
-                        text = "TV",
+                        text = stringResource(R.string.splash_activity_tv),
                         color = Color(0xFFE50914),
                         fontSize = brandTextSize,
                         fontWeight = FontWeight.ExtraBold,
@@ -1577,7 +1578,7 @@ class SplashActivity : ComponentActivity() {
                 }
 
                 Text(
-                    text = "STREAMING SIMPLIFIED",
+                    text = stringResource(R.string.splash_activity_streaming_simplified),
                     color = Color(0xFF8F98A3),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,

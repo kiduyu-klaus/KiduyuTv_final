@@ -216,4 +216,16 @@
     <string name="traktauthtv_screen_activation_code">Activation Code: </string>
     <string name="traktauthtv_screen_this_screen_will_close_automatically_once">This screen will close automatically once your device is authorized.</string>
     <string name="traktauthtv_screen_success">Success</string>
+    <string name="splash_activity_wrong_app_version">Wrong App Version</string>
+    <string name="splash_activity_download">Download</string>
+    <string name="splash_activity_download_failed">Download Failed</string>
+    <string name="splash_activity_could_not_download_the_update_nplease_check">Could not download the update.\nPlease check your connection and try again.</string>
+    <string name="splash_activity_download_complete">Download Complete</string>
+    <string name="splash_activity_install">Install</string>
+    <string name="splash_activity_permission_required">Permission Required</string>
+    <string name="splash_activity_to_install_the_update_kiduyu_tv_needs">To install the update, Kiduyu TV needs permission to install unknown apps. Please enable it in the settings.</string>
+    <string name="splash_activity_kiduyutv_icon">KiduyuTV icon</string>
+    <string name="splash_activity_kiduyu">Kiduyu</string>
+    <string name="splash_activity_tv">TV</string>
+    <string name="splash_activity_streaming_simplified">STREAMING SIMPLIFIED</string>
 </resources>
