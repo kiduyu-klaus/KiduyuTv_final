@@ -245,4 +245,15 @@
     <string name="topbar_notifications">Notifications</string>
     <string name="topbar_no_new_notifications">No new notifications</string>
     <string name="traktannouncement_dialog_kiduyu_tv">Kiduyu TV</string>
+    <string name="episodeoverview_screen_play">Play</string>
+    <string name="episodeoverview_screen_posters">Posters</string>
+    <string name="episodeoverview_screen_next_episode">Next Episode</string>
+    <string name="episodeoverview_screen_writing_production">Writing &amp; Production</string>
+    <string name="episodeoverview_screen_cast">Cast</string>
+    <string name="moviedetail_screen_videos">Videos</string>
+    <string name="moviedetail_screen_images">Images</string>
+    <string name="streamlinks_screen_enable_direct_stream">Enable Direct Stream?</string>
+    <string name="streamlinks_screen_open_settings">Open Settings</string>
+    <string name="streamlinks_screen_choose_a_provider">Choose a Provider</string>
+    <string name="streamlinks_screen_no_providers_found">No providers found</string>
 </resources>

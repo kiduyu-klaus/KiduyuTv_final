@@ -96,17 +96,17 @@ fun StreamLinksScreen(
     LaunchedEffect(tmdbId) {
         if (!directStreamPromptResolved) {
             android.app.AlertDialog.Builder(context)
-                .setTitle("Enable Direct Stream?")
+                .setTitle(context.getString(R.string.streamlinks_screen_enable_direct_stream))
                 .setMessage(
                     "Direct Stream uses the native player and automatically loads streams " +
                         "from all enabled providers."
                 )
-                .setPositiveButton("Open Settings") { dialog, _ ->
+                .setPositiveButton(context.getString(R.string.streamlinks_screen_open_settings)) { dialog, _ ->
                     directStreamPromptResolved = true
                     dialog.dismiss()
                     onOpenSettings()
                 }
-                .setNegativeButton("Not now") { dialog, _ ->
+                .setNegativeButton(context.getString(R.string.pip_blocked_not_now)) { dialog, _ ->
                     directStreamPromptResolved = true
                     dialog.dismiss()
                 }
@@ -219,7 +219,7 @@ fun StreamLinksScreen(
             }
 
             Text(
-                text = "Choose a Provider",
+                text = context.getString(R.string.streamlinks_screen_choose_a_provider),
                 color = TextPrimary,
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(bottom = 16.dp)
@@ -228,7 +228,7 @@ fun StreamLinksScreen(
             if (uiState.isLoading) {
                 LottieLoadingView(size = 200.dp)
             } else if (uiState.streamProviders.isEmpty()) {
-                Text("No providers found", color = TextSecondary)
+                Text(context.getString(R.string.streamlinks_screen_no_providers_found), color = TextSecondary)
             } else {
 
                 // 🔥 GRID - 3 columns for better TV navigation

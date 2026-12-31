@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
@@ -229,7 +230,7 @@ private fun EpisodeOverviewContent(
                     ) {
                         Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Play")
+                        Text(stringResource(R.string.episodeoverview_screen_play))
                     }
                     val postersInteractionSource = remember { MutableInteractionSource() }
                     val isPostersFocused by postersInteractionSource.collectIsFocusedAsState()
@@ -245,7 +246,7 @@ private fun EpisodeOverviewContent(
                     ) {
                         Icon(Icons.Default.Image, "Posters", modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Posters")
+                        Text(stringResource(R.string.episodeoverview_screen_posters))
                     }
                     nextEpisode?.let { next ->
                         val nextInteractionSource = remember { MutableInteractionSource() }
@@ -262,17 +263,17 @@ private fun EpisodeOverviewContent(
                         ) {
                             Icon(Icons.Default.SkipNext, "Next episode", modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Next Episode")
+                            Text(stringResource(R.string.episodeoverview_screen_next_episode))
                         }
                     }
                 }
             }
         }
         if (crew.isNotEmpty()) {
-            item { CrewRow(title = "Writing & Production", crew = crew, onCrewClick = onCrewClick) }
+            item { CrewRow(title = stringResource(R.string.episodeoverview_screen_writing_production), crew = crew, onCrewClick = onCrewClick) }
         }
         if (cast.isNotEmpty()) {
-            item { CastRow(title = "Cast", cast = cast, onCastClick = onCastClick) }
+            item { CastRow(title = stringResource(R.string.episodeoverview_screen_cast), cast = cast, onCastClick = onCastClick) }
         }
     }
 }

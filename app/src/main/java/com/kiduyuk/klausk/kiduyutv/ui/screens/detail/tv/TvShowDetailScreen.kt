@@ -207,7 +207,7 @@ fun TvShowDetailScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
+                                contentDescription = context.getString(R.string.medialist_screen_back),
                                 tint = TextPrimary,
                                 modifier = Modifier.size(24.dp)
                             )
@@ -444,7 +444,7 @@ fun TvShowDetailScreen(
                                 ) {
                                     Icon(Icons.Default.Movie, null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Videos", fontSize = 12.sp)
+                                    Text(context.getString(R.string.moviedetail_screen_videos), fontSize = 12.sp)
                                 }
 
                                 // Episodes
@@ -460,7 +460,7 @@ fun TvShowDetailScreen(
                                 ) {
                                     Icon(Icons.AutoMirrored.Filled.List, null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Episodes", fontSize = 12.sp)
+                                    Text(context.getString(R.string.player_episodes), fontSize = 12.sp)
                                 }
 
                                 // My List toggle
@@ -493,7 +493,7 @@ fun TvShowDetailScreen(
                                 ) {
                                     Icon(Icons.Default.Image, null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Images", fontSize = 12.sp)
+                                    Text(context.getString(R.string.moviedetail_screen_images), fontSize = 12.sp)
                                 }
                             }
                         }
@@ -505,7 +505,7 @@ fun TvShowDetailScreen(
                 if (uiState.writingAndProductionCrew.isNotEmpty()) {
                     item {
                         CrewRow(
-                            title = "Writing & Production",
+                            title = context.getString(R.string.episodeoverview_screen_writing_production),
                             crew = uiState.writingAndProductionCrew,
                             onCrewClick = { crewMember ->
                                 onCastClick(
@@ -524,7 +524,7 @@ fun TvShowDetailScreen(
                 if (uiState.cast.isNotEmpty()) {
                     item {
                         CastRow(
-                            title = "Cast",
+                            title = context.getString(R.string.episodeoverview_screen_cast),
                             cast = uiState.cast,
                             onCastClick = { castMember ->
                                 onCastClick(
@@ -543,7 +543,7 @@ fun TvShowDetailScreen(
                 if (uiState.similarTvShows.isNotEmpty()) {
                     item {
                         ContentRow(
-                            title = "Others Also Watched",
+                            title = context.getString(R.string.others_also_watched),
                             items = uiState.similarTvShows,
                             onItemClick = { tvShow -> onTvShowClick(tvShow.id) }
                         ) { tvShow, isFocused, onClick ->
