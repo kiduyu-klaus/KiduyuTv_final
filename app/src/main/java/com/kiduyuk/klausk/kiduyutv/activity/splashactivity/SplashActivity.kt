@@ -1279,7 +1279,11 @@ class SplashActivity : ComponentActivity() {
                 fontSize = if (compact) 15.sp else 17.sp,
                 fontWeight = FontWeight.Bold
             )
-            Text("${update.tag.ifBlank { "latest" }} • release notes", color = Color(0xFFC3B3B7), fontSize = 12.sp)
+            Text(
+                stringResource(R.string.update_tag_release_notes, update.tag.ifBlank { getString(R.string.update_tag_latest) }),
+                color = Color(0xFFC3B3B7),
+                fontSize = 12.sp
+            )
             if (notes.isNotBlank()) {
                 Spacer(Modifier.height(10.dp))
                 Text(notes, color = Color(0xFFF7EEF0), style = MaterialTheme.typography.bodyMedium)

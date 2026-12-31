@@ -683,4 +683,6 @@
     <string name="restart">Restart</string>
     <string name="install_permission_message">To install the update, Kiduyu TV needs permission to install unknown apps. Please enable it in the settings.</string>
     <string name="recommended_for_you">Recommended for you</string>
+    <string name="update_tag_release_notes">%1$s • release notes</string>
+    <string name="update_tag_latest">latest</string>
 </resources>
