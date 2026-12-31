@@ -171,4 +171,9 @@
     <string name="mobilecastdetail_screen_show_cast_images">Show Cast Images</string>
     <string name="mobilecastdetail_screen_filmography">Filmography</string>
     <string name="mobilecastdetail_screen_no_credits_found">No credits found</string>
+    <string name="medialistfilters_sort_by">Sort by</string>
+    <string name="medialistfilters_cancel">Cancel</string>
+    <string name="mobilemedialist_screen_sort">Sort</string>
+    <string name="mobilemedialist_screen_error_loading_content">Error loading content</string>
+    <string name="mobilemedialist_screen_clear_search">Clear search</string>
 </resources>

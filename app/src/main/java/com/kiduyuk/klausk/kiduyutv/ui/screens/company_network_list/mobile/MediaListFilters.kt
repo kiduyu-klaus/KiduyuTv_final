@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import com.kiduyuk.klausk.kiduyutv.data.model.Movie
 import com.kiduyuk.klausk.kiduyutv.data.model.TvShow
 import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
@@ -260,7 +261,7 @@ fun MediaSortDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = SurfaceDark,
-        title = { Text(text = "Sort by", color = TextPrimary) },
+        title = { Text(text = stringResource(R.string.medialistfilters_sort_by), color = TextPrimary) },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 MediaSort.values().forEach { option ->
@@ -288,7 +289,7 @@ fun MediaSortDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = "Cancel", color = TextSecondary)
+                Text(text = stringResource(R.string.medialistfilters_cancel), color = TextSecondary)
             }
         }
     )

@@ -59,6 +59,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kiduyuk.klausk.kiduyutv.ui.components.LottieLoadingView
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileMovieCard
@@ -185,7 +186,7 @@ fun MobileMediaListScreen(
                     IconButton(onClick = handleBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.medialist_screen_back),
                             tint = TextPrimary
                         )
                     }
@@ -213,7 +214,7 @@ fun MobileMediaListScreen(
                     IconButton(onClick = { sortDialogVisible = true }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Sort,
-                            contentDescription = "Sort",
+                            contentDescription = stringResource(R.string.mobilemedialist_screen_sort),
                             tint = TextPrimary
                         )
                     }
@@ -278,7 +279,7 @@ fun MobileMediaListScreen(
                             verticalArrangement = Arrangement.Center
                         ) {
                             Text(
-                                text = "Error loading content",
+                                text = stringResource(R.string.mobilemedialist_screen_error_loading_content),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = TextPrimary
                             )
@@ -433,7 +434,7 @@ private fun SearchPill(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Clear,
-                            contentDescription = "Clear search",
+                            contentDescription = stringResource(R.string.mobilemedialist_screen_clear_search),
                             tint = TextSecondary,
                             modifier = Modifier.size(18.dp)
                         )
