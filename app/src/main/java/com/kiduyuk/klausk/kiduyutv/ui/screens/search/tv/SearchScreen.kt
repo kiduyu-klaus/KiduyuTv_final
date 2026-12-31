@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
@@ -149,7 +150,7 @@ private fun SearchHeader(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.medialist_screen_back),
                     tint = TextPrimary,
                     modifier = Modifier.size(28.dp)
                 )
@@ -201,7 +202,7 @@ private fun SearchTextField(
         ) {
             Icon(
                 imageVector = Icons.Default.Search,
-                contentDescription = "Search",
+                contentDescription = stringResource(R.string.search),
                 tint = TextSecondary,
                 modifier = Modifier.size(28.dp)
             )
@@ -224,7 +225,7 @@ private fun SearchTextField(
                     Box {
                         if (query.isEmpty()) {
                             Text(
-                                text = "Search movies and TV shows...",
+                                text = stringResource(R.string.search_screen_search_movies_and_tv_shows),
                                 color = TextSecondary,
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.Normal
@@ -247,7 +248,7 @@ private fun SearchTextField(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Clear,
-                        contentDescription = "Clear",
+                        contentDescription = stringResource(R.string.mobilesearch_screen_clear),
                         tint = TextPrimary,
                         modifier = Modifier.size(20.dp)
                     )
@@ -289,7 +290,7 @@ private fun SearchContent(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Text(
-                            text = "Oops! Something went wrong",
+                            text = stringResource(R.string.search_screen_oops_something_went_wrong),
                             color = TextPrimary,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.SemiBold
@@ -329,12 +330,12 @@ private fun SearchContent(
                                 modifier = Modifier.size(64.dp)
                             )
                             Text(
-                                text = "Start typing to search",
+                                text = stringResource(R.string.search_screen_start_typing_to_search),
                                 color = TextSecondary,
                                 fontSize = 18.sp
                             )
                             Text(
-                                text = "Find movies and TV shows",
+                                text = stringResource(R.string.search_screen_find_movies_and_tv_shows),
                                 color = TextTertiary,
                                 fontSize = 14.sp
                             )
@@ -353,13 +354,13 @@ private fun SearchContent(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "No results found",
+                            text = stringResource(R.string.search_screen_no_results_found),
                             color = TextPrimary,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Try searching with different keywords",
+                            text = stringResource(R.string.search_screen_try_searching_with_different_keywords),
                             color = TextSecondary,
                             fontSize = 16.sp
                         )
@@ -410,7 +411,7 @@ private fun RecentSearchesList(
                     modifier = Modifier.size(24.dp)
                 )
                 Text(
-                    text = "Recent Searches",
+                    text = stringResource(R.string.mobilesearch_screen_recent_searches),
                     color = TextPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold
@@ -418,7 +419,7 @@ private fun RecentSearchesList(
             }
 
             Text(
-                text = "Clear All",
+                text = stringResource(R.string.search_screen_clear_all),
                 color = DarkRed,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
@@ -505,7 +506,7 @@ private fun RecentSearchItem(
         ) {
             Icon(
                 imageVector = Icons.Default.Close,
-                contentDescription = "Remove",
+                contentDescription = stringResource(R.string.search_screen_remove),
                 tint = TextTertiary,
                 modifier = Modifier.size(18.dp)
             )

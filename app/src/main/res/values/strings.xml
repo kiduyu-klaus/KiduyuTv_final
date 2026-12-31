@@ -182,4 +182,12 @@
     <string name="cloudflarebypass_activity_cloudflare_bypass">Cloudflare Bypass</string>
     <string name="cloudflarebypass_activity_waiting_for_cookies">Waiting for cookies…</string>
     <string name="cloudflarebypass_activity_solve_any_captcha_shown_below_the_dialog">Solve any CAPTCHA shown below. The dialog will close automatically once done.</string>
+    <string name="search_screen_search_movies_and_tv_shows">Search movies and TV shows...</string>
+    <string name="search_screen_oops_something_went_wrong">Oops! Something went wrong</string>
+    <string name="search_screen_start_typing_to_search">Start typing to search</string>
+    <string name="search_screen_find_movies_and_tv_shows">Find movies and TV shows</string>
+    <string name="search_screen_no_results_found">No results found</string>
+    <string name="search_screen_try_searching_with_different_keywords">Try searching with different keywords</string>
+    <string name="search_screen_clear_all">Clear All</string>
+    <string name="search_screen_remove">Remove</string>
 </resources>
