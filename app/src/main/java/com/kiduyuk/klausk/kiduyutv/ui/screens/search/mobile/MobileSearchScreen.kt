@@ -54,6 +54,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
@@ -93,7 +94,7 @@ fun MobileSearchScreen(
                     TextField(
                         value = uiState.query,
                         onValueChange = viewModel::onQueryChange,
-                        placeholder = { Text("Search movies, TV shows...", color = TextSecondary) },
+                        placeholder = { Text(stringResource(R.string.mobilesearch_screen_search_movies_tv_shows), color = TextSecondary) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent,
@@ -111,7 +112,7 @@ fun MobileSearchScreen(
                         trailingIcon = {
                             if (uiState.query.isNotEmpty()) {
                                 IconButton(onClick = viewModel::clearSearch) {
-                                    Icon(Icons.Default.Clear, contentDescription = "Clear", tint = TextSecondary)
+                                    Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.mobilesearch_screen_clear), tint = TextSecondary)
                                 }
                             }
                         }
@@ -119,7 +120,7 @@ fun MobileSearchScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = handleBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.medialist_screen_back), tint = TextPrimary)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundDark)
@@ -160,7 +161,7 @@ fun MobileSearchScreen(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Default.Search, contentDescription = null, tint = CardDark, modifier = Modifier.size(80.dp))
                             Spacer(modifier = Modifier.height(16.dp))
-                            Text("Find your favorite content", color = TextSecondary)
+                            Text(stringResource(R.string.mobilesearch_screen_find_your_favorite_content), color = TextSecondary)
                         }
                     }
                 }
@@ -184,7 +185,7 @@ private fun RecentSearches(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Recent Searches", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(stringResource(R.string.mobilesearch_screen_recent_searches), color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Text(
                     "Clear All",
                     color = PrimaryRed,

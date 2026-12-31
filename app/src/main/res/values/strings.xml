@@ -163,4 +163,8 @@
     <string name="networkstate_dialog_no_network_connection">No Network Connection</string>
     <string name="networkstate_dialog_close_app">Close App</string>
     <string name="networkstate_dialog_no_internet_access">No Internet Access</string>
+    <string name="mobilesearch_screen_search_movies_tv_shows">Search movies, TV shows...</string>
+    <string name="mobilesearch_screen_clear">Clear</string>
+    <string name="mobilesearch_screen_find_your_favorite_content">Find your favorite content</string>
+    <string name="mobilesearch_screen_recent_searches">Recent Searches</string>
 </resources>
