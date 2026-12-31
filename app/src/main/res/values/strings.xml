@@ -190,4 +190,17 @@
     <string name="search_screen_try_searching_with_different_keywords">Try searching with different keywords</string>
     <string name="search_screen_clear_all">Clear All</string>
     <string name="search_screen_remove">Remove</string>
+    <string name="phonesignin_activity_check_your_connection_and_try_google_sign">Check your connection and try Google sign-in again if it fails.</string>
+    <string name="phonesignin_activity_privacy_information_is_available_from">Privacy information is available from KiduyuTV.</string>
+    <string name="phonesignin_activity_terms_conditions_apply_when_you_continue">Terms &amp; Conditions apply when you continue with Google.</string>
+    <string name="phonesignin_activity_kiduyutv_is_also_available_for_android_tv">KiduyuTV is also available for Android TV.</string>
+    <string name="phonesignin_activity_about_kiduyutv">About KiduyuTV</string>
+    <string name="phonesignin_activity_movies_tv_shows_and_live_tv_right_on_your">Movies, TV shows and Live TV, right on your phone.</string>
+    <string name="phonesignin_activity_sign_in">Sign in</string>
+    <string name="phonesignin_activity_use_your_google_account_to_continue_and">Use your Google account to continue and keep My List and watch history in sync across your devices.</string>
+    <string name="phonesignin_activity_signing_in">Signing in…</string>
+    <string name="phonesignin_activity_continue_with_google">Continue with Google</string>
+    <string name="phonesignin_activity_by_continuing_you_agree_to_the_terms">By continuing you agree to the Terms &amp; Conditions and Privacy Policy.</string>
+    <string name="phonesignin_activity_sign_in_failed">Sign-in failed</string>
+    <string name="phonesignin_activity_ok">OK</string>
 </resources>

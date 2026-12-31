@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -134,16 +135,16 @@ class PhoneSignInActivity : ComponentActivity() {
                     },
                     onGoogleSignIn = ::launchGoogleSignIn,
                     onHelp = {
-                        Toast.makeText(this, "Check your connection and try Google sign-in again if it fails.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, getString(R.string.phonesignin_activity_check_your_connection_and_try_google_sign), Toast.LENGTH_LONG).show()
                     },
                     onPrivacy = {
-                        Toast.makeText(this, "Privacy information is available from KiduyuTV.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, getString(R.string.phonesignin_activity_privacy_information_is_available_from), Toast.LENGTH_LONG).show()
                     },
                     onTerms = {
-                        Toast.makeText(this, "Terms & Conditions apply when you continue with Google.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, getString(R.string.phonesignin_activity_terms_conditions_apply_when_you_continue), Toast.LENGTH_LONG).show()
                     },
                     onTv = {
-                        Toast.makeText(this, "KiduyuTV is also available for Android TV.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, getString(R.string.phonesignin_activity_kiduyutv_is_also_available_for_android_tv), Toast.LENGTH_LONG).show()
                     },
                     onDismissError = { signInError = null }
                 )
@@ -230,7 +231,7 @@ private fun PhoneSignInScreen(
                 IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.medialist_screen_back),
                         tint = Color(0xFFE6E6F0),
                         modifier = Modifier.size(24.dp)
                     )
@@ -238,7 +239,7 @@ private fun PhoneSignInScreen(
                 IconButton(onClick = onAbout, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.Outlined.Info,
-                        contentDescription = "About KiduyuTV",
+                        contentDescription = stringResource(R.string.phonesignin_activity_about_kiduyutv),
                         tint = Color(0xFFE6E6F0),
                         modifier = Modifier.size(24.dp)
                     )
@@ -255,7 +256,7 @@ private fun PhoneSignInScreen(
             ) {
                 Image(
                     painter = painterResource(R.drawable.signin_logo),
-                    contentDescription = "KiduyuTV",
+                    contentDescription = stringResource(R.string.app_name),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(144.dp)
@@ -264,7 +265,7 @@ private fun PhoneSignInScreen(
                 Spacer(Modifier.height(24.dp))
                 val density = LocalDensity.current
                 Text(
-                    text = "Movies, TV shows and Live TV, right on your phone.",
+                    text = stringResource(R.string.phonesignin_activity_movies_tv_shows_and_live_tv_right_on_your),
                     color = Color.White,
                     fontFamily = FontFamily.SansSerif,
                     fontSize = 16.sp,
@@ -289,7 +290,7 @@ private fun PhoneSignInScreen(
                     .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 32.dp)
             ) {
                 Text(
-                    text = "Sign in",
+                    text = stringResource(R.string.phonesignin_activity_sign_in),
                     color = Color.White,
                     fontFamily = FontFamily.SansSerif,
                     fontSize = 24.sp,
@@ -298,7 +299,7 @@ private fun PhoneSignInScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Use your Google account to continue and keep My List and watch history in sync across your devices.",
+                    text = stringResource(R.string.phonesignin_activity_use_your_google_account_to_continue_and),
                     color = Color(0xFFB9B9C8),
                     fontFamily = FontFamily.SansSerif,
                     fontSize = 14.sp,
@@ -329,7 +330,7 @@ private fun PhoneSignInScreen(
                             strokeWidth = 2.dp
                         )
                         Spacer(Modifier.width(12.dp))
-                        Text("Signing in…", fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.phonesignin_activity_signing_in), fontSize = 16.sp, fontWeight = FontWeight.Medium)
                     } else {
                         Image(
                             painter = painterResource(R.drawable.google_g),
@@ -337,13 +338,13 @@ private fun PhoneSignInScreen(
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(Modifier.width(12.dp))
-                        Text("Continue with Google", fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.phonesignin_activity_continue_with_google), fontSize = 16.sp, fontWeight = FontWeight.Medium)
                     }
                 }
 
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    text = "By continuing you agree to the Terms & Conditions and Privacy Policy.",
+                    text = stringResource(R.string.phonesignin_activity_by_continuing_you_agree_to_the_terms),
                     color = Color(0xFFA0A0B2),
                     fontFamily = FontFamily.SansSerif,
                     fontSize = 12.sp,
@@ -380,10 +381,10 @@ private fun PhoneSignInScreen(
     if (!signInError.isNullOrBlank()) {
         AlertDialog(
             onDismissRequest = onDismissError,
-            title = { Text("Sign-in failed") },
+            title = { Text(stringResource(R.string.phonesignin_activity_sign_in_failed)) },
             text = { Text(signInError) },
             confirmButton = {
-                TextButton(onClick = onDismissError) { Text("OK") }
+                TextButton(onClick = onDismissError) { Text(stringResource(R.string.phonesignin_activity_ok)) }
             }
         )
     }
