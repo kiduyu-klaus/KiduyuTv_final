@@ -643,4 +643,5 @@
     <string name="episodes_short">%1$dEp</string>
     <string name="videos_for_title">%1$s Videos</string>
     <string name="no_videos_for_title">No videos found for %1$s</string>
+    <string name="search_results_found">%1$d results found</string>
 </resources>

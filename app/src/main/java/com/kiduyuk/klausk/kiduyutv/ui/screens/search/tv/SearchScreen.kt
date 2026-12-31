@@ -530,7 +530,7 @@ private fun SearchResultsList(
     ) {
         item {
             Text(
-                text = "${results.size} results found",
+                text = stringResource(R.string.search_results_found, results.size),
                 color = TextSecondary,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
