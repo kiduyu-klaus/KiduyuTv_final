@@ -327,9 +327,7 @@ class PlayerEngine(context: Context) {
         val dataSourceFactory = buildDataSourceFactory(stream, subtitles)
         val validSubtitles = subtitles.filter { subtitle ->
             subtitle.url.isNotBlank() && subtitle.mimeType.isNotBlank() &&
-                (subtitle.url.startsWith("http://", ignoreCase = true) ||
-                    subtitle.url.startsWith("https://", ignoreCase = true) ||
-                    subtitle.url.startsWith("file://", ignoreCase = true))
+                subtitle.url.substringBefore(':').lowercase() in SUPPORTED_SUBTITLE_SCHEMES
         }
 
         // Media3 sideloaded SRT/VTT/SSA tracks use SubtitleConfiguration and
@@ -1022,6 +1020,14 @@ class PlayerEngine(context: Context) {
     companion object {
         private const val TAG = "KiduyuLitePlayer"
         private const val PROVIDER_TAG = "KiduyuLiteProvider"
+
+        /**
+         * Subtitle URIs are only handed to Media3 when their scheme is one the
+         * configured data sources can open. `data` covers providers that inline
+         * the document; [com.kiduyuk.klausk.kiduyutv.ui.player.directstream.api.DataUriSubtitles]
+         * normally rewrites those to `file` first.
+         */
+        private val SUPPORTED_SUBTITLE_SCHEMES = setOf("http", "https", "file", "data")
 
         /**
          * A real, current Chrome-on-Windows UA. Used as the engine's

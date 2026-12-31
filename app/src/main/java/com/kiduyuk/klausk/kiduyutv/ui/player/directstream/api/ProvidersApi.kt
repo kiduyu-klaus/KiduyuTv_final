@@ -671,9 +671,35 @@ object ProvidersApi {
             val url = subtitle.optString("url")
                 .ifBlank { subtitle.optString("file") }
                 .trim()
-            if (!url.startsWith("http://", ignoreCase = true) &&
+            val isDataUri = DataUriSubtitles.isDataUri(url)
+            if (!isDataUri &&
+                !url.startsWith("http://", ignoreCase = true) &&
                 !url.startsWith("https://", ignoreCase = true)
             ) continue
+
+            if (isDataUri) {
+                // The payload is the document itself, so there is no path to
+                // infer a format from and no request headers to attach.
+                DataUriSubtitles.materialize(
+                    url = url,
+                    declaredMimeType = subtitle.optString("mimeType")
+                        .ifBlank { subtitle.optString("contentType") }
+                        .ifBlank { subtitle.optString("format") },
+                    language = subtitle.optString("language")
+                        .ifBlank { subtitle.optString("lang") }
+                        .ifBlank { subtitle.optString("language_name") }
+                        .takeIf { it.isNotBlank() },
+                    label = subtitle.optString("label")
+                        .ifBlank { subtitle.optString("name") }
+                        .ifBlank { subtitle.optString("title") }
+                        .takeIf { it.isNotBlank() },
+                    isDefault = subtitle.optBoolean(
+                        "isDefault",
+                        subtitle.optBoolean("default", false)
+                    )
+                )?.let { add(it) }
+                continue
+            }
 
             val mimeType = subtitleMimeType(
                 subtitle.optString("mimeType")
