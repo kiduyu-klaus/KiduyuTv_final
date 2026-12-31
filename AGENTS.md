@@ -42,3 +42,20 @@ tag, updates the changelog and deploys Pages. Version comes from `VERSION`.
   `PlayerEngine.buildDataSourceFactory()` → `setDefaultRequestProperties`.
 - `ui/player/webview/PlayerActivity` is the legacy WebView player; it hands
   captured streams to the native player through `EXTRA_SNIFFED_*` extras.
+
+## String resources
+
+- Every user-facing string lives in `app/src/main/res/values/strings.xml`; do
+  not add inline literals in Compose, dialogs, toasts or notifications.
+- Keys are `<screen>_<context>` (for example `settings_screen_clear_cache`) and
+  are reused when the text is identical. Runtime values become positional
+  format arguments (`%1$s`, `%1$d`, and `%%` for a literal percent sign).
+- Compose reads them with `stringResource(R.string.key, args)`. Activities,
+  adapters, custom views and ViewModels that already hold a `Context` use
+  `getString(...)` / `context.getString(...)`. Non-composable helpers that need
+  text take a `Context` parameter.
+- Previews, log tags, analytics keys, test tags, animation labels, URLs, emoji
+  and bare numbers stay inline on purpose.
+- Verify without Gradle: every `R.string.*` reference must resolve, keys must be
+  unique, and the format-specifier count of each resource must match the
+  arguments passed at the call site.
