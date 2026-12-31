@@ -643,7 +643,7 @@ private fun TraktMediaTabContent(
         LoadingIndicator("Loading $tabType...")
     } else if (error != null && mediaItems.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(text = stringResource(R.string.trakt_profile_error, error), color = Color.Red)
+            Text(text = stringResource(R.string.trakt_profile_error, error.orEmpty()), color = Color.Red)
         }
     } else if (mediaItems.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

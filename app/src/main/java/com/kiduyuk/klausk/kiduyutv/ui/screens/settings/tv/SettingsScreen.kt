@@ -2910,7 +2910,7 @@ private fun LogcatViewerDialog(
                         )
                         if (filterLevel != null) {
                             Text(
-                                text = stringResource(R.string.settings_logcat_showing, displayedLines.size, logLines.size, filterLevel),
+                                text = stringResource(R.string.settings_logcat_showing, displayedLines.size, logLines.size, filterLevel.orEmpty()),
                                 color = TextTertiary,
                                 fontSize = 12.sp
                             )
