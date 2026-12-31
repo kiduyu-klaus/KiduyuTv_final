@@ -333,7 +333,7 @@ val horizontalPadding = 16.dp
                 if (profileUrl != null) {
                     AsyncImage(
                         model = profileUrl,
-                        contentDescription = "${castMember.name} profile",
+                        contentDescription = stringResource(R.string.cast_row_profile_of, castMember.name),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -362,14 +362,14 @@ val horizontalPadding = 16.dp
 
                 if (!castMember.knownForDepartment.isNullOrBlank()) {
                     Text(
-                        text = "Known for: ${castMember.knownForDepartment}",
+                        text = stringResource(R.string.cast_detail_known_for, castMember.knownForDepartment),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
                 }
 
                 Text(
-                    text = "${mediaItems.size} Credits",
+                    text = stringResource(R.string.cast_detail_credits, mediaItems.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = PrimaryRed,
                     fontWeight = FontWeight.Medium
