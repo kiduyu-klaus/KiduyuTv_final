@@ -660,4 +660,12 @@
     <string name="no_countries_match">No countries match \"%1$s\"</string>
     <string name="no_channels_match">No channels match \"%1$s\"</string>
     <string name="no_items_saved_in_tab">No %1$s saved yet.</string>
+    <string name="signed_in_as">Signed in as %1$s</string>
+    <string name="id_token_error">ID token error: %1$s</string>
+    <string name="items_saved">%1$d items saved</string>
+    <string name="channels_saved_local">%1$d channels saved (local only)</string>
+    <string name="current_cache">Current cache: %1$s</string>
+    <string name="version_name">Version %1$s</string>
+    <string name="app_version_label">KiduyuTV v%1$s</string>
+    <string name="failed_to_delete_account">Failed to delete account: %1$s</string>
 </resources>

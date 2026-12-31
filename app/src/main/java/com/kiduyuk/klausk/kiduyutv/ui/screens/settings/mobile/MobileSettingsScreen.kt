@@ -366,7 +366,7 @@ fun MobileSettingsScreen(
                 AuthManager.signInWithGoogle(
                     idToken = token,
                     onSuccess = { user ->
-                        Toast.makeText(context, "Signed in as ${user.displayName}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.signed_in_as, user.displayName), Toast.LENGTH_SHORT).show()
                     },
                     onFailure = { exception ->
                         showSignInError = exception.message ?: "Sign-in failed"
@@ -446,7 +446,7 @@ fun MobileSettingsScreen(
                 requestQueue.add(jsonObjectRequest)
             }
             .addOnFailureListener { exception ->
-                Toast.makeText(context, "ID token error: ${exception.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, context.getString(R.string.id_token_error, exception.message), Toast.LENGTH_LONG).show()
                 isAuthorizingTv = false
             }
     }
@@ -720,7 +720,7 @@ fun MobileSettingsScreen(
                 SettingsItem(
                     icon = Icons.Default.Bookmark,
                     title = context.getString(R.string.my_list),
-                    subtitle = "${myList.size} items saved",
+                    subtitle = stringResource(R.string.items_saved, myList.size),
                     onClick = onMyListClick
                 )
             }
@@ -735,7 +735,7 @@ fun MobileSettingsScreen(
                 SettingsItem(
                     icon = Icons.Default.PlaylistRemove,
                     title = context.getString(R.string.mobilesettings_screen_clear_local_favorites),
-                    subtitle = "${favoriteChannels.size} channels saved (local only)",
+                    subtitle = stringResource(R.string.channels_saved_local, favoriteChannels.size),
                     onClick = {
                         QuitDialog(
                             context = context,
@@ -964,7 +964,7 @@ fun MobileSettingsScreen(
                 SettingsItem(
                     icon = Icons.Default.Delete,
                     title = context.getString(R.string.mobilesettings_screen_clear_cache),
-                    subtitle = "Current cache: ${uiState.cacheSize}",
+                    subtitle = stringResource(R.string.current_cache, uiState.cacheSize),
                     onClick = {
                         QuitDialog(
                             context = context,
@@ -1024,7 +1024,7 @@ fun MobileSettingsScreen(
                 SettingsItem(
                     icon = Icons.Default.Info,
                     title = context.getString(R.string.phonesignin_activity_about_kiduyutv),
-                    subtitle = "Version ${BuildConfig.VERSION_NAME}",
+                    subtitle = stringResource(R.string.version_name, BuildConfig.VERSION_NAME),
                     onClick = { /* Could show a dialog */ }
                 )
                 SettingsItem(
@@ -1073,7 +1073,7 @@ fun MobileSettingsScreen(
             
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(
-                    text = "KiduyuTV v${BuildConfig.VERSION_NAME}",
+                    text = stringResource(R.string.app_version_label, BuildConfig.VERSION_NAME),
                     color = TextSecondary,
                     fontSize = 12.sp
                 )
@@ -1483,7 +1483,7 @@ fun MobileSettingsScreen(
                                 Toast.makeText(context, context.getString(R.string.mobilesettings_screen_account_deleted_successfully), Toast.LENGTH_SHORT).show()
                             },
                             onFailure = { exception ->
-                                Toast.makeText(context, "Failed to delete account: ${exception.message}", Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, context.getString(R.string.failed_to_delete_account, exception.message), Toast.LENGTH_LONG).show()
                             }
                         )
                     }

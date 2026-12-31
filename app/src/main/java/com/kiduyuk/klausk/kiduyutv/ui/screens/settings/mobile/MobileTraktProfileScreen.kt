@@ -553,11 +553,11 @@ private fun MobileTraktMediaTabContent(
         }
     } else if (error != null && mediaItems.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-            Text(text = "Error: $error", color = Color.Red, textAlign = TextAlign.Center)
+            Text(text = stringResource(R.string.trakt_profile_error, error), color = Color.Red, textAlign = TextAlign.Center)
         }
     } else if (mediaItems.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-            Text(text = "No items found in your $tabType.", color = TextSecondary, textAlign = TextAlign.Center)
+            Text(text = stringResource(R.string.trakt_profile_no_items, tabType), color = TextSecondary, textAlign = TextAlign.Center)
         }
     } else {
         MobileTraktMediaGrid(
