@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import com.kiduyuk.klausk.kiduyutv.R
 
 // ---------------------------------------------------------------------------
@@ -130,14 +131,14 @@ private fun CodeLayout(
                 IconButton(onClick = onBack) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.medialist_screen_back),
                         tint = AuthTextPrimary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
                 //Spacer(Modifier.width(12.dp))
                 Text(
-                    text = "Trakt",
+                    text = stringResource(R.string.traktauthtv_screen_trakt),
                     color = AuthTextPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
@@ -147,7 +148,7 @@ private fun CodeLayout(
             Spacer(Modifier.height(32.dp))
 
             Text(
-                text = "Sign in with Trakt",
+                text = stringResource(R.string.traktauthtv_screen_sign_in_with_trakt),
                 color = AuthTextPrimary,
                 fontSize = 25.sp,
                 fontWeight = FontWeight.Bold
@@ -156,7 +157,7 @@ private fun CodeLayout(
             Spacer(Modifier.height(10.dp))
 
             Text(
-                text = "Use one of the options below to connect your Trakt account:",
+                text = stringResource(R.string.traktauthtv_screen_use_one_of_the_options_below_to_connect),
                 color = AuthTextSecondary,
                 fontSize = 15.sp
             )
@@ -165,13 +166,13 @@ private fun CodeLayout(
 
             // Options
             InstructionOption(
-                title = "Option 1 - Activate on Your Phone",
+                title = stringResource(R.string.traktauthtv_screen_option_1_activate_on_your_phone),
                 description = "Go to https://trakt.tv/activate and enter the code shown on this screen."
             )
             Spacer(Modifier.height(10.dp))
             InstructionOption(
-                title = "Option 2 - Scan to Sign In",
-                description = "Scan the QR code with your phone, sign in to Trakt, then scan again if prompted."
+                title = stringResource(R.string.traktauthtv_screen_option_2_scan_to_sign_in),
+                description = stringResource(R.string.traktauthtv_screen_scan_the_qr_code_with_your_phone_sign_in_to)
             )
 
             Spacer(Modifier.height(20.dp))
@@ -179,7 +180,7 @@ private fun CodeLayout(
             // Activation Code Section
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Activation Code: ",
+                    text = stringResource(R.string.traktauthtv_screen_activation_code),
                     color = AuthTextPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium
@@ -195,7 +196,7 @@ private fun CodeLayout(
             Spacer(Modifier.height(10.dp))
 
             Text(
-                text = "This screen will close automatically once your device is authorized.",
+                text = stringResource(R.string.traktauthtv_screen_this_screen_will_close_automatically_once),
                 color = AuthTextSecondary,
                 fontSize = 10.sp
             )
@@ -224,7 +225,7 @@ private fun CodeLayout(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "QR Code",
+                            text = stringResource(R.string.traktauth_activity_qr_code),
                             color = AuthTextMuted,
                             fontSize = 16.sp
                         )
@@ -300,7 +301,7 @@ private fun AuthorizedOverlay(message: String) {
         ) {
             Icon(
                 imageVector = Icons.Default.CheckCircle,
-                contentDescription = "Success",
+                contentDescription = stringResource(R.string.traktauthtv_screen_success),
                 tint = Color(0xFF4CAF50),
                 modifier = Modifier.size(80.dp)
             )
@@ -337,7 +338,7 @@ private fun ErrorOverlay(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_error),
-                contentDescription = "Error",
+                contentDescription = stringResource(R.string.youtubeplayer_activity_error),
                 tint = AuthTextMuted,
                 modifier = Modifier.size(80.dp),
             )
@@ -367,7 +368,7 @@ private fun ErrorOverlay(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "Back",
+                        text = stringResource(R.string.medialist_screen_back),
                         color = AuthTextPrimary,
                         fontSize = 16.sp,
                     )
@@ -385,7 +386,7 @@ private fun ErrorOverlay(
                         .width(120.dp),
                 ) {
                     Text(
-                        text = "Retry",
+                        text = stringResource(R.string.no_streams_retry),
                         color = Color.White,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,

@@ -203,4 +203,17 @@
     <string name="phonesignin_activity_by_continuing_you_agree_to_the_terms">By continuing you agree to the Terms &amp; Conditions and Privacy Policy.</string>
     <string name="phonesignin_activity_sign_in_failed">Sign-in failed</string>
     <string name="phonesignin_activity_ok">OK</string>
+    <string name="traktauth_activity_qr_code">QR Code</string>
+    <string name="traktauth_activity_trakt_code">Trakt Code</string>
+    <string name="traktauth_activity_code_copied_to_clipboard">Code copied to clipboard</string>
+    <string name="traktauth_activity_successfully_connected_to_trakt_tv">Successfully connected to Trakt.tv!</string>
+    <string name="traktauthtv_screen_trakt">Trakt</string>
+    <string name="traktauthtv_screen_sign_in_with_trakt">Sign in with Trakt</string>
+    <string name="traktauthtv_screen_use_one_of_the_options_below_to_connect">Use one of the options below to connect your Trakt account:</string>
+    <string name="traktauthtv_screen_option_1_activate_on_your_phone">Option 1 - Activate on Your Phone</string>
+    <string name="traktauthtv_screen_option_2_scan_to_sign_in">Option 2 - Scan to Sign In</string>
+    <string name="traktauthtv_screen_scan_the_qr_code_with_your_phone_sign_in_to">Scan the QR code with your phone, sign in to Trakt, then scan again if prompted.</string>
+    <string name="traktauthtv_screen_activation_code">Activation Code: </string>
+    <string name="traktauthtv_screen_this_screen_will_close_automatically_once">This screen will close automatically once your device is authorized.</string>
+    <string name="traktauthtv_screen_success">Success</string>
 </resources>

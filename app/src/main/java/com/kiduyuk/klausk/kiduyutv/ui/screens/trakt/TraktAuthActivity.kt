@@ -135,7 +135,7 @@ class TraktAuthActivity : AppCompatActivity() {
                         val qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${Uri.encode(url)}"
                         AsyncImage(
                             model = qrUrl,
-                            contentDescription = "QR Code",
+                            contentDescription = getString(R.string.traktauth_activity_qr_code),
                             modifier = Modifier.fillMaxSize()
                         )
                     }
@@ -172,9 +172,9 @@ class TraktAuthActivity : AppCompatActivity() {
         btnCopyCode?.setOnClickListener {
             if (userCode.isNotBlank()) {
                 val service = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                val clip = android.content.ClipData.newPlainText("Trakt Code", userCode)
+                val clip = android.content.ClipData.newPlainText(getString(R.string.traktauth_activity_trakt_code), userCode)
                 service.setPrimaryClip(clip)
-                Toast.makeText(this, "Code copied to clipboard", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.traktauth_activity_code_copied_to_clipboard), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -381,7 +381,7 @@ class TraktAuthActivity : AppCompatActivity() {
 
     private fun onAuthSuccess() {
         pollingJob?.cancel()
-        Toast.makeText(this, "Successfully connected to Trakt.tv!", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.traktauth_activity_successfully_connected_to_trakt_tv), Toast.LENGTH_SHORT).show()
         setResult(RESULT_OK, Intent().putExtra(EXTRA_RESULT, RESULT_SUCCESS))
         finish()
     }
