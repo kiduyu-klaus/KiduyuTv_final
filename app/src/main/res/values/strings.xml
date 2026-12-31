@@ -634,4 +634,13 @@
     <string name="fetching_streams_from_providers">Fetching streams from %1$d providers</string>
     <string name="progress_percent">%1$d%%</string>
     <string name="skipping_in_countdown">Skipping %1$s in %2$d…</string>
+    <string name="episode_overview_title">%1$s • %2$s</string>
+    <string name="runtime_minutes_short">%1$dm</string>
+    <string name="episodes_count">%1$d Episodes</string>
+    <string name="episode_number_still">Episode %1$d still</string>
+    <string name="season_episode_short">S%1$d, E%2$d</string>
+    <string name="seasons_short">%1$dS</string>
+    <string name="episodes_short">%1$dEp</string>
+    <string name="videos_for_title">%1$s Videos</string>
+    <string name="no_videos_for_title">No videos found for %1$s</string>
 </resources>

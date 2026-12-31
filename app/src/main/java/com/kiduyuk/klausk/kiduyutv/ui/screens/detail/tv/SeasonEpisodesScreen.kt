@@ -268,7 +268,7 @@ private fun SeasonListItem(
             fontWeight = if (isSelected || isFocused) FontWeight.Bold else FontWeight.Normal
         )
         Text(
-            text = "${season.episodeCount} Episodes",
+            text = stringResource(R.string.episodes_count, season.episodeCount),
             style = MaterialTheme.typography.bodySmall,
             color = TextSecondary
         )
@@ -334,7 +334,7 @@ private fun EpisodeListItem(
             if (episode.stillPath != null) {
                 AsyncImage(
                     model = "${TmdbApiService.IMAGE_BASE_URL}${TmdbApiService.STILL_SIZE}${episode.stillPath}",
-                    contentDescription = "Episode ${episode.episodeNumber} still",
+                    contentDescription = stringResource(R.string.episode_number_still, episode.episodeNumber),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -379,7 +379,7 @@ private fun EpisodeListItem(
             )
 
             Text(
-                text = "S$seasonNumber, E${episode.episodeNumber}",
+                text = stringResource(R.string.season_episode_short, seasonNumber, episode.episodeNumber),
                 style = MaterialTheme.typography.bodySmall,
                 color = PrimaryRed,
                 fontWeight = FontWeight.Medium

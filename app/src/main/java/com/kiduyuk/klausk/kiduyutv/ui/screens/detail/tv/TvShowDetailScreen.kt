@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.BuildConfig
@@ -262,7 +263,7 @@ fun TvShowDetailScreen(
                                 if (tvShow.numberOfSeasons != null) {
                                     Text("·", color = TextSecondary, fontSize = 12.sp)
                                     Text(
-                                        text = "${tvShow.numberOfSeasons}S",
+                                        text = stringResource(R.string.seasons_short, tvShow.numberOfSeasons),
                                         color = TextSecondary,
                                         fontSize = 12.sp
                                     )
@@ -270,7 +271,7 @@ fun TvShowDetailScreen(
                                 if (tvShow.numberOfEpisodes != null) {
                                     Text("·", color = TextSecondary, fontSize = 12.sp)
                                     Text(
-                                        text = "${tvShow.numberOfEpisodes}Ep",
+                                        text = stringResource(R.string.episodes_short, tvShow.numberOfEpisodes),
                                         color = TextSecondary,
                                         fontSize = 12.sp
                                     )

@@ -152,7 +152,7 @@ fun VideosScreen(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "$title Videos",
+                    text = stringResource(R.string.videos_for_title, title),
                     style = MaterialTheme.typography.headlineMedium,
                     color = TextPrimary,
                     maxLines = 1,
@@ -180,7 +180,7 @@ fun VideosScreen(
                 uiState.videos.isEmpty() -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
-                            text = "No videos found for $title",
+                            text = stringResource(R.string.no_videos_for_title, title),
                             style = MaterialTheme.typography.bodyLarge,
                             color = TextPrimary
                         )

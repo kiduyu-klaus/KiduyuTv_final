@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.BuildConfig
@@ -257,7 +258,7 @@ fun MovieDetailScreen(
                                 if (movie.runtime != null) {
                                     Text("·", color = TextSecondary, fontSize = 12.sp)
                                     Text(
-                                        text = "${movie.runtime}m",
+                                        text = stringResource(R.string.runtime_minutes_short, movie.runtime),
                                         color = TextSecondary,
                                         fontSize = 12.sp
                                     )
