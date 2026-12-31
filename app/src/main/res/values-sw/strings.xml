@@ -217,4 +217,12 @@
     <string name="language_swahili">Kiswahili</string>
     <string name="language_system_default">Chaguo-msingi la mfumo</string>
     <string name="settings_section_language">Lugha</string>
+    <string name="language_portuguese">Kireno</string>
+    <string name="language_dutch">Kiholanzi</string>
+    <string name="language_german">Kijerumani</string>
+    <string name="language_filipino">Kifilipino</string>
+    <string name="language_polish">Kipolandi</string>
+    <string name="language_arabic">Kiarabu</string>
+    <string name="language_zulu">Kizulu</string>
+    <string name="language_indonesian">Kiindonesia</string>
 </resources>

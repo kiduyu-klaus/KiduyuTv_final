@@ -73,10 +73,14 @@ tag, updates the changelog and deploys Pages. Version comes from `VERSION`.
   built on `ComponentActivity`.
 - Picking a language calls `AppLocale.apply`, which persists the tag and
   recreates the activity. There is no in-place recomposition path.
-- Translations live in `values-es`, `values-fr`, `values-sw` and `values-hi` and
-  cover the settings and navigation surface; untranslated keys fall back to
-  English. Adding a language means a `values-<tag>/strings.xml` plus one
-  `AppLanguage` entry, and `AppLanguage.fromTag` falls back to `SYSTEM` for tags
-  it does not know.
+- Translations cover the settings and navigation surface (223 keys). Complete:
+  `values-es`, `values-fr`, `values-sw`, `values-hi`, `values-pt`, `values-de`,
+  `values-nl`, `values-id`, `values-fil`. Partial, settings and language picker
+  only: `values-ar`, `values-pl`, `values-zu` — the remaining keys fall back to
+  English until someone reviews the text. Adding a language means a
+  `values-<tag>/strings.xml` plus one `AppLanguage` entry; `AppLanguage.fromTag`
+  falls back to `SYSTEM` for tags it does not know.
+- The folder suffix must match the enum tag: `pt`, `nl`, `de`, `fil`, `pl`,
+  `ar`, `zu`, `id`.
 - Verify without Gradle: parse every `values-*/strings.xml`, and check that each
   translated key exists in the default file and keeps the same `%n$` specifiers.

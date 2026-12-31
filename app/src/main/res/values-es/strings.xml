@@ -217,4 +217,12 @@
     <string name="language_swahili">Suajili</string>
     <string name="language_system_default">Predeterminado del sistema</string>
     <string name="settings_section_language">Idioma</string>
+    <string name="language_portuguese">Portugués</string>
+    <string name="language_dutch">Neerlandés</string>
+    <string name="language_german">Alemán</string>
+    <string name="language_filipino">Filipino</string>
+    <string name="language_polish">Polaco</string>
+    <string name="language_arabic">Árabe</string>
+    <string name="language_zulu">Zulú</string>
+    <string name="language_indonesian">Indonesio</string>
 </resources>

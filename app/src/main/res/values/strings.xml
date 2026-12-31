@@ -698,4 +698,12 @@
     <string name="language_spanish">Spanish</string>
     <string name="language_french">French</string>
     <string name="language_hindi">Hindi</string>
+    <string name="language_portuguese">Portuguese</string>
+    <string name="language_dutch">Dutch</string>
+    <string name="language_german">German</string>
+    <string name="language_filipino">Filipino</string>
+    <string name="language_polish">Polish</string>
+    <string name="language_arabic">Arabic</string>
+    <string name="language_zulu">Zulu</string>
+    <string name="language_indonesian">Indonesian</string>
 </resources>

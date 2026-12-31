@@ -20,7 +20,15 @@ enum class AppLanguage(
     SWAHILI("sw", "Kiswahili", R.string.language_swahili),
     SPANISH("es", "Español", R.string.language_spanish),
     FRENCH("fr", "Français", R.string.language_french),
-    HINDI("hi", "हिन्दी", R.string.language_hindi);
+    HINDI("hi", "हिन्दी", R.string.language_hindi),
+    PORTUGUESE("pt", "Português", R.string.language_portuguese),
+    DUTCH("nl", "Nederlands", R.string.language_dutch),
+    GERMAN("de", "Deutsch", R.string.language_german),
+    FILIPINO("fil", "Filipino", R.string.language_filipino),
+    POLISH("pl", "Polski", R.string.language_polish),
+    ARABIC("ar", "العربية", R.string.language_arabic),
+    ZULU("zu", "isiZulu", R.string.language_zulu),
+    INDONESIAN("id", "Bahasa Indonesia", R.string.language_indonesian);
 
     companion object {
         /** Unknown or removed tags fall back to following the device. */

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings, navigation and shared top-bar strings. Untranslated
+     keys fall back to the default English resources. -->
+<resources>
+    <string name="medialist_screen_back">Wstecz</string>
+    <string name="medialistfilters_cancel">Anuluj</string>
+    <string name="mobilesettings_screen_account">Konto</string>
+    <string name="mobilesettings_screen_app_settings">Ustawienia aplikacji</string>
+    <string name="mobilesettings_screen_clear_cache">Wyczyść pamięć podręczną</string>
+    <string name="mobilesettings_screen_delete_account">Usuń konto</string>
+    <string name="mobilesettings_screen_done">Gotowe</string>
+    <string name="mobilesettings_screen_livetv">Telewizja na żywo</string>
+    <string name="mobilesettings_screen_playback">Odtwarzanie</string>
+    <string name="mobilesettings_screen_privacy_options">Opcje prywatności</string>
+    <string name="mobilesettings_screen_restart_now">Uruchom ponownie</string>
+    <string name="mobilesettings_screen_sign_out_2">Wyloguj się</string>
+    <string name="mobilesettings_screen_trakt_tv">Trakt.tv</string>
+    <string name="mobilesettings_screen_updates">Aktualizacje</string>
+    <string name="mobilesettings_screen_watch_an_ad">Obejrzyj reklamę</string>
+    <string name="my_list">Moja lista</string>
+    <string name="search">Szukaj</string>
+    <string name="settings">Ustawienia</string>
+    <string name="settings_screen_view_profile">Zobacz profil</string>
+    <string name="settings_section_account">Konto</string>
+    <string name="settings_section_app_information">Informacje o aplikacji</string>
+    <string name="settings_section_app_settings">Ustawienia aplikacji</string>
+    <string name="settings_section_app_version">Wersja aplikacji</string>
+    <string name="settings_section_live_tv">Telewizja na żywo</string>
+    <string name="settings_section_logcat">Logcat</string>
+    <string name="settings_section_playback">Odtwarzanie</string>
+    <string name="settings_section_trakt">Trakt.tv</string>
+    <string name="topbar_no_new_notifications">Brak nowych powiadomień</string>
+    <string name="topbar_notifications">Powiadomienia</string>
+    <string name="track_close">Zamknij</string>
+    <string name="traktprofile_screen_go_back">Wstecz</string>
+    <string name="language_dialog_title">Język aplikacji</string>
+    <string name="language_english">Angielski</string>
+    <string name="language_follow_device">Użyj języka urządzenia</string>
+    <string name="language_french">Francuski</string>
+    <string name="language_hindi">Hindi</string>
+    <string name="language_screen_description">Wybierz język menu, ustawień i przycisków.</string>
+    <string name="language_spanish">Hiszpański</string>
+    <string name="language_swahili">Suahili</string>
+    <string name="language_system_default">Domyślny systemowy</string>
+    <string name="settings_section_language">Język</string>
+    <string name="language_portuguese">Portugalski</string>
+    <string name="language_dutch">Niderlandzki</string>
+    <string name="language_german">Niemiecki</string>
+    <string name="language_filipino">Filipiński</string>
+    <string name="language_polish">Polski</string>
+    <string name="language_arabic">Polski</string>
+    <string name="language_zulu">Zulu</string>
+    <string name="language_indonesian">Indonezyjski</string>
+</resources>

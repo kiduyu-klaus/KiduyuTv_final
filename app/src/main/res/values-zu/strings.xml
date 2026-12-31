@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings, navigation and shared top-bar strings. Untranslated
+     keys fall back to the default English resources. -->
+<resources>
+    <string name="medialist_screen_back">Emuva</string>
+    <string name="medialistfilters_cancel">Khansela</string>
+    <string name="mobilesettings_screen_account">I-akhawunti</string>
+    <string name="mobilesettings_screen_app_settings">Izilungiselelo zohlelo</string>
+    <string name="mobilesettings_screen_clear_cache">Sula i-cache</string>
+    <string name="mobilesettings_screen_delete_account">Susa i-akhawunti</string>
+    <string name="mobilesettings_screen_done">Kwenziwe</string>
+    <string name="mobilesettings_screen_livetv">i-TV ebukhoma</string>
+    <string name="mobilesettings_screen_playback">Ukudlala</string>
+    <string name="mobilesettings_screen_privacy_options">Izinketho zobumfihlo</string>
+    <string name="mobilesettings_screen_restart_now">Qala kabusha manje</string>
+    <string name="mobilesettings_screen_sign_out_2">Phuma</string>
+    <string name="mobilesettings_screen_trakt_tv">Trakt.tv</string>
+    <string name="mobilesettings_screen_updates">Izibuyekezo</string>
+    <string name="mobilesettings_screen_watch_an_ad">Buka isikhangiso</string>
+    <string name="my_list">Uhlu lwami</string>
+    <string name="search">Sesha</string>
+    <string name="settings">Izilungiselelo</string>
+    <string name="settings_screen_view_profile">Buka iphrofayela</string>
+    <string name="settings_section_account">I-akhawunti</string>
+    <string name="settings_section_app_information">Imininingwane yohlelo</string>
+    <string name="settings_section_app_settings">Izilungiselelo zohlelo</string>
+    <string name="settings_section_app_version">Inguqulo yohlelo</string>
+    <string name="settings_section_live_tv">i-TV ebukhoma</string>
+    <string name="settings_section_logcat">Logcat</string>
+    <string name="settings_section_playback">Ukudlala</string>
+    <string name="settings_section_trakt">Trakt.tv</string>
+    <string name="topbar_no_new_notifications">Azikho izaziso ezintsha</string>
+    <string name="topbar_notifications">Izaziso</string>
+    <string name="track_close">Vala</string>
+    <string name="traktprofile_screen_go_back">Emuva</string>
+    <string name="language_dialog_title">Ulimi lohlelo</string>
+    <string name="language_english">isiNgisi</string>
+    <string name="language_follow_device">Landela ulimi lwedivayisi</string>
+    <string name="language_french">isiFulentshi</string>
+    <string name="language_hindi">isiHindi</string>
+    <string name="language_screen_description">Khetha ulimi lwamamenyu, izilungiselelo nezinkinobho.</string>
+    <string name="language_spanish">iSpeyini</string>
+    <string name="language_swahili">isiSwahili</string>
+    <string name="language_system_default">Okumisiwe kohlelo</string>
+    <string name="settings_section_language">Ulimi</string>
+    <string name="language_portuguese">isiPutukezi</string>
+    <string name="language_dutch">isiDashi</string>
+    <string name="language_german">isiJalimane</string>
+    <string name="language_filipino">isiFilipino</string>
+    <string name="language_polish">isiPolish</string>
+    <string name="language_arabic">isiZulu</string>
+    <string name="language_zulu">isi-Arabhu</string>
+    <string name="language_indonesian">isi-Indonesia</string>
+</resources>

@@ -217,4 +217,12 @@
     <string name="language_swahili">Swahili</string>
     <string name="language_system_default">Langue du système</string>
     <string name="settings_section_language">Langue</string>
+    <string name="language_portuguese">Portugais</string>
+    <string name="language_dutch">Néerlandais</string>
+    <string name="language_german">Allemand</string>
+    <string name="language_filipino">Filipino</string>
+    <string name="language_polish">Polonais</string>
+    <string name="language_arabic">Arabe</string>
+    <string name="language_zulu">Zoulou</string>
+    <string name="language_indonesian">Indonésien</string>
 </resources>
