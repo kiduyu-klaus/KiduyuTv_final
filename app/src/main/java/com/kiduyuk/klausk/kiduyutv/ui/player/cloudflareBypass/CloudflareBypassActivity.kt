@@ -388,7 +388,7 @@ class CloudflareBypassActivity : AppCompatActivity() {
             Log.w(TAG, "Challenge did not solve within ${timeoutMs}ms")
             setStatus("Cloudflare challenge timed out. Tap retry or close.", isError = true)
             if (::headerStatusView.isInitialized) {
-                headerStatusView.text = "Timed out — close and try again"
+                headerStatusView.text = getString(R.string.cloudflarebypass_activity_timed_out_close_and_try_again)
             }
             if (::timeoutProgress.isInitialized) timeoutProgress.progress = 0
         }
@@ -523,23 +523,23 @@ class CloudflareBypassActivity : AppCompatActivity() {
         // are delivered as Toasts instead of occupying a footer.
         val shield = ImageView(this).apply {
             setImageResource(R.drawable.ic_shield_gold)
-            contentDescription = "Cloudflare security"
+            contentDescription = getString(R.string.cloudflarebypass_activity_cloudflare_security)
             scaleType = ImageView.ScaleType.CENTER_INSIDE
         }
         val hourglass = ImageView(this).apply {
             setImageResource(R.drawable.ic_hourglass)
-            contentDescription = "Waiting"
+            contentDescription = getString(R.string.cloudflarebypass_activity_waiting)
             scaleType = ImageView.ScaleType.CENTER_INSIDE
         }
         backButton = ImageButton(this).apply {
             setImageResource(R.drawable.ic_arrow_back)
             setBackgroundColor(0x00000000)
             setColorFilter(0xFFFFFFFF.toInt())
-            contentDescription = "Close"
+            contentDescription = getString(R.string.track_close)
             setOnClickListener { finishWithCancel() }
         }
         titleView = TextView(this).apply {
-            text = "Cloudflare Bypass"
+            text = getString(R.string.cloudflarebypass_activity_cloudflare_bypass)
             setTextColor(0xFFF4F3FA.toInt())
             textSize = 22f
             typeface = android.graphics.Typeface.DEFAULT_BOLD
@@ -548,7 +548,7 @@ class CloudflareBypassActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         headerStatusView = TextView(this).apply {
-            text = "Waiting for cookies…"
+            text = getString(R.string.cloudflarebypass_activity_waiting_for_cookies)
             setTextColor(0xFFB8B6C8.toInt())
             textSize = 16f
             maxLines = 1
@@ -556,7 +556,7 @@ class CloudflareBypassActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         headerDescriptionView = TextView(this).apply {
-            text = "Solve any CAPTCHA shown below. The dialog will close automatically once done."
+            text = getString(R.string.cloudflarebypass_activity_solve_any_captcha_shown_below_the_dialog)
             setTextColor(0xFF77758A.toInt())
             textSize = 13f
             maxLines = 2

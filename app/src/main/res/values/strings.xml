@@ -176,4 +176,10 @@
     <string name="mobilemedialist_screen_sort">Sort</string>
     <string name="mobilemedialist_screen_error_loading_content">Error loading content</string>
     <string name="mobilemedialist_screen_clear_search">Clear search</string>
+    <string name="cloudflarebypass_activity_timed_out_close_and_try_again">Timed out — close and try again</string>
+    <string name="cloudflarebypass_activity_cloudflare_security">Cloudflare security</string>
+    <string name="cloudflarebypass_activity_waiting">Waiting</string>
+    <string name="cloudflarebypass_activity_cloudflare_bypass">Cloudflare Bypass</string>
+    <string name="cloudflarebypass_activity_waiting_for_cookies">Waiting for cookies…</string>
+    <string name="cloudflarebypass_activity_solve_any_captcha_shown_below_the_dialog">Solve any CAPTCHA shown below. The dialog will close automatically once done.</string>
 </resources>
