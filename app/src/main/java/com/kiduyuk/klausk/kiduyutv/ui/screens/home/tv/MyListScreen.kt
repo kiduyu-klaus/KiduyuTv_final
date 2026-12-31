@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.api.ApiClient
@@ -815,7 +816,7 @@ fun MyListScreen(
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                             ) {
-                                Text("Fetch Watched History")
+                                Text(context.getString(R.string.mylist_screen_fetch_watched_history))
                             }
                         }
                     }
@@ -1064,17 +1065,17 @@ private fun WatchedFooter(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Couldn't load more watched items",
+                        text = stringResource(R.string.mylist_screen_couldn_t_load_more_watched_items),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
                     Button(onClick = onLoadMore) {
-                        Text("Retry")
+                        Text(stringResource(R.string.no_streams_retry))
                     }
                 }
             }
             hasMore -> Text(
-                text = "Continuing to load watched history…",
+                text = stringResource(R.string.mylist_screen_continuing_to_load_watched_history),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )

@@ -133,7 +133,7 @@ fun MoviesScreen(
                     // Content Row for Now Playing Movies.
                     if (uiState.nowPlayingMovies.isNotEmpty()) {
                         ContentRow(
-                            title = "Now Playing",
+                            title = context.getString(R.string.mobilemovies_screen_now_playing),
                             items = uiState.nowPlayingMovies,
                             onItemFocus = { movie -> viewModel.onItemSelected(movie) },
                             onItemClick = { movie -> onMovieClick(movie.id) }
@@ -152,7 +152,7 @@ fun MoviesScreen(
                         val movieHistory = uiState.continueWatching.filter { !it.isTv }
                         if (movieHistory.isNotEmpty()) {
                             ContentRow(
-                                title = "Continue Watching",
+                                title = context.getString(R.string.continue_watching),
                                 items = movieHistory,
                                 onItemFocus = { historyItem -> viewModel.onItemSelected(historyItem) },
                                 onItemClick = { historyItem -> onMovieClick(historyItem.id) }
@@ -193,7 +193,7 @@ fun MoviesScreen(
                     // Content Row for Movies Trending This Week.
                     if (uiState.trendingMoviesThisWeek.isNotEmpty()) {
                         ContentRow(
-                            title = "Movies Trending This Week",
+                            title = context.getString(R.string.home_screen_movies_trending_this_week),
                             items = uiState.trendingMoviesThisWeek,
                             onItemFocus = { movie -> viewModel.onItemSelected(movie) },
                             onItemClick = { movie -> onMovieClick(movie.id) }
@@ -212,7 +212,7 @@ fun MoviesScreen(
                     // Content Row for Top Rated Movies
                     if (uiState.latestMovies.isNotEmpty()) {
                         ContentRow(
-                            title = "Top Rated Movies",
+                            title = context.getString(R.string.home_screen_top_rated_movies),
                             items = uiState.latestMovies,
                             onItemFocus = { movie -> viewModel.onItemSelected(movie) },
                             onItemClick = { movie -> onMovieClick(movie.id) }
@@ -228,7 +228,7 @@ fun MoviesScreen(
                     // Content Row for 2026 Oscar winners
                     if (uiState.oscarWinners2026.isNotEmpty()) {
                         ContentRow(
-                            title = "2026 Oscar winners",
+                            title = context.getString(R.string.home_screen_2026_oscar_winners),
                             items = uiState.oscarWinners2026,
                             onItemFocus = { movie -> viewModel.onItemSelected(movie) },
                             onItemClick = { movie -> onMovieClick(movie.id) }
@@ -244,7 +244,7 @@ fun MoviesScreen(
                     // Content Row for Hallmark Movies
                     if (uiState.hallmarkMovies.isNotEmpty()) {
                         ContentRow(
-                            title = "Hallmark Movies",
+                            title = context.getString(R.string.mobilemovies_screen_hallmark_movies),
                             items = uiState.hallmarkMovies,
                             onItemFocus = { movie -> viewModel.onItemSelected(movie) },
                             onItemClick = { movie -> onMovieClick(movie.id) }
@@ -262,7 +262,7 @@ fun MoviesScreen(
                     // Content Row for Movies Based on True Stories
                     if (uiState.trueStoryMovies.isNotEmpty()) {
                         ContentRow(
-                            title = "Movies Based on True Stories",
+                            title = context.getString(R.string.home_screen_movies_based_on_true_stories),
                             items = uiState.trueStoryMovies,
                             onItemFocus = { movie -> viewModel.onItemSelected(movie) },
                             onItemClick = { movie -> onMovieClick(movie.id) }
@@ -278,7 +278,7 @@ fun MoviesScreen(
                     // Content Row for Best movie classics
                     if (uiState.bestClassics.isNotEmpty()) {
                         ContentRow(
-                            title = "Best movie classics",
+                            title = context.getString(R.string.home_screen_best_movie_classics),
                             items = uiState.bestClassics,
                             onItemFocus = { movie -> viewModel.onItemSelected(movie) },
                             onItemClick = { movie -> onMovieClick(movie.id) }
@@ -294,7 +294,7 @@ fun MoviesScreen(
                     // Content Row for CIA & Mossad Spies
                     if (uiState.spyMovies.isNotEmpty()) {
                         ContentRow(
-                            title = "CIA & Mossad Spies",
+                            title = context.getString(R.string.home_screen_cia_mossad_spies),
                             items = uiState.spyMovies,
                             onItemFocus = { movie -> viewModel.onItemSelected(movie) },
                             onItemClick = { movie -> onMovieClick(movie.id) }
@@ -310,7 +310,7 @@ fun MoviesScreen(
                     // Content Row for Jason Statham Movies
                     if (uiState.stathamMovies.isNotEmpty()) {
                         ContentRow(
-                            title = "Jason Statham Movies",
+                            title = context.getString(R.string.home_screen_jason_statham_movies),
                             items = uiState.stathamMovies,
                             onItemFocus = { movie -> viewModel.onItemSelected(movie) },
                             onItemClick = { movie -> onMovieClick(movie.id) }
@@ -328,7 +328,7 @@ fun MoviesScreen(
                     // Content Row for Time Travel Movies
                     if (uiState.timeTravelMovies.isNotEmpty()) {
                         ContentRow(
-                            title = "Time Travel Movies",
+                            title = context.getString(R.string.home_screen_time_travel_movies),
                             items = uiState.timeTravelMovies,
                             onItemFocus = { movie -> viewModel.onItemSelected(movie) },
                             onItemClick = { movie -> onMovieClick(movie.id) }
@@ -346,7 +346,7 @@ fun MoviesScreen(
                     // Content Row for Christian Movies
                     if (uiState.christianMovies.isNotEmpty()) {
                         ContentRow(
-                            title = "Christian Movies",
+                            title = context.getString(R.string.mobilemovies_screen_christian_movies),
                             items = uiState.christianMovies,
                             onItemFocus = { movie -> viewModel.onItemSelected(movie) },
                             onItemClick = { movie -> onMovieClick(movie.id) }
@@ -362,7 +362,7 @@ fun MoviesScreen(
                     // Content Row for Movies from the Bible
                     if (uiState.bibleMovies.isNotEmpty()) {
                         ContentRow(
-                            title = "Movies from the Bible",
+                            title = context.getString(R.string.mobilemovies_screen_movies_from_the_bible),
                             items = uiState.bibleMovies,
                             onItemFocus = { movie -> viewModel.onItemSelected(movie) },
                             onItemClick = { movie -> onMovieClick(movie.id) }
@@ -378,7 +378,7 @@ fun MoviesScreen(
                     // Content Row for Doctor Who Specials
                     if (uiState.doctorWhoSpecials.isNotEmpty()) {
                         ContentRow(
-                            title = "Doctor Who Specials",
+                            title = context.getString(R.string.mobilemovies_screen_doctor_who_specials),
                             items = uiState.doctorWhoSpecials,
                             onItemFocus = { movie -> viewModel.onItemSelected(movie) },
                             onItemClick = { movie -> onMovieClick(movie.id) }

@@ -104,6 +104,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -441,24 +442,24 @@ fun LiveTvScreen(
             val channelToConfirm = favoriteChannelToConfirm!!
             AlertDialog(
                 onDismissRequest = { favoriteChannelToConfirm = null },
-                title = { Text(text = "Add to favorites?") },
+                title = { Text(text = context.getString(R.string.mobilelivetv_screen_add_to_favorites)) },
                 text = { Text(text = "Add ${channelToConfirm.name} to your favorites?") },
                 confirmButton = {
                     TextButton(onClick = {
                         if (viewModel.isFavorite(channelToConfirm)) {
-                            Toast.makeText(context, "Already in favorites", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.mobilelivetv_screen_already_in_favorites), Toast.LENGTH_SHORT).show()
                         } else {
                             viewModel.addFavorite(channelToConfirm)
-                            Toast.makeText(context, "Added to favorites", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.iptvplayer_activity_added_to_favorites), Toast.LENGTH_SHORT).show()
                         }
                         favoriteChannelToConfirm = null
                     }) {
-                        Text("Add")
+                        Text(context.getString(R.string.iptvplayer_activity_add))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { favoriteChannelToConfirm = null }) {
-                        Text("Cancel")
+                        Text(context.getString(R.string.medialistfilters_cancel))
                     }
                 }
             )
@@ -468,7 +469,7 @@ fun LiveTvScreen(
             val channelToConfirm = scrapedChannelToConfirm!!
             AlertDialog(
                 onDismissRequest = { scrapedChannelToConfirm = null },
-                title = { Text(text = "Add to My Scraped Channels?") },
+                title = { Text(text = context.getString(R.string.mobilelivetv_screen_add_to_my_scraped_channels)) },
                 text = {
                     Text(
                         text = "Add ${channelToConfirm.name} so it is available in My Channels?"
@@ -477,19 +478,19 @@ fun LiveTvScreen(
                 confirmButton = {
                     TextButton(onClick = {
                         if (viewModel.isScrapedChannel(channelToConfirm)) {
-                            Toast.makeText(context, "Already in My Scraped Channels", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.mobilelivetv_screen_already_in_my_scraped_channels), Toast.LENGTH_SHORT).show()
                         } else {
                             viewModel.addScrapedChannel(channelToConfirm)
-                            Toast.makeText(context, "Added to My Scraped Channels", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.mobilelivetv_screen_added_to_my_scraped_channels), Toast.LENGTH_SHORT).show()
                         }
                         scrapedChannelToConfirm = null
                     }) {
-                        Text("Add")
+                        Text(context.getString(R.string.iptvplayer_activity_add))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { scrapedChannelToConfirm = null }) {
-                        Text("Cancel")
+                        Text(context.getString(R.string.medialistfilters_cancel))
                     }
                 }
             )
@@ -499,21 +500,21 @@ fun LiveTvScreen(
             val eventToConfirm = liveSportsToConfirm!!
             AlertDialog(
                 onDismissRequest = { liveSportsToConfirm = null },
-                title = { Text("Add to My Live Sports?") },
+                title = { Text(context.getString(R.string.mobilelivetv_screen_add_to_my_live_sports)) },
                 text = { Text("Add ${eventToConfirm.name} so it is available in My Channels?") },
                 confirmButton = {
                     TextButton(onClick = {
                         if (viewModel.isFavoriteLiveSport(eventToConfirm)) {
-                            Toast.makeText(context, "Already in My Live Sports", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.mobilelivetv_screen_already_in_my_live_sports), Toast.LENGTH_SHORT).show()
                         } else {
                             viewModel.addFavoriteLiveSport(eventToConfirm)
-                            Toast.makeText(context, "Added to My Live Sports", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.mobilelivetv_screen_added_to_my_live_sports), Toast.LENGTH_SHORT).show()
                         }
                         liveSportsToConfirm = null
-                    }) { Text("Add") }
+                    }) { Text(context.getString(R.string.iptvplayer_activity_add)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { liveSportsToConfirm = null }) { Text("Cancel") }
+                    TextButton(onClick = { liveSportsToConfirm = null }) { Text(context.getString(R.string.medialistfilters_cancel)) }
                 }
             )
         }
@@ -526,7 +527,7 @@ fun LiveTvScreen(
                     .padding(16.dp),
                 action = {
                     TextButton(onClick = { scheduleViewModel.loadSchedule(forceRefresh = true) }) {
-                        Text("Retry", color = PrimaryRed)
+                        Text(context.getString(R.string.no_streams_retry), color = PrimaryRed)
                     }
                 }
             ) {
@@ -548,7 +549,7 @@ private fun ScheduleLoadingDialog() {
         onDismissRequest = {},
         title = {
             Text(
-                text = "Loading schedule",
+                text = stringResource(R.string.livetv_screen_loading_schedule),
                 color = TextPrimary,
                 style = MaterialTheme.typography.titleLarge
             )
@@ -565,7 +566,7 @@ private fun ScheduleLoadingDialog() {
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 Text(
-                    text = "Fetching the latest events and available channels…",
+                    text = stringResource(R.string.livetv_screen_fetching_the_latest_events_and_available),
                     color = TextSecondary,
                     style = MaterialTheme.typography.bodyLarge
                 )
@@ -690,7 +691,7 @@ private fun DaddyLiveTabContent(
             ) {
                 LottieLoadingView(size = 300.dp)
                 Text(
-                    text = "Loading DaddyLive channels…",
+                    text = stringResource(R.string.mobilelivetv_screen_loading_daddylive_channels),
                     color = TextPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Medium
@@ -718,7 +719,7 @@ private fun DaddyLiveTabContent(
                     onClick = onScrape,
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryRed)
                 ) {
-                    Text("Scrape Channels")
+                    Text(stringResource(R.string.mobilelivetv_screen_scrape_channels))
                 }
             }
         }
@@ -743,7 +744,7 @@ private fun DaddyLiveTabContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "DaddyLive",
+                        text = stringResource(R.string.livetv_screen_daddylive),
                         color = TextPrimary,
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold
@@ -842,7 +843,7 @@ private fun DaddyLiveSearchField(
         ) {
             Icon(
                 imageVector = Icons.Default.Search,
-                contentDescription = "Search DaddyLive channels",
+                contentDescription = stringResource(R.string.livetv_screen_search_daddylive_channels),
                 tint = if (isFocused) PrimaryRed else TextSecondary,
                 modifier = Modifier.size(24.dp)
             )
@@ -873,7 +874,7 @@ private fun DaddyLiveSearchField(
                 decorationBox = { innerTextField ->
                     if (query.isEmpty()) {
                         Text(
-                            text = "Search DaddyLive channels...",
+                            text = stringResource(R.string.mobilelivetv_screen_search_daddylive_channels),
                             color = TextSecondary,
                             fontSize = 16.sp
                         )
@@ -885,7 +886,7 @@ private fun DaddyLiveSearchField(
                 IconButton(onClick = onClear) {
                     Icon(
                         imageVector = Icons.Default.Clear,
-                        contentDescription = "Clear DaddyLive search",
+                        contentDescription = stringResource(R.string.livetv_screen_clear_daddylive_search),
                         tint = TextSecondary
                     )
                 }
@@ -1049,9 +1050,9 @@ private fun FavoriteChannelsTabContent(
                 Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Icon(Icons.Default.SportsSoccer, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(64.dp))
                     Spacer(Modifier.height(16.dp))
-                    Text("No Live Sports favorites yet", color = TextPrimary)
+                    Text(stringResource(R.string.livetv_screen_no_live_sports_favorites_yet), color = TextPrimary)
                     Spacer(Modifier.height(8.dp))
-                    Text("Long-press a Live Sports event to add it here.", color = TextSecondary)
+                    Text(stringResource(R.string.livetv_screen_long_press_a_live_sports_event_to_add_it), color = TextSecondary)
                 }
             } else {
                 LazyVerticalGrid(columns = GridCells.Fixed(4), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -1147,7 +1148,7 @@ private fun ChannelsHeader(
         ) {
             Column {
                 Text(
-                    text = "Live Channels",
+                    text = stringResource(R.string.livetv_screen_live_channels),
                     color = Color.White,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold
@@ -1212,7 +1213,7 @@ private fun ChannelsSearchField(
         ) {
             Icon(
                 imageVector = Icons.Default.Search,
-                contentDescription = "Search",
+                contentDescription = stringResource(R.string.search),
                 tint = if (isFocused) PrimaryRed else TextSecondary,
                 modifier = Modifier.size(24.dp)
             )
@@ -1235,7 +1236,7 @@ private fun ChannelsSearchField(
                 decorationBox = { innerTextField ->
                     if (query.isEmpty()) {
                         Text(
-                            text = "Search channels...",
+                            text = stringResource(R.string.livetv_screen_search_channels),
                             color = TextSecondary,
                             fontSize = 16.sp
                         )
@@ -1248,7 +1249,7 @@ private fun ChannelsSearchField(
                 IconButton(onClick = onClear) {
                     Icon(
                         imageVector = Icons.Default.Clear,
-                        contentDescription = "Clear",
+                        contentDescription = stringResource(R.string.mobilesearch_screen_clear),
                         tint = TextSecondary
                     )
                 }
@@ -1283,7 +1284,7 @@ private fun EmptyChannelsView(
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "No Channels Found",
+            text = stringResource(R.string.livetv_screen_no_channels_found),
             style = MaterialTheme.typography.titleMedium,
             color = TextPrimary
         )
@@ -1313,7 +1314,7 @@ private fun EmptyChannelsView(
             ) {
                 Icon(Icons.Default.Clear, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Clear Search")
+                Text(stringResource(R.string.livetv_screen_clear_search))
             }
         }
     }
@@ -1403,13 +1404,13 @@ private fun EmptyScheduleView(
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "No Schedule Available",
+            text = stringResource(R.string.livetv_screen_no_schedule_available),
             style = MaterialTheme.typography.titleMedium,
             color = TextPrimary
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Unable to load the schedule. Please check your connection.",
+            text = stringResource(R.string.livetv_screen_unable_to_load_the_schedule_please_check),
             style = MaterialTheme.typography.bodyMedium,
             color = TextSecondary
         )
@@ -1428,7 +1429,7 @@ private fun EmptyScheduleView(
         ) {
             Icon(Icons.Default.Refresh, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Retry")
+            Text(stringResource(R.string.no_streams_retry))
         }
     }
 }
@@ -1649,7 +1650,7 @@ private fun EventItem(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Available Channels",
+                        text = stringResource(R.string.livetv_screen_available_channels),
                         style = MaterialTheme.typography.labelMedium,
                         color = TextSecondary,
                         fontWeight = FontWeight.Medium
@@ -1794,7 +1795,7 @@ private fun CountryCategoriesContent(
         ) {
             Column {
                 Text(
-                    text = "Live TV by Country",
+                    text = stringResource(R.string.livetv_screen_live_tv_by_country),
                     color = Color.White,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold
@@ -1806,7 +1807,7 @@ private fun CountryCategoriesContent(
                 )
             }
             SearchButton(
-                label = "Search Countries",
+                label = stringResource(R.string.livetv_screen_search_countries),
                 onClick = {
                     isCountrySearchVisible = !isCountrySearchVisible
                     if (!isCountrySearchVisible) countrySearchQuery = ""
@@ -1909,7 +1910,7 @@ private fun SearchButton(
         ) {
             Icon(
                 imageVector = Icons.Default.Search,
-                contentDescription = "Search",
+                contentDescription = stringResource(R.string.search),
                 tint = Color.White
             )
             Text(
@@ -2029,7 +2030,7 @@ private fun SearchContent(
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Text(
-                    text = "\u2190 Back",
+                    text = stringResource(R.string.livetv_screen_u2190_back),
                     color = Color.White,
                     fontSize = 14.sp
                 )
@@ -2038,7 +2039,7 @@ private fun SearchContent(
             Spacer(modifier = Modifier.width(16.dp))
 
             Text(
-                text = "Search Channels",
+                text = stringResource(R.string.livetv_screen_search_channels_2),
                 color = Color.White,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold
@@ -2095,7 +2096,7 @@ private fun SearchContent(
                         fontSize = 16.sp
                     )
                     Text(
-                        text = "Try a different search term",
+                        text = stringResource(R.string.livetv_screen_try_a_different_search_term),
                         color = TextSecondary.copy(alpha = 0.7f),
                         fontSize = 14.sp
                     )
@@ -2178,7 +2179,7 @@ private fun SearchInputField(
         ) {
             Icon(
                 imageVector = Icons.Default.Search,
-                contentDescription = "Search",
+                contentDescription = stringResource(R.string.search),
                 tint = if (isFocused) PrimaryRed else TextSecondary,
                 modifier = Modifier.size(24.dp)
             )
@@ -2217,7 +2218,7 @@ private fun SearchInputField(
                 decorationBox = { innerTextField ->
                     if (query.isEmpty()) {
                         Text(
-                            text = "Type channel name to search...",
+                            text = stringResource(R.string.livetv_screen_type_channel_name_to_search),
                             color = TextSecondary,
                             fontSize = 16.sp
                         )
@@ -2230,7 +2231,7 @@ private fun SearchInputField(
                 IconButton(onClick = onClear) {
                     Icon(
                         imageVector = Icons.Default.Clear,
-                        contentDescription = "Clear",
+                        contentDescription = stringResource(R.string.mobilesearch_screen_clear),
                         tint = TextSecondary
                     )
                 }
@@ -2344,7 +2345,7 @@ private fun CountryPlaylistChoicesContent(
             Button(
                 onClick = onBackClick,
                 modifier = Modifier.focusRequester(backFocusRequester)
-            ) { Text("← Countries") }
+            ) { Text(stringResource(R.string.mobilelivetv_screen_countries)) }
             Spacer(Modifier.width(16.dp))
             Column {
                 Text(
@@ -2354,7 +2355,7 @@ private fun CountryPlaylistChoicesContent(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Choose a country or regional playlist",
+                    text = stringResource(R.string.livetv_screen_choose_a_country_or_regional_playlist),
                     color = TextSecondary
                 )
             }
@@ -2458,7 +2459,7 @@ private fun ChannelsContent(
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Text(
-                    text = "\u2190 Back",
+                    text = context.getString(R.string.livetv_screen_u2190_back),
                     color = Color.White,
                     fontSize = 14.sp
                 )
@@ -2489,7 +2490,7 @@ private fun ChannelsContent(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No channels in this category",
+                    text = context.getString(R.string.livetv_screen_no_channels_in_this_category),
                     color = TextSecondary,
                     fontSize = 16.sp
                 )
@@ -2678,7 +2679,7 @@ private fun ErrorContent(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Error loading playlist",
+                text = stringResource(R.string.livetv_screen_error_loading_playlist),
                 color = Color.White,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
@@ -2706,7 +2707,7 @@ private fun ErrorContent(
                     .padding(horizontal = 24.dp, vertical = 12.dp)
             ) {
                 Text(
-                    text = "Retry",
+                    text = stringResource(R.string.no_streams_retry),
                     color = Color.White,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium

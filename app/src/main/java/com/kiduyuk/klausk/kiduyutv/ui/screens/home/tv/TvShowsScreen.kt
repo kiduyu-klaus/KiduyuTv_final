@@ -131,7 +131,7 @@ fun TvShowsScreen(
                 ) {
                     // Content Row for Trending TV Shows.
                     ContentRow(
-                        title = "Trending TV Shows",
+                        title = context.getString(R.string.tvshows_screen_trending_tv_shows),
                         items = uiState.trendingTvShows,
                         initialFocusRequester = firstItemFocusRequester,
                         onItemFocus = { tvShow -> viewModel.onItemSelected(tvShow) },
@@ -148,7 +148,7 @@ fun TvShowsScreen(
                     val tvHistory = uiState.continueWatching.filter { it.isTv }
                     if (tvHistory.isNotEmpty()) {
                         ContentRow(
-                            title = "Continue Watching",
+                            title = context.getString(R.string.continue_watching),
                             items = tvHistory,
                             onItemFocus = { historyItem -> viewModel.onItemSelected(historyItem) },
                             onItemClick = { historyItem -> onTvShowClick(historyItem.id) }
@@ -174,7 +174,7 @@ fun TvShowsScreen(
 
                     // Content Row for Top Rated TV Shows.
                     ContentRow(
-                        title = "Top Rated TV Shows",
+                        title = context.getString(R.string.home_screen_top_rated_tv_shows),
                         items = uiState.topTvShows,
                         onItemFocus = { tvShow -> viewModel.onItemSelected(tvShow) },
                         onItemClick = { tvShow -> onTvShowClick(tvShow.id) } // Handle TV show click.
@@ -191,7 +191,7 @@ fun TvShowsScreen(
                     // Content Row for Best Sitcoms Ever
                     if (uiState.bestSitcoms.isNotEmpty()) {
                         ContentRow(
-                            title = "Best Sitcoms Ever",
+                            title = context.getString(R.string.home_screen_best_sitcoms_ever),
                             items = uiState.bestSitcoms,
                             onItemFocus = { tvShow -> viewModel.onItemSelected(tvShow) },
                             onItemClick = { tvShow -> onTvShowClick(tvShow.id) }
@@ -207,7 +207,7 @@ fun TvShowsScreen(
                     // Content Row for Time Travel TV Shows
                     if (uiState.timeTravelTvShows.isNotEmpty()) {
                         ContentRow(
-                            title = "Time Travel TV Shows",
+                            title = context.getString(R.string.home_screen_time_travel_tv_shows),
                             items = uiState.timeTravelTvShows,
                             onItemFocus = { tvShow -> viewModel.onItemSelected(tvShow) },
                             onItemClick = { tvShow -> onTvShowClick(tvShow.id) }
@@ -223,7 +223,7 @@ fun TvShowsScreen(
                     // Content Row for Christian TV Shows
                     if (uiState.christianTvShows.isNotEmpty()) {
                         ContentRow(
-                            title = "Christian TV Shows",
+                            title = context.getString(R.string.mobiletvshows_screen_christian_tv_shows),
                             items = uiState.christianTvShows,
                             onItemFocus = { tvShow -> viewModel.onItemSelected(tvShow) },
                             onItemClick = { tvShow -> onTvShowClick(tvShow.id) }
