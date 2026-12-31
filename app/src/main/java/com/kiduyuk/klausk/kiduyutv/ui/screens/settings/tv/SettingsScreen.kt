@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -96,6 +97,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
@@ -242,10 +244,10 @@ fun SettingsScreen(
                         onSignOutClick = {
                             QuitDialog(
                                 context = context,
-                                title = "Sign Out?",
-                                message = "Are you sure you want to sign out of your account?",
-                                positiveButtonText = "Sign Out",
-                                negativeButtonText = "Cancel",
+                                title = context.getString(R.string.mobilesettings_screen_sign_out),
+                                message = context.getString(R.string.mobilesettings_screen_are_you_sure_you_want_to_sign_out_of_your),
+                                positiveButtonText = context.getString(R.string.mobilesettings_screen_sign_out_2),
+                                negativeButtonText = context.getString(R.string.medialistfilters_cancel),
                                 lottieAnimRes = R.raw.exit,
                                 onNo = {},
                                 onYes = {
@@ -272,10 +274,10 @@ fun SettingsScreen(
                         onClearCacheClick = {
                             QuitDialog(
                                 context = context,
-                                title = "Clear Cache?",
-                                message = "Are you sure you want to clear the app cache? This will free up space but may slow down initial loading.",
-                                positiveButtonText = "Clear",
-                                negativeButtonText = "Cancel",
+                                title = context.getString(R.string.mobilesettings_screen_clear_cache_2),
+                                message = context.getString(R.string.mobilesettings_screen_are_you_sure_you_want_to_clear_the_app),
+                                positiveButtonText = context.getString(R.string.mobilesearch_screen_clear),
+                                negativeButtonText = context.getString(R.string.medialistfilters_cancel),
                                 lottieAnimRes = R.raw.exit,
                                 onYes = { viewModel.clearCache(context) }
                             ).show()
@@ -286,10 +288,10 @@ fun SettingsScreen(
                         onClearMyListClick = {
                             QuitDialog(
                                 context = context,
-                                title = "Clear My List?",
-                                message = "Are you sure you want to remove all items from your list? This action cannot be undone.",
-                                positiveButtonText = "Clear",
-                                negativeButtonText = "Cancel",
+                                title = context.getString(R.string.mobilesettings_screen_clear_my_list_2),
+                                message = context.getString(R.string.mobilesettings_screen_are_you_sure_you_want_to_remove_all_items),
+                                positiveButtonText = context.getString(R.string.mobilesearch_screen_clear),
+                                negativeButtonText = context.getString(R.string.medialistfilters_cancel),
                                 lottieAnimRes = R.raw.exit,
                                 onYes = { viewModel.clearMyList() }
                             ).show()
@@ -300,10 +302,10 @@ fun SettingsScreen(
                         onClearCompaniesClick = {
                             QuitDialog(
                                 context = context,
-                                title = "Clear Companies?",
-                                message = "Are you sure you want to remove all saved companies? This action cannot be undone.",
-                                positiveButtonText = "Clear",
-                                negativeButtonText = "Cancel",
+                                title = context.getString(R.string.settings_screen_clear_companies),
+                                message = context.getString(R.string.settings_screen_are_you_sure_you_want_to_remove_all_saved),
+                                positiveButtonText = context.getString(R.string.mobilesearch_screen_clear),
+                                negativeButtonText = context.getString(R.string.medialistfilters_cancel),
                                 lottieAnimRes = R.raw.exit,
                                 onYes = { viewModel.clearCompanies() }
                             ).show()
@@ -314,10 +316,10 @@ fun SettingsScreen(
                         onClearNetworksClick = {
                             QuitDialog(
                                 context = context,
-                                title = "Clear Networks?",
-                                message = "Are you sure you want to remove all saved networks? This action cannot be undone.",
-                                positiveButtonText = "Clear",
-                                negativeButtonText = "Cancel",
+                                title = context.getString(R.string.settings_screen_clear_networks),
+                                message = context.getString(R.string.settings_screen_are_you_sure_you_want_to_remove_all_saved_2),
+                                positiveButtonText = context.getString(R.string.mobilesearch_screen_clear),
+                                negativeButtonText = context.getString(R.string.medialistfilters_cancel),
                                 lottieAnimRes = R.raw.exit,
                                 onYes = { viewModel.clearNetworks() }
                             ).show()
@@ -328,10 +330,10 @@ fun SettingsScreen(
                         onClearCastsClick = {
                             QuitDialog(
                                 context = context,
-                                title = "Clear Cast?",
-                                message = "Are you sure you want to remove all saved cast members? This action cannot be undone.",
-                                positiveButtonText = "Clear",
-                                negativeButtonText = "Cancel",
+                                title = context.getString(R.string.settings_screen_clear_cast),
+                                message = context.getString(R.string.settings_screen_are_you_sure_you_want_to_remove_all_saved_3),
+                                positiveButtonText = context.getString(R.string.mobilesearch_screen_clear),
+                                negativeButtonText = context.getString(R.string.medialistfilters_cancel),
                                 lottieAnimRes = R.raw.exit,
                                 onYes = { viewModel.clearCasts() }
                             ).show()
@@ -342,10 +344,10 @@ fun SettingsScreen(
                         onClearWatchHistoryClick = {
                             QuitDialog(
                                 context = context,
-                                title = "Clear History?",
-                                message = "Are you sure you want to clear your entire watch history? This action cannot be undone.",
-                                positiveButtonText = "Clear",
-                                negativeButtonText = "Cancel",
+                                title = context.getString(R.string.mobilesettings_screen_clear_history),
+                                message = context.getString(R.string.mobilesettings_screen_are_you_sure_you_want_to_clear_your_entire),
+                                positiveButtonText = context.getString(R.string.mobilesearch_screen_clear),
+                                negativeButtonText = context.getString(R.string.medialistfilters_cancel),
                                 lottieAnimRes = R.raw.exit,
                                 onYes = { viewModel.clearWatchHistory() }
                             ).show()
@@ -362,10 +364,10 @@ fun SettingsScreen(
                         onClearLiveTvCacheClick = {
                             QuitDialog(
                                 context = context,
-                                title = "Clear Live TV Cache?",
-                                message = "Are you sure you want to clear the saved Live TV playlist data? This action cannot be undone.",
-                                positiveButtonText = "Clear",
-                                negativeButtonText = "Cancel",
+                                title = context.getString(R.string.settings_screen_clear_live_tv_cache),
+                                message = context.getString(R.string.settings_screen_are_you_sure_you_want_to_clear_the_saved),
+                                positiveButtonText = context.getString(R.string.mobilesearch_screen_clear),
+                                negativeButtonText = context.getString(R.string.medialistfilters_cancel),
                                 lottieAnimRes = R.raw.exit,
                                 onYes = { viewModel.clearLiveTvCache(context) }
                             ).show()
@@ -389,10 +391,10 @@ fun SettingsScreen(
                         onClearLocalFavoritesClick = {
                             QuitDialog(
                                 context = context,
-                                title = "Clear Local Favorites?",
-                                message = "Remove all favorite channels from this device?\n\nCloud-saved favorites will not be affected. You can re-sync from Firebase in Settings.",
-                                positiveButtonText = "Clear",
-                                negativeButtonText = "Cancel",
+                                title = context.getString(R.string.mobilesettings_screen_clear_local_favorites_2),
+                                message = context.getString(R.string.mobilesettings_screen_remove_all_favorite_channels_from_this),
+                                positiveButtonText = context.getString(R.string.mobilesearch_screen_clear),
+                                negativeButtonText = context.getString(R.string.medialistfilters_cancel),
                                 lottieAnimRes = R.raw.exit,
                                 onYes = { liveTvViewModel.clearAllLocalFavorites() }
                             ).show()
@@ -528,7 +530,7 @@ private fun SettingsSidebar(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.medialist_screen_back),
                     tint = TextPrimary,
                     modifier = Modifier.size(24.dp)
                 )
@@ -543,7 +545,7 @@ private fun SettingsSidebar(
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Text(
-                    text = "Settings",
+                    text = stringResource(R.string.settings),
                     color = TextPrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium
@@ -554,7 +556,7 @@ private fun SettingsSidebar(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "Settings",
+            text = stringResource(R.string.settings),
             color = TextPrimary,
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
@@ -564,7 +566,7 @@ private fun SettingsSidebar(
         // Nav items - Account is first and gets initial focus
         SettingsSection.entries.forEachIndexed { index, section ->
             SettingsNavItem(
-                title = section.title,
+                title = stringResource(section.titleRes),
                 isSelected = selectedSection == section,
                 onClick = { onSectionSelect(section) },
                 focusRequester = if (index == 0) accountNavFocusRequester else null
@@ -703,17 +705,17 @@ private fun AppSettingsContent(
         verticalArrangement = Arrangement.Top
     ) {
         Text(
-            text = "App Settings",
+            text = context.getString(R.string.mobilesettings_screen_app_settings),
             color = TextPrimary,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(bottom = 24.dp)
         )
 
-        SettingsSectionLabel(text = "Support KiduyuTV")
+        SettingsSectionLabel(text = context.getString(R.string.mobilesettings_screen_support_kiduyutv))
 
         SettingsActionCard(
-            description = "Support KiduyuTV by watching a short ad.",
+            description = context.getString(R.string.settings_screen_support_kiduyutv_by_watching_a_short_ad),
             buttonLabel = "Watch an Ad",
             isLoading = false,
             loadingLabel = "Loading ad...",
@@ -726,10 +728,10 @@ private fun AppSettingsContent(
         Spacer(modifier = Modifier.height(28.dp))
 
         if (isSignedIn) {
-            SettingsSectionLabel(text = "Firebase Sync")
+            SettingsSectionLabel(text = context.getString(R.string.mobilesettings_screen_firebase_sync))
 
             SettingsActionCard(
-                description = "Push your local data to Firebase first, then run a full cloud sync across My List, Companies, Networks, Casts, Watch History, and Preferences.",
+                description = context.getString(R.string.settings_screen_push_your_local_data_to_firebase_first_then),
                 buttonLabel = "Sync With Firebase",
                 isLoading = isFirebaseSyncing,
                 loadingLabel = if (firebaseSyncMessage.isNotBlank()) firebaseSyncMessage else "Syncing...",
@@ -763,10 +765,10 @@ private fun AppSettingsContent(
         }
 
         // ── 1. Storage & Cache ────────────────────────────────────────
-        SettingsSectionLabel(text = "Storage & Cache")
+        SettingsSectionLabel(text = context.getString(R.string.settings_screen_storage_cache))
 
         SettingsActionCard(
-            description = "Clear temporary files and database cache to free up space. " +
+            description = context.getString(R.string.settings_screen_clear_temporary_files_and_database_cache_to) +
                     "Your My List and Watch History will not be affected.",
             buttonLabel = "Clear Cache ($cacheSize)",
             isLoading = isClearingCache,
@@ -780,10 +782,10 @@ private fun AppSettingsContent(
         Spacer(modifier = Modifier.height(28.dp))
 
         // ── 2. My List ────────────────────────────────────────────────
-        SettingsSectionLabel(text = "My List")
+        SettingsSectionLabel(text = context.getString(R.string.my_list))
 
         SettingsActionCard(
-            description = "Remove all titles you have saved to My List. " +
+            description = context.getString(R.string.settings_screen_remove_all_titles_you_have_saved_to_my_list) +
                     "This action cannot be undone.",
             buttonLabel = "Clear My List",
             isLoading = isClearingMyList,
@@ -797,10 +799,10 @@ private fun AppSettingsContent(
         Spacer(modifier = Modifier.height(28.dp))
 
         // ── 2a. Companies ─────────────────────────────────────────────
-        SettingsSectionLabel(text = "Companies")
+        SettingsSectionLabel(text = context.getString(R.string.settings_screen_companies))
 
         SettingsActionCard(
-            description = "Remove all production companies you have saved to My List.",
+            description = context.getString(R.string.settings_screen_remove_all_production_companies_you_have),
             buttonLabel = "Clear Saved Companies",
             isLoading = isClearingCompanies,
             loadingLabel = "Clearing...",
@@ -813,10 +815,10 @@ private fun AppSettingsContent(
         Spacer(modifier = Modifier.height(28.dp))
 
         // ── 2b. Networks ──────────────────────────────────────────────
-        SettingsSectionLabel(text = "Networks")
+        SettingsSectionLabel(text = context.getString(R.string.mobiletvshowdetail_screen_networks))
 
         SettingsActionCard(
-            description = "Remove all TV networks you have saved to My List.",
+            description = context.getString(R.string.settings_screen_remove_all_tv_networks_you_have_saved_to_my),
             buttonLabel = "Clear Saved Networks",
             isLoading = isClearingNetworks,
             loadingLabel = "Clearing...",
@@ -829,10 +831,10 @@ private fun AppSettingsContent(
         Spacer(modifier = Modifier.height(28.dp))
 
         // ── 2c. Casts ─────────────────────────────────────────────────
-        SettingsSectionLabel(text = "Casts")
+        SettingsSectionLabel(text = context.getString(R.string.settings_screen_casts))
 
         SettingsActionCard(
-            description = "Remove all cast members you have saved to My List.",
+            description = context.getString(R.string.settings_screen_remove_all_cast_members_you_have_saved_to),
             buttonLabel = "Clear Saved Casts",
             isLoading = isClearingCasts,
             loadingLabel = "Clearing...",
@@ -845,10 +847,10 @@ private fun AppSettingsContent(
         Spacer(modifier = Modifier.height(28.dp))
 
         // ── 3. Watch History ──────────────────────────────────────────
-        SettingsSectionLabel(text = "Watch History")
+        SettingsSectionLabel(text = context.getString(R.string.settings_screen_watch_history))
 
         SettingsActionCard(
-            description = "Delete your entire watch history. " +
+            description = context.getString(R.string.settings_screen_delete_your_entire_watch_history) +
                     "Your My List will not be affected.",
             buttonLabel = "Delete Watch History",
             isLoading = isClearingWatchHistory,
@@ -862,10 +864,10 @@ private fun AppSettingsContent(
         Spacer(modifier = Modifier.height(28.dp))
 
         // ── 3a. My Channels (Local Favorites) ──────────────────────────
-        SettingsSectionLabel(text = "My Channels")
+        SettingsSectionLabel(text = context.getString(R.string.mobilesettings_screen_my_channels))
 
         SettingsActionCard(
-            description = "Remove all favorite channels from this device. " +
+            description = context.getString(R.string.settings_screen_remove_all_favorite_channels_from_this) +
                     "Cloud-saved favorites will not be affected.",
             buttonLabel = "Clear Local Favorites",
             isLoading = false,
@@ -886,11 +888,11 @@ private fun AppSettingsContent(
         if (privacyOptionsRequired || BuildConfig.DEBUG) {
             Spacer(modifier = Modifier.height(28.dp))
 
-            SettingsSectionLabel(text = "Privacy & Diagnostics")
+            SettingsSectionLabel(text = context.getString(R.string.settings_screen_privacy_diagnostics))
 
             if (privacyOptionsRequired && activity != null) {
                 SettingsActionCard(
-                    description = "Review or update your Google ad privacy choices.",
+                    description = context.getString(R.string.settings_screen_review_or_update_your_google_ad_privacy),
                     buttonLabel = "Privacy Options",
                     isLoading = false,
                     loadingLabel = "Opening...",
@@ -905,7 +907,7 @@ private fun AppSettingsContent(
 
             if (BuildConfig.DEBUG) {
                 SettingsActionCard(
-                    description = "Open Google Mobile Ads Inspector to debug ad requests and adapters.",
+                    description = context.getString(R.string.settings_screen_open_google_mobile_ads_inspector_to_debug),
                     buttonLabel = "Ad Inspector",
                     isLoading = false,
                     loadingLabel = "Opening...",
@@ -943,7 +945,7 @@ private fun AppInformationContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "App Information",
+            text = stringResource(R.string.mobilesettings_screen_app_information),
             color = TextPrimary,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
@@ -1042,7 +1044,7 @@ private fun AppVersionContent(
         verticalArrangement = Arrangement.Top
     ) {
         Text(
-            text = "Updates",
+            text = stringResource(R.string.mobilesettings_screen_updates),
             color = TextPrimary,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
@@ -1076,7 +1078,7 @@ private fun AppVersionContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "What's new?",
+                            text = stringResource(R.string.settings_screen_what_s_new),
                             color = TextPrimary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold
@@ -1091,7 +1093,7 @@ private fun AppVersionContent(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Refresh",
+                                text = stringResource(R.string.settings_screen_refresh),
                                 color = PrimaryRed,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium
@@ -1124,7 +1126,7 @@ private fun AppVersionContent(
                         }
                     } else {
                         Text(
-                            text = "Loading release notes...",
+                            text = stringResource(R.string.mobilesettings_screen_loading_release_notes),
                             color = TextSecondary,
                             fontSize = 14.sp
                         )
@@ -1145,14 +1147,14 @@ private fun AppVersionContent(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
-                    text = "Software updates",
+                    text = stringResource(R.string.settings_screen_software_updates),
                     color = TextPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold
                 )
 
                 Text(
-                    text = "Check for the latest updates to ensure you have the best experience with KiduyuTV.",
+                    text = stringResource(R.string.settings_screen_check_for_the_latest_updates_to_ensure_you),
                     color = TextSecondary,
                     fontSize = 14.sp,
                     lineHeight = 20.sp
@@ -1202,7 +1204,7 @@ private fun AppVersionContent(
                                     strokeWidth = 2.dp
                                 )
                                 Text(
-                                    text = "Checking...",
+                                    text = stringResource(R.string.settings_screen_checking),
                                     color = Color.White,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -1215,7 +1217,7 @@ private fun AppVersionContent(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = "Check for Updates",
+                                    text = stringResource(R.string.mobilesettings_screen_check_for_updates),
                                     color = Color.White,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -1263,7 +1265,7 @@ private fun AppVersionContent(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = "Download Update",
+                                    text = stringResource(R.string.settings_screen_download_update),
                                     color = Color.White,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -1311,7 +1313,7 @@ private fun AppVersionContent(
         Spacer(modifier = Modifier.height(32.dp))
 
         Text(
-            text = "App Version",
+            text = stringResource(R.string.settings_screen_app_version),
             color = TextPrimary,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
@@ -1386,14 +1388,14 @@ private fun PlaybackContent(
         verticalArrangement = Arrangement.Top
     ) {
         Text(
-            text = "Playback",
+            text = stringResource(R.string.mobilesettings_screen_playback),
             color = TextPrimary,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(bottom = 24.dp)
         )
 
-        SettingsSectionLabel(text = "Direct Stream")
+        SettingsSectionLabel(text = stringResource(R.string.mobilesettings_screen_direct_stream))
 
         val directInteraction = remember { MutableInteractionSource() }
         val directFocused by directInteraction.collectIsFocusedAsState()
@@ -1419,7 +1421,7 @@ private fun PlaybackContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Use native direct-stream player", color = TextPrimary, fontSize = 16.sp)
+                Text(stringResource(R.string.settings_screen_use_native_direct_stream_player), color = TextPrimary, fontSize = 16.sp)
                 Text(
                     "Fetch streams from all enabled providers and skip server selection.",
                     color = TextSecondary,
@@ -1438,7 +1440,7 @@ private fun PlaybackContent(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        SettingsSectionLabel(text = "Try Web Sniffer")
+        SettingsSectionLabel(text = stringResource(R.string.mobilesettings_screen_try_web_sniffer))
 
         val snifferInteraction = remember { MutableInteractionSource() }
         val snifferFocused by snifferInteraction.collectIsFocusedAsState()
@@ -1464,7 +1466,7 @@ private fun PlaybackContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Try Web Sniffer", color = TextPrimary, fontSize = 16.sp)
+                Text(stringResource(R.string.mobilesettings_screen_try_web_sniffer), color = TextPrimary, fontSize = 16.sp)
                 Text(
                     "Capture the WebView media request and continue in the native player.",
                     color = TextSecondary,
@@ -1483,7 +1485,7 @@ private fun PlaybackContent(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        SettingsSectionLabel(text = "Auto-skip segments")
+        SettingsSectionLabel(text = stringResource(R.string.mobilesettings_screen_auto_skip_segments))
 
         val autoSkipInteraction = remember { MutableInteractionSource() }
         val autoSkipFocused by autoSkipInteraction.collectIsFocusedAsState()
@@ -1510,7 +1512,7 @@ private fun PlaybackContent(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Auto-skip segments",
+                    text = stringResource(R.string.mobilesettings_screen_auto_skip_segments),
                     color = TextPrimary,
                     fontSize = 16.sp
                 )
@@ -1536,7 +1538,7 @@ private fun PlaybackContent(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        SettingsSectionLabel(text = "Endpoint URL")
+        SettingsSectionLabel(text = stringResource(R.string.mobilesettings_screen_endpoint_url))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1546,7 +1548,7 @@ private fun PlaybackContent(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Choose the backend used to load provider categories and direct streams.",
+                    text = stringResource(R.string.settings_screen_choose_the_backend_used_to_load_provider),
                     color = TextSecondary,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
@@ -1554,13 +1556,13 @@ private fun PlaybackContent(
                 )
                 if (endpointLoading) {
                     Text(
-                        text = "Loading endpoint options…",
+                        text = stringResource(R.string.settings_screen_loading_endpoint_options),
                         color = TextSecondary,
                         fontSize = 14.sp
                     )
                 } else if (endpointOptions.isEmpty()) {
                     Text(
-                        text = "Endpoint options are unavailable. Check your internet connection and reopen Settings.",
+                        text = stringResource(R.string.settings_screen_endpoint_options_are_unavailable_check_your),
                         color = TextSecondary,
                         fontSize = 14.sp,
                         lineHeight = 20.sp
@@ -1590,7 +1592,7 @@ private fun PlaybackContent(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
-        SettingsSectionLabel(text = "Default Direct Stream Provider")
+        SettingsSectionLabel(text = stringResource(R.string.mobilesettings_screen_default_direct_stream_provider))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1600,7 +1602,7 @@ private fun PlaybackContent(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Provider categories are loaded from the backend. Movies use Movies " +
+                    text = stringResource(R.string.settings_screen_provider_categories_are_loaded_from_the) +
                             "or Movies & TV providers. TV series use TV or Movies & TV providers. " +
                             "Anime titles use Anime providers only. A default is used only when " +
                             "it matches the title category. All Providers will be removed in a " +
@@ -1652,7 +1654,7 @@ private fun PlaybackContent(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
-        SettingsSectionLabel(text = "Default Provider")
+        SettingsSectionLabel(text = stringResource(R.string.mobilesettings_screen_default_provider))
 
         Box(
             modifier = Modifier
@@ -1663,7 +1665,7 @@ private fun PlaybackContent(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Choose which provider opens automatically when you press Play. " +
+                    text = stringResource(R.string.settings_screen_choose_which_provider_opens_automatically) +
                             "Set to \"Auto\" to always see the full provider list.",
                     color = TextSecondary,
                     fontSize = 14.sp,
@@ -1938,7 +1940,7 @@ private fun LiveTvSettingsCard(
     ) {
         // Description
         Text(
-            text = "Configure your Live TV playlist by providing an M3U URL.",
+            text = stringResource(R.string.settings_screen_configure_your_live_tv_playlist_by),
             color = TextSecondary,
             fontSize = 14.sp,
             lineHeight = 20.sp
@@ -1947,7 +1949,7 @@ private fun LiveTvSettingsCard(
         // Playlist URL input
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "Playlist URL (M3U)",
+                text = stringResource(R.string.settings_screen_playlist_url_m3u),
                 color = TextPrimary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium
@@ -2009,7 +2011,7 @@ private fun LiveTvSettingsCard(
                             strokeWidth = 2.dp
                         )
                         Text(
-                            text = "Updating...",
+                            text = stringResource(R.string.settings_screen_updating),
                             color = Color.White,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
@@ -2022,7 +2024,7 @@ private fun LiveTvSettingsCard(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "Update & Save",
+                            text = stringResource(R.string.settings_screen_update_save),
                             color = Color.White,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
@@ -2097,7 +2099,7 @@ private fun LiveTvSettingsCard(
         ) {
             if (updateSuccess) {
                 Text(
-                    text = "Live TV data updated successfully!",
+                    text = stringResource(R.string.settings_screen_live_tv_data_updated_successfully),
                     color = Color(0xFF4CAF50),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
@@ -2105,7 +2107,7 @@ private fun LiveTvSettingsCard(
             }
             if (clearSuccess) {
                 Text(
-                    text = "Cache cleared!",
+                    text = stringResource(R.string.settings_screen_cache_cleared),
                     color = Color(0xFF4CAF50),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
@@ -2137,7 +2139,7 @@ private fun LiveTvSettingsCard(
         ) {
             Column {
                 Text(
-                    text = "Scrape Channels from dlstreams.st",
+                    text = stringResource(R.string.settings_screen_scrape_channels_from_dlstreams_st),
                     color = TextPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold
@@ -2195,7 +2197,7 @@ private fun LiveTvSettingsCard(
                         strokeWidth = 2.dp
                     )
                     Text(
-                        text = "Scraping...",
+                        text = stringResource(R.string.settings_screen_scraping),
                         color = Color.White,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold
@@ -2208,7 +2210,7 @@ private fun LiveTvSettingsCard(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "Scrape Channels",
+                        text = stringResource(R.string.mobilelivetv_screen_scrape_channels),
                         color = Color.White,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold
@@ -2239,7 +2241,7 @@ private fun LiveTvSettingsCard(
 
         // Info text
         Text(
-            text = "Scraped channels are cached for 24 hours. Go to Live TV > Channels tab to view and play channels.",
+            text = stringResource(R.string.settings_screen_scraped_channels_are_cached_for_24_hours_go),
             color = TextTertiary,
             fontSize = 12.sp,
             modifier = Modifier.padding(top = 8.dp)
@@ -2346,7 +2348,7 @@ private fun LiveTvSettingsContent() {
         verticalArrangement = Arrangement.Top
     ) {
         Text(
-            text = "LiveTv",
+            text = stringResource(R.string.mobilesettings_screen_livetv),
             color = TextPrimary,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
@@ -2354,7 +2356,7 @@ private fun LiveTvSettingsContent() {
         )
 
         Spacer(modifier = Modifier.height(24.dp))
-        SettingsSectionLabel(text = "IPTV country playlists")
+        SettingsSectionLabel(text = stringResource(R.string.settings_screen_iptv_country_playlists))
 
         val playlistRefreshInteraction = remember { MutableInteractionSource() }
         val playlistRefreshFocused by playlistRefreshInteraction.collectIsFocusedAsState()
@@ -2378,7 +2380,7 @@ private fun LiveTvSettingsContent() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Refresh IPTV country playlists", color = TextPrimary, fontSize = 16.sp)
+                Text(stringResource(R.string.mobilesettings_screen_refresh_iptv_country_playlists), color = TextPrimary, fontSize = 16.sp)
                 Text(
                     if (liveTvUiState.isCountryPlaylistRefreshing)
                         "Updating playlists used by Live TV..."
@@ -2414,13 +2416,13 @@ private fun LiveTvSettingsContent() {
                     strokeWidth = 2.dp
                 )
             } else {
-                Icon(Icons.Default.Update, contentDescription = "Refresh playlists", tint = TextPrimary)
+                Icon(Icons.Default.Update, contentDescription = stringResource(R.string.settings_screen_refresh_playlists), tint = TextPrimary)
             }
         }
 
 
         Spacer(modifier = Modifier.height(24.dp))
-        SettingsSectionLabel(text = "Channel visibility")
+        SettingsSectionLabel(text = stringResource(R.string.settings_screen_channel_visibility))
 
         val hide18PlusInteraction = remember { MutableInteractionSource() }
         val hide18PlusFocused by hide18PlusInteraction.collectIsFocusedAsState()
@@ -2446,7 +2448,7 @@ private fun LiveTvSettingsContent() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Hide 18+ channels", color = TextPrimary, fontSize = 16.sp)
+                Text(stringResource(R.string.mobilesettings_screen_hide_18_channels), color = TextPrimary, fontSize = 16.sp)
                 Text(
                     "Hide channels with 18+ in the title from Live TV tabs and search.",
                     color = TextSecondary,
@@ -2472,15 +2474,15 @@ private fun LiveTvSettingsContent() {
 /**
  * Enum representing the top-level settings sections.
  */
-private enum class SettingsSection(val title: String) {
-    ACCOUNT("Account"),
-    APP_SETTINGS("App Settings"),
-    TRAKT("Trakt.tv"),
-    PLAYBACK("Playback"),
-    LIVE_TV("LiveTv"),
-    APP_INFORMATION("App Information"),
-    APP_VERSION("App Version"),
-    LOGCAT("Logcat")
+private enum class SettingsSection(@StringRes val titleRes: Int) {
+    ACCOUNT(R.string.settings_section_account),
+    APP_SETTINGS(R.string.settings_section_app_settings),
+    TRAKT(R.string.settings_section_trakt),
+    PLAYBACK(R.string.settings_section_playback),
+    LIVE_TV(R.string.settings_section_live_tv),
+    APP_INFORMATION(R.string.settings_section_app_information),
+    APP_VERSION(R.string.settings_section_app_version),
+    LOGCAT(R.string.settings_section_logcat)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2507,7 +2509,7 @@ private fun AccountContent(
         horizontalAlignment = Alignment.Start
     ) {
         Text(
-            text = "Account",
+            text = stringResource(R.string.mobilesettings_screen_account),
             color = TextPrimary,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
@@ -2592,7 +2594,7 @@ private fun LogcatContent(
         verticalArrangement = Arrangement.Top
     ) {
         Text(
-            text = "Logcat Viewer",
+            text = stringResource(R.string.settings_screen_logcat_viewer),
             color = TextPrimary,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
@@ -2686,7 +2688,7 @@ private fun LogcatContent(
         ) {
             // View Logcat Button
             ActionButton(
-                label = "View Logcat",
+                label = stringResource(R.string.settings_screen_view_logcat),
                 icon = Icons.Default.PlayCircle,
                 isLoading = isLoading,
                 onClick = { showLogcatDialog = true },
@@ -2695,7 +2697,7 @@ private fun LogcatContent(
 
             // Export Button
             ActionButton(
-                label = "Export",
+                label = stringResource(R.string.settings_screen_export),
                 icon = Icons.Default.Download,
                 isLoading = false,
                 onClick = { logcatViewModel.exportLogFile() },
@@ -2704,17 +2706,17 @@ private fun LogcatContent(
 
             // Clear Button
             ActionButton(
-                label = "Clear All",
+                label = stringResource(R.string.search_screen_clear_all),
                 icon = Icons.Default.Delete,
                 isLoading = false,
                 isDestructive = true,
                 onClick = {
                     QuitDialog(
                         context = context,
-                        title = "Clear All Logs?",
-                        message = "Are you sure you want to delete all log files? This action cannot be undone.",
-                        positiveButtonText = "Clear",
-                        negativeButtonText = "Cancel",
+                        title = stringResource(R.string.settings_screen_clear_all_logs),
+                        message = stringResource(R.string.settings_screen_are_you_sure_you_want_to_delete_all_log),
+                        positiveButtonText = stringResource(R.string.mobilesearch_screen_clear),
+                        negativeButtonText = stringResource(R.string.medialistfilters_cancel),
                         lottieAnimRes = R.raw.exit,
                         onNo = {},
                         onYes = { logcatViewModel.clearAllLogs() }
@@ -2788,7 +2790,7 @@ private fun LogcatContent(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Download,
-                                    contentDescription = "Export",
+                                    contentDescription = stringResource(R.string.settings_screen_export),
                                     tint = TextSecondary,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -2812,7 +2814,7 @@ private fun LogcatContent(
 
         // Info Text
         Text(
-            text = "Logs are stored in the app's private directory and can be exported for debugging purposes.",
+            text = stringResource(R.string.settings_screen_logs_are_stored_in_the_app_s_private),
             color = TextTertiary,
             fontSize = 12.sp,
             lineHeight = 18.sp
@@ -2901,7 +2903,7 @@ private fun LogcatViewerDialog(
                 ) {
                     Column {
                         Text(
-                            text = "Logcat Viewer",
+                            text = stringResource(R.string.settings_screen_logcat_viewer),
                             color = TextPrimary,
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold
@@ -3048,12 +3050,12 @@ private fun LogcatViewerDialog(
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Close",
+                                    contentDescription = stringResource(R.string.track_close),
                                     tint = Color.White,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = "Close",
+                                    text = stringResource(R.string.track_close),
                                     color = Color.White,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium
@@ -3079,7 +3081,7 @@ private fun LogcatViewerDialog(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "No logs available.\nStart capture to collect logs.",
+                                    text = stringResource(R.string.settings_screen_no_logs_available_nstart_capture_to_collect),
                                     color = TextTertiary,
                                     fontSize = 16.sp,
                                     textAlign = TextAlign.Center,
@@ -3298,7 +3300,7 @@ private fun AccountSignInCard(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Not signed in",
+            text = stringResource(R.string.mobilesettings_screen_not_signed_in),
             color = TextPrimary,
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold
@@ -3307,7 +3309,7 @@ private fun AccountSignInCard(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Sign in with your phone to sync your data across devices",
+            text = stringResource(R.string.settings_screen_sign_in_with_your_phone_to_sync_your_data),
             color = TextSecondary,
             fontSize = 14.sp,
             textAlign = TextAlign.Center
@@ -3351,7 +3353,7 @@ private fun AccountSignInCard(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "Login with Phone",
+                        text = stringResource(R.string.settings_screen_login_with_phone),
                         color = Color.White,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Medium
@@ -3399,7 +3401,7 @@ private fun AccountSignedInCard(
                     .background(Color(0xFF4CAF50))
             )
             Text(
-                text = "Connected",
+                text = stringResource(R.string.settings_screen_connected),
                 color = Color(0xFF4CAF50),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium
@@ -3423,7 +3425,7 @@ private fun AccountSignedInCard(
                 if (photoUrl != null) {
                     AsyncImage(
                         model = photoUrl,
-                        contentDescription = "Profile photo",
+                        contentDescription = stringResource(R.string.mobilesettings_screen_profile_photo),
                         modifier = Modifier
                             .size(80.dp)
                             .clip(CircleShape),
@@ -3476,7 +3478,7 @@ private fun AccountSignedInCard(
 
         // Account info section
         Text(
-            text = "Account Info",
+            text = stringResource(R.string.settings_screen_account_info),
             color = TextPrimary,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold
@@ -3486,13 +3488,13 @@ private fun AccountSignedInCard(
 
         AccountInfoRow(
             icon = Icons.Default.Login,
-            label = "Signed in via",
+            label = stringResource(R.string.settings_screen_signed_in_via),
             value = "Phone Authorization"
         )
 
         AccountInfoRow(
             icon = Icons.Default.Refresh,
-            label = "Data syncing",
+            label = stringResource(R.string.settings_screen_data_syncing),
             value = "Enabled"
         )
 
@@ -3527,7 +3529,7 @@ private fun AccountSignedInCard(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "Sign Out",
+                    text = stringResource(R.string.mobilesettings_screen_sign_out_2),
                     color = Color.White,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium
@@ -3566,7 +3568,7 @@ private fun AccountSignedInCard(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "Delete Account",
+                    text = stringResource(R.string.mobilesettings_screen_delete_account),
                     color = Color.Red,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium
@@ -3749,7 +3751,7 @@ private fun PhoneLoginCodeDialog(
                     .width(320.dp)
             ) {
                 Text(
-                    text = "Login with Phone",
+                    text = stringResource(R.string.settings_screen_login_with_phone),
                     color = TextPrimary,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
@@ -3758,7 +3760,7 @@ private fun PhoneLoginCodeDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Open the KiduyuTV app on your phone and enter this code to sync your account:",
+                    text = stringResource(R.string.settings_screen_open_the_kiduyutv_app_on_your_phone_and),
                     color = TextSecondary,
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center,
@@ -3841,7 +3843,7 @@ private fun PhoneLoginCodeDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Cancel",
+                        text = stringResource(R.string.medialistfilters_cancel),
                         color = TextPrimary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium
@@ -3882,7 +3884,7 @@ private fun TraktContent(
         verticalArrangement = Arrangement.Top
     ) {
         Text(
-            text = "Trakt.tv",
+            text = stringResource(R.string.mobilesettings_screen_trakt_tv),
             color = TextPrimary,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
@@ -3918,7 +3920,7 @@ private fun TraktContent(
                             if (!userAvatarUrl.isNullOrBlank()) {
                                 AsyncImage(
                                     model = userAvatarUrl,
-                                    contentDescription = "Trakt Profile",
+                                    contentDescription = stringResource(R.string.mobiletraktprofile_screen_trakt_profile),
                                     modifier = Modifier
                                         .size(64.dp)
                                         .clip(CircleShape),
@@ -3960,19 +3962,19 @@ private fun TraktContent(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Connected to Trakt.tv",
+                                text = stringResource(R.string.settings_screen_connected_to_trakt_tv),
                                 color = Color(0xFF4CAF50),
                                 fontSize = 14.sp
                             )
                         } else {
                             Text(
-                                text = "Not Connected",
+                                text = stringResource(R.string.settings_screen_not_connected),
                                 color = TextPrimary,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Sign in to sync your watch history",
+                                text = stringResource(R.string.settings_screen_sign_in_to_sync_your_watch_history),
                                 color = TextSecondary,
                                 fontSize = 14.sp
                             )
@@ -3987,7 +3989,7 @@ private fun TraktContent(
 
                 // Description
                 Text(
-                    text = "Trakt.tv automatically syncs your watched movies and shows across all your devices. " +
+                    text = stringResource(R.string.settings_screen_trakt_tv_automatically_syncs_your_watched) +
                             "Your watch history, watchlist, and collection will be kept up to date.",
                     color = TextSecondary,
                     fontSize = 14.sp,
@@ -4022,7 +4024,7 @@ private fun TraktContent(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "View Profile",
+                            text = stringResource(R.string.settings_screen_view_profile),
                             color = Color.White,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold
@@ -4049,10 +4051,10 @@ private fun TraktContent(
                             .clickable {
                                 QuitDialog(
                                     context = context,
-                                    title = "Disconnect Trakt.tv?",
-                                    message = "Are you sure you want to disconnect your Trakt.tv account?",
-                                    positiveButtonText = "Disconnect",
-                                    negativeButtonText = "Cancel",
+                                    title = stringResource(R.string.mobilesettings_screen_disconnect_trakt_tv),
+                                    message = stringResource(R.string.mobilesettings_screen_are_you_sure_you_want_to_disconnect_your),
+                                    positiveButtonText = stringResource(R.string.mobilesettings_screen_disconnect),
+                                    negativeButtonText = stringResource(R.string.medialistfilters_cancel),
                                     lottieAnimRes = R.raw.exit,
                                     onNo = {},
                                     onYes = { onSignOutClick() }
@@ -4062,7 +4064,7 @@ private fun TraktContent(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Disconnect",
+                            text = stringResource(R.string.mobilesettings_screen_disconnect),
                             color = Color(0xFFB71C1C),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold
@@ -4093,7 +4095,7 @@ private fun TraktContent(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Connect with Trakt.tv",
+                            text = stringResource(R.string.settings_screen_connect_with_trakt_tv),
                             color = Color.White,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold

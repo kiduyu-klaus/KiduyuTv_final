@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.api.ApiClient
 import com.kiduyuk.klausk.kiduyutv.data.model.Movie
@@ -150,7 +151,7 @@ fun TraktProfileScreen(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = context.getString(R.string.medialist_screen_back),
                     tint = TextPrimary,
                     modifier = Modifier.size(20.dp)
                 )
@@ -165,7 +166,7 @@ fun TraktProfileScreen(
                     .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Text(
-                    text = "Trakt.tv",
+                    text = context.getString(R.string.mobilesettings_screen_trakt_tv),
                     color = PrimaryRed,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
@@ -192,7 +193,7 @@ fun TraktProfileScreen(
                 ) {
                     AsyncImage(
                         model = avatarUrl,
-                        contentDescription = "Profile Avatar",
+                        contentDescription = context.getString(R.string.mobiletraktprofile_screen_profile_avatar),
                         modifier = Modifier
                             .size(64.dp)
                             .clip(CircleShape),
@@ -234,7 +235,7 @@ fun TraktProfileScreen(
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(32.dp), color = PrimaryRed)
                 Spacer(modifier = Modifier.width(12.dp))
-                Text(text = "Loading profile...", color = TextSecondary, fontSize = 14.sp)
+                Text(text = context.getString(R.string.traktprofile_screen_loading_profile), color = TextSecondary, fontSize = 14.sp)
             }
             Spacer(modifier = Modifier.height(8.dp))
         }
@@ -466,7 +467,7 @@ private fun ErrorMessage(message: String, onBackClick: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(16.dp))
             OutlinedButton(onClick = onBackClick) {
-                Text("Go Back")
+                Text(stringResource(R.string.traktprofile_screen_go_back))
             }
         }
     }
