@@ -228,4 +228,5 @@
     <string name="splash_activity_kiduyu">Kiduyu</string>
     <string name="splash_activity_tv">TV</string>
     <string name="splash_activity_streaming_simplified">STREAMING SIMPLIFIED</string>
+    <string name="castdetail_screen_click_for_more">Click for more</string>
 </resources>

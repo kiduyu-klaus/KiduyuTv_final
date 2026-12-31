@@ -69,6 +69,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil.compose.AsyncImage
@@ -383,7 +384,7 @@ private fun CastDetailContent(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.medialist_screen_back),
                     tint = TextPrimary,
                     modifier = Modifier.size(28.dp)
                 )
@@ -479,7 +480,7 @@ private fun CastDetailContent(
                                     colors = ButtonDefaults.buttonColors(containerColor = SurfaceDark),
                                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                                 ) {
-                                    Text("Show Cast Images")
+                                    Text(stringResource(R.string.mobilecastdetail_screen_show_cast_images))
                                 }
                             }
                         }
@@ -526,7 +527,7 @@ private fun CastDetailContent(
         ) {
             // Section title
             Text(
-                text = "Filmography",
+                text = stringResource(R.string.mobilecastdetail_screen_filmography),
                 style = MaterialTheme.typography.titleLarge,
                 color = TextPrimary,
                 fontSize = 18.sp,
@@ -542,7 +543,7 @@ private fun CastDetailContent(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No credits found",
+                        text = stringResource(R.string.mobilecastdetail_screen_no_credits_found),
                         style = MaterialTheme.typography.bodyLarge,
                         color = TextSecondary
                     )
@@ -644,14 +645,14 @@ private fun FocusableBiographySection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Biography",
+                text = stringResource(R.string.mobilecastdetail_screen_biography),
                 style = MaterialTheme.typography.labelLarge,
                 color = TextPrimary,
                 fontSize = 12.sp
             )
             if (isFocused) {
                 Text(
-                    text = "Click for more",
+                    text = stringResource(R.string.castdetail_screen_click_for_more),
                     style = MaterialTheme.typography.labelSmall,
                     color = PrimaryRed,
                     fontSize = 10.sp
@@ -770,7 +771,7 @@ private fun BiographyDialog(
                         modifier = Modifier.focusRequester(closeFocusRequester)
                     ) {
                         Text(
-                            text = "Close",
+                            text = stringResource(R.string.track_close),
                             color = PrimaryRed,
                             style = MaterialTheme.typography.labelLarge
                         )
