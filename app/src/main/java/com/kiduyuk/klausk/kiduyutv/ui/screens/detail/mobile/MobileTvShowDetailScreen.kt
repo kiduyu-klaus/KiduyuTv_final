@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
@@ -159,7 +160,11 @@ fun MobileTvShowDetailScreen(
                         Text(text = tvShow.firstAirDate?.take(4) ?: "", color = TextSecondary, fontSize = 14.sp)
                         if (tvShow.numberOfSeasons != null) {
                             Spacer(modifier = Modifier.width(12.dp))
-                            Text(text = "${tvShow.numberOfSeasons} Seasons", color = TextSecondary, fontSize = 14.sp)
+                            Text(
+                                text = stringResource(R.string.seasons_count, tvShow.numberOfSeasons),
+                                color = TextSecondary,
+                                fontSize = 14.sp
+                            )
                         }
                         if (tvShow.status != null) {
                             Spacer(modifier = Modifier.width(12.dp))

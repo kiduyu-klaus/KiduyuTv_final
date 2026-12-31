@@ -114,7 +114,11 @@ fun MobileEpisodeOverviewScreen(
                         Screen.MobileStreamLinks.createRoute(
                             tmdbId = tvId,
                             isTv = true,
-                            title = "${state.tvShow?.name ?: tvShowName} • ${state.episode!!.name}",
+                            title = stringResource(
+                                R.string.episode_overview_title,
+                                state.tvShow?.name ?: tvShowName,
+                                state.episode!!.name
+                            ),
                             overview = state.episode!!.overview,
                             posterPath = state.episode!!.stillPath,
                             backdropPath = state.tvShow?.backdropPath,
@@ -243,8 +247,13 @@ private fun MobileEpisodeMetaRow(episode: Episode) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Default.Star, null, tint = PrimaryRed, modifier = Modifier.size(17.dp))
         Text(String.format("%.1f", episode.voteAverage ?: 0.0), color = TextPrimary, fontWeight = FontWeight.Bold)
-        Text("S${episode.seasonNumber}E${episode.episodeNumber}", color = TextSecondary)
-        episode.runtime?.takeIf { it > 0 }?.let { Text("${it} min", color = TextSecondary) }
+        Text(
+            stringResource(R.string.episode_season_episode, episode.seasonNumber, episode.episodeNumber),
+            color = TextSecondary
+        )
+        episode.runtime?.takeIf { it > 0 }?.let {
+            Text(stringResource(R.string.runtime_minutes_long, it), color = TextSecondary)
+        }
     }
 }
 

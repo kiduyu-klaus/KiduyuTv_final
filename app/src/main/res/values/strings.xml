@@ -652,4 +652,8 @@
     <string name="cast_no_images_for">No images found for %1$s</string>
     <string name="image_slider_cast_image">Cast image %1$d</string>
     <string name="image_slider_page_of">%1$d / %2$d</string>
+    <string name="runtime_minutes_long">%1$d min</string>
+    <string name="season_number">Season %1$d</string>
+    <string name="season_short">S%1$d</string>
+    <string name="seasons_count">%1$d Seasons</string>
 </resources>

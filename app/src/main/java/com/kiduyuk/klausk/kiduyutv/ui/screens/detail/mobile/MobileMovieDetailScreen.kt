@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
@@ -165,7 +166,11 @@ fun MobileMovieDetailScreen(
                         Text(text = movie.releaseDate?.take(4) ?: "", color = TextSecondary, fontSize = 14.sp)
                         if (movie.runtime != null) {
                             Spacer(modifier = Modifier.width(12.dp))
-                            Text(text = "${movie.runtime}m", color = TextSecondary, fontSize = 14.sp)
+                            Text(
+                                text = stringResource(R.string.runtime_minutes_short, movie.runtime),
+                                color = TextSecondary,
+                                fontSize = 14.sp
+                            )
                         }
                     }
 

@@ -139,7 +139,7 @@ fun MobileVideosScreen(
             .background(BackgroundDark)
     ) {
         MobileMediaHeader(
-            title = "$title Videos",
+            title = stringResource(R.string.videos_for_title, title),
             onBackClick = handleBackClick
         )
 

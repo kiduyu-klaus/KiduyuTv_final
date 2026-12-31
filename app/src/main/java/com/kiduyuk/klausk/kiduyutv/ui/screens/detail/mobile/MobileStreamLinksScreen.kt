@@ -283,7 +283,7 @@ fun MobileStreamLinksScreen(
                         }
                         if (isTv && season != null && episode != null) {
                             Text(
-                                text = "S${season}E${episode}",
+                                text = stringResource(R.string.episode_season_episode, season, episode),
                                 color = TextSecondary,
                                 fontSize = 14.sp
                             )

@@ -138,7 +138,7 @@ fun MobileSeasonEpisodesScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Season $selectedSeason",
+                            text = stringResource(R.string.season_number, selectedSeason),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -179,7 +179,7 @@ fun MobileSeasonEpisodesScreen(
                                 contentPadding = PaddingValues(0.dp)
                             ) {
                                 Text(
-                                    text = "S$seasonNum",
+                                    text = stringResource(R.string.season_short, seasonNum),
                                     color = if (selectedSeason == seasonNum) Color.White else TextPrimary,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -297,7 +297,7 @@ private fun MobileEpisodeCard(
 
         // Episode title
         Text(
-            text = "${episode.episodeNumber}. ${episode.name}",
+            text = stringResource(R.string.episode_number_and_title, episode.episodeNumber, episode.name),
             style = MaterialTheme.typography.titleSmall,
             color = TextPrimary,
             fontWeight = FontWeight.SemiBold,
@@ -335,7 +335,7 @@ private fun MobileEpisodeCard(
 
             if (episode.runtime != null) {
                 Text(
-                    text = "${episode.runtime}m",
+                    text = stringResource(R.string.runtime_minutes_short, episode.runtime),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary,
                     fontSize = 12.sp
