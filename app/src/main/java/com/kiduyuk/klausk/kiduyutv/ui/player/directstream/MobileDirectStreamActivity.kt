@@ -399,8 +399,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
         if (resetRetryCount) adFailureRetryCount = 0
 
         val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle("Watch an ad to continue")
-            .setMessage("Watch a short fullscreen ad to support KiduyuTV and continue to your stream.")
+            .setTitle(getString(R.string.directstream_activity_watch_an_ad_to_continue))
+            .setMessage(getString(R.string.directstream_activity_watch_a_short_fullscreen_ad_to_support))
             .setCancelable(false)
             .setPositiveButton(android.R.string.ok) { currentDialog, _ ->
                 currentDialog.dismiss()
@@ -420,8 +420,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
         adFailureDialog?.takeIf { it.isShowing }?.dismiss()
         adFailureDialog = null
         adLoadingDialog = MaterialAlertDialogBuilder(this)
-            .setTitle("Ad loading")
-            .setMessage("Loading a Unity rewarded ad. If unavailable, we’ll try a Unity interstitial.")
+            .setTitle(getString(R.string.directstream_activity_ad_loading))
+            .setMessage(getString(R.string.directstream_activity_loading_a_unity_rewarded_ad_if_unavailable))
             .setCancelable(false)
             .create()
             .also { it.show() }
@@ -477,12 +477,12 @@ class MobileDirectStreamActivity : ComponentActivity() {
                 finish(false)
                 return
             }
-            adLoadingDialog?.setMessage("Unity rewarded ad unavailable. Loading a Unity interstitial…")
+            adLoadingDialog?.setMessage(getString(R.string.directstream_activity_unity_rewarded_ad_unavailable_loading_a))
             UnityAdManager.preloadAds(this)
             waitForInventory(
                 isReady = { UnityAdManager.isInterstitialReady },
                 onReady = {
-                    Toast.makeText(this, "interstitial ad loaded", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, getString(R.string.directstream_activity_interstitial_ad_loaded), Toast.LENGTH_LONG).show()
                     UnityAdManager.showInterstitial(
                         activity = this,
                         onDismissed = { finish(true) },
@@ -494,12 +494,12 @@ class MobileDirectStreamActivity : ComponentActivity() {
             )
         }
 
-        adLoadingDialog?.setMessage("Loading a Unity rewarded ad…")
+        adLoadingDialog?.setMessage(getString(R.string.directstream_activity_loading_a_unity_rewarded_ad))
         UnityAdManager.preloadAds(this)
         waitForInventory(
             isReady = { UnityAdManager.isRewardedReady },
             onReady = {
-                Toast.makeText(this, "rewarded ad loaded", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.directstream_activity_rewarded_ad_loaded), Toast.LENGTH_LONG).show()
                 UnityAdManager.showRewarded(
                     activity = this,
                     onRewarded = {},
@@ -517,8 +517,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
         adFailureDialog?.takeIf { it.isShowing }?.dismiss()
         val canRetry = adFailureRetryCount < 2
         val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle("Ad failed")
-            .setMessage("The Unity rewarded and interstitial ads could not be loaded or shown. Please try again.")
+            .setTitle(getString(R.string.directstream_activity_ad_failed))
+            .setMessage(getString(R.string.mobiledirectstream_activity_the_unity_rewarded_and_interstitial_ads))
             .setCancelable(false)
             .setPositiveButton(if (canRetry) "Try again" else "Continue") { currentDialog, _ ->
                 if (adFailureDialog === currentDialog) adFailureDialog = null
@@ -999,7 +999,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
         val next = nextUntriedProviderIndex(providerIndex)
         if (next == null) {
             Log.w("MobileDirectStream", "No untried server left after #${providerIndex + 1}")
-            Toast.makeText(this, "Every other server has failed too", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.mobiledirectstream_activity_every_other_server_has_failed_too), Toast.LENGTH_LONG).show()
             showNoStreamsDialog()
             return
         }
@@ -1323,10 +1323,10 @@ class MobileDirectStreamActivity : ComponentActivity() {
         if (wasPlaying) engine.pause()
         quitDialog = QuitDialog(
             context = this,
-            title = "Stop Playback?",
-            message = "Are you sure you want to stop playback and exit?",
-            positiveButtonText = "Stop",
-            negativeButtonText = "Continue",
+            title = getString(R.string.player_activity_stop_playback),
+            message = getString(R.string.player_activity_are_you_sure_you_want_to_stop_playback_and),
+            positiveButtonText = getString(R.string.player_activity_stop),
+            negativeButtonText = getString(R.string.player_activity_continue),
             lottieAnimRes = R.raw.exit,
             onNo = {
                 quitDialog = null
@@ -1423,9 +1423,9 @@ class MobileDirectStreamActivity : ComponentActivity() {
         if (isFinishing || isDestroyed) return
         playbackErrorDialog?.takeIf { it.isShowing }?.dismiss()
         val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle("Playback Error")
+            .setTitle(getString(R.string.iptvplayer_activity_playback_error))
             .setMessage(errorMessage.ifBlank { "Unknown playback error" })
-            .setPositiveButton("Close", null)
+            .setPositiveButton(getString(R.string.track_close), null)
             .create()
         dialog.setOnDismissListener {
             if (playbackErrorDialog === dialog) playbackErrorDialog = null
@@ -1823,7 +1823,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
         }
         val captions = parseSniffedSubtitles()
         return StreamItem(
-            title = "Captured stream",
+            title = getString(R.string.mobiledirectstream_activity_captured_stream),
             name = "Captured stream",
             url = url,
             quality = "Auto",

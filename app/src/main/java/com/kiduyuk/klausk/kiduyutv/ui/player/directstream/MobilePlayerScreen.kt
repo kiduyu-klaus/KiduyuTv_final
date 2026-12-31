@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.res.stringResource
 import androidx.media3.common.C
 import androidx.media3.ui.PlayerView
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.StreamItem
@@ -355,7 +356,7 @@ private fun TransportRow(
     ) {
         ChromeIcon(
             icon = Icons.Default.Replay10,
-            label = "Back 10 seconds",
+            label = stringResource(R.string.mobileplayer_screen_back_10_seconds),
             onClick = actions.onSeekBack10,
             boxSize = 44.dp,
             iconSize = 30.dp
@@ -386,7 +387,7 @@ private fun TransportRow(
         Spacer(Modifier.width(46.dp))
         ChromeIcon(
             icon = Icons.Default.Forward10,
-            label = "Forward 10 seconds",
+            label = stringResource(R.string.mobileplayer_screen_forward_10_seconds),
             onClick = actions.onSeekForward10,
             boxSize = 44.dp,
             iconSize = 30.dp
@@ -649,8 +650,7 @@ private fun LoadingTipCard() {
         }
         Spacer(Modifier.width(10.dp))
         Text(
-            text = "I'm looking for the best server. This can take a while, " +
-                "give it a moment. You can also pick a server manually.",
+            text = stringResource(R.string.mobileplayer_screen_looking_for_best_server),
             color = PlayerMutedText,
             fontSize = 13.sp,
             lineHeight = 17.sp
@@ -671,7 +671,7 @@ private fun TryDifferentServerButton(onClick: () -> Unit) {
     ) {
         Icon(Icons.Default.Tv, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(9.dp))
-        Text("Try different server", color = Color.White, fontSize = 13.sp, maxLines = 1)
+        Text(stringResource(R.string.mobileplayer_screen_try_different_server), color = Color.White, fontSize = 13.sp, maxLines = 1)
     }
 }
 
@@ -710,7 +710,7 @@ private fun LockedOverlay(
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Text(
-                    text = "Screen locked. Press and hold the lock icon to unlock.",
+                    text = stringResource(R.string.mobileplayer_screen_screen_locked_press_and_hold_the_lock_icon),
                     color = Color.White,
                     fontSize = 13.sp,
                     lineHeight = 17.sp,
@@ -737,14 +737,14 @@ private fun LockCircle(
             .background(Color.Black.copy(alpha = 0.28f))
             .holdToUnlockGesture(onHoldStart = onHoldStart, onHoldCancel = onHoldCancel)
             .semantics(mergeDescendants = true) {
-                contentDescription = "Screen locked"
+                contentDescription = stringResource(R.string.mobileplayer_screen_screen_locked)
                 customActions = listOf(
-                    CustomAccessibilityAction(label = "Unlock controls") {
+                    CustomAccessibilityAction(label = stringResource(R.string.mobileplayer_screen_unlock_controls)) {
                         onUnlock()
                         true
                     }
                 )
-                onClick(label = "Unlock controls") {
+                onClick(label = stringResource(R.string.mobileplayer_screen_unlock_controls)) {
                     onUnlock()
                     true
                 }

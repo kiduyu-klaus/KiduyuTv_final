@@ -43,16 +43,16 @@ object DirectStreamProviderWarning {
         }
 
         val dialog = MaterialAlertDialogBuilder(activity)
-            .setTitle("Set a default provider")
+            .setTitle(getString(R.string.directstreamproviderwarning_set_a_default_provider))
             .setMessage(
                 "Fetching from All Providers can take longer and this option will be " +
                     "removed in a future update. Choose a default direct stream provider " +
                     "in Playback settings."
             )
-            .setNegativeButton("Open settings") { _, _ ->
+            .setNegativeButton(getString(R.string.player_settings_cd)) { _, _ ->
                 activity.startActivity(MainActivity.createSettingsIntent(activity))
             }
-            .setPositiveButton("Continue with all providers") { _, _ ->
+            .setPositiveButton(getString(R.string.directstreamproviderwarning_continue_with_all_providers)) { _, _ ->
                 onContinue()
             }
             .create()

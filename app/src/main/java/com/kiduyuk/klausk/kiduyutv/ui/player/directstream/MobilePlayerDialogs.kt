@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.TrackSelectionOverride
@@ -315,7 +316,7 @@ internal fun SubtitleTrackDialog(
     PlayerDialogCard(onDismiss = onDismiss) {
         DialogTitle("Subtitles")
         if (options.size == 1) {
-            DialogSupportingText("This source ships no subtitle tracks.")
+            DialogSupportingText(stringResource(R.string.mobileplayerdialogs_this_source_ships_no_subtitle_tracks))
         }
         // Providers hand over dozens of languages, so the list scrolls inside a
         // cap that still fits a landscape phone.
@@ -348,7 +349,7 @@ internal fun SubtitleTrackDialog(
                 }
             }
         }
-        DialogOption(label = "Search online…", selected = false) {
+        DialogOption(label = stringResource(R.string.mobileplayerdialogs_search_online), selected = false) {
             onSearchOnline()
         }
     }
@@ -364,7 +365,7 @@ internal fun SubtitleResultsDialog(
     PlayerDialogCard(onDismiss = onDismiss) {
         DialogTitle("Choose a subtitle")
         if (choices.isEmpty()) {
-            DialogSupportingText("No subtitles were found for this title.")
+            DialogSupportingText(stringResource(R.string.mobileplayerdialogs_no_subtitles_were_found_for_this_title))
         }
         // Search results can run into the dozens per provider; without the
         // scroll container the tail of the list was unreachable.
@@ -417,7 +418,7 @@ internal fun QualityDialog(
             }
         }
         if (options.isEmpty()) {
-            DialogSupportingText("This source only exposes one quality.")
+            DialogSupportingText(stringResource(R.string.mobileplayerdialogs_this_source_only_exposes_one_quality))
         }
     }
 }
@@ -447,11 +448,11 @@ internal fun BrightnessDialog(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.End
         ) {
-            DialogPill(text = "OK", onClick = onDismiss)
+            DialogPill(text = stringResource(R.string.phonesignin_activity_ok), onClick = onDismiss)
         }
         Spacer(Modifier.height(12.dp))
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            DialogPill(text = "Use system brightness", onClick = onUseSystemBrightness)
+            DialogPill(text = stringResource(R.string.mobileplayerdialogs_use_system_brightness), onClick = onUseSystemBrightness)
         }
     }
 }
@@ -473,7 +474,7 @@ internal fun CastDialog(onDismiss: () -> Unit) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.End
         ) {
-            DialogPill(text = "Close", onClick = onDismiss)
+            DialogPill(text = stringResource(R.string.track_close), onClick = onDismiss)
         }
     }
 }
@@ -769,7 +770,7 @@ private fun ServerRow(number: Int, option: PlayerServerOption, onClick: () -> Un
         if (option.isCurrent) {
             Icon(
                 imageVector = Icons.Default.Check,
-                contentDescription = "Playing",
+                contentDescription = stringResource(R.string.streamselection_dialog_playing),
                 tint = DialogAccentRed,
                 modifier = Modifier.size(20.dp)
             )

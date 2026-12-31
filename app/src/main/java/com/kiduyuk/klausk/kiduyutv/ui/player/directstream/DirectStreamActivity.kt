@@ -664,7 +664,7 @@ class DirectStreamActivity : AppCompatActivity() {
                                 "Episode playback ended; loading the next episode automatically"
                             )
                             showLoadingArtwork()
-                            showStatus("Loading next episode…", retry = false)
+                            showStatus(getString(R.string.directstream_activity_loading_next_episode), retry = false)
                             loadAdjacentEpisode(1)
                         } else {
                             persistWatchProgress()
@@ -819,8 +819,8 @@ class DirectStreamActivity : AppCompatActivity() {
         if (isFinishing || isDestroyed || streamAdPromptDialog?.isShowing == true) return
 
         val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle("Watch an ad to continue")
-            .setMessage("Watch a short fullscreen ad to support KiduyuTV and continue to your stream.")
+            .setTitle(getString(R.string.directstream_activity_watch_an_ad_to_continue))
+            .setMessage(getString(R.string.directstream_activity_watch_a_short_fullscreen_ad_to_support))
             .setCancelable(false)
             .setPositiveButton(android.R.string.ok) { currentDialog, _ ->
                 currentDialog.dismiss()
@@ -840,8 +840,8 @@ class DirectStreamActivity : AppCompatActivity() {
         adFailureDialog?.takeIf { it.isShowing }?.dismiss()
         adFailureDialog = null
         adLoadingDialog = MaterialAlertDialogBuilder(this)
-            .setTitle("Ad loading")
-            .setMessage("Loading a Unity rewarded ad. If unavailable, we’ll try a Unity interstitial.")
+            .setTitle(getString(R.string.directstream_activity_ad_loading))
+            .setMessage(getString(R.string.directstream_activity_loading_a_unity_rewarded_ad_if_unavailable))
             .setCancelable(false)
             .create()
             .also { it.show() }
@@ -899,12 +899,12 @@ class DirectStreamActivity : AppCompatActivity() {
                 finish(false)
                 return
             }
-            adLoadingDialog?.setMessage("Unity rewarded ad unavailable. Loading a Unity interstitial…")
+            adLoadingDialog?.setMessage(getString(R.string.directstream_activity_unity_rewarded_ad_unavailable_loading_a))
             UnityAdManager.preloadAds(this)
             waitForInventory(
                 isReady = { UnityAdManager.isInterstitialReady },
                 onReady = {
-                    Toast.makeText(this, "interstitial ad loaded", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, getString(R.string.directstream_activity_interstitial_ad_loaded), Toast.LENGTH_LONG).show()
                     UnityAdManager.showInterstitial(
                         activity = this,
                         onDismissed = { finish(true) },
@@ -916,12 +916,12 @@ class DirectStreamActivity : AppCompatActivity() {
             )
         }
 
-        adLoadingDialog?.setMessage("Loading a Unity rewarded ad…")
+        adLoadingDialog?.setMessage(getString(R.string.directstream_activity_loading_a_unity_rewarded_ad))
         UnityAdManager.preloadAds(this)
         waitForInventory(
             isReady = { UnityAdManager.isRewardedReady },
             onReady = {
-                Toast.makeText(this, "rewarded ad loaded", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.directstream_activity_rewarded_ad_loaded), Toast.LENGTH_LONG).show()
                 UnityAdManager.showRewarded(
                     activity = this,
                     onRewarded = {},
@@ -938,10 +938,10 @@ class DirectStreamActivity : AppCompatActivity() {
         if (isFinishing || isDestroyed) return
         adFailureDialog?.takeIf { it.isShowing }?.dismiss()
         val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle("Ad failed")
-            .setMessage("The Unity rewarded and interstitial ads could not be loaded or shown.")
+            .setTitle(getString(R.string.directstream_activity_ad_failed))
+            .setMessage(getString(R.string.directstream_activity_the_unity_rewarded_and_interstitial_ads))
             .setCancelable(false)
-            .setPositiveButton("Continue") { currentDialog, _ ->
+            .setPositiveButton(getString(R.string.player_activity_continue)) { currentDialog, _ ->
                 if (adFailureDialog === currentDialog) adFailureDialog = null
                 currentDialog.dismiss()
                 onContinue()
@@ -2157,7 +2157,7 @@ class DirectStreamActivity : AppCompatActivity() {
             return
         }
 
-        showStatus("Refreshing Vidlink stream", retry = false)
+        showStatus(getString(R.string.directstream_activity_refreshing_vidlink_stream), retry = false)
         lifecycleScope.launch {
             val refreshed = withContext(Dispatchers.IO) {
                 runCatching {
@@ -2215,9 +2215,9 @@ class DirectStreamActivity : AppCompatActivity() {
             addView(messageView)
         }
         val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle("Playback Error")
+            .setTitle(getString(R.string.iptvplayer_activity_playback_error))
             .setView(scrollView)
-            .setPositiveButton("Close") { currentDialog, _ ->
+            .setPositiveButton(getString(R.string.track_close)) { currentDialog, _ ->
                 currentDialog.dismiss()
             }
             .create()
@@ -2433,7 +2433,7 @@ class DirectStreamActivity : AppCompatActivity() {
         handlingPlaybackError = false
         binding.btnPlayerStreams.visibility = View.GONE
         updateBottomFocusChain()
-        showStatus("Checking providers backend health", retry = false)
+        showStatus(getString(R.string.directstream_activity_checking_providers_backend_health), retry = false)
         streamJob = lifecycleScope.launch {
             val result = runCatching {
                 resolver.load(
@@ -2445,17 +2445,17 @@ class DirectStreamActivity : AppCompatActivity() {
                     endpoint = directStreamEndpoint,
                     onHealthCheckStart = {
                         withContext(Dispatchers.Main) {
-                            showStatus("Checking providers backend health", retry = false)
+                            showStatus(getString(R.string.directstream_activity_checking_providers_backend_health), retry = false)
                         }
                     },
                     onHealthCheckPassed = {
                         withContext(Dispatchers.Main) {
-                            showStatus("Backend health check passed", retry = false)
+                            showStatus(getString(R.string.directstream_activity_backend_health_check_passed), retry = false)
                         }
                     },
                     onProviderDiscoveryStart = {
                         withContext(Dispatchers.Main) {
-                            showStatus("Fetching providers", retry = false)
+                            showStatus(getString(R.string.directstream_activity_fetching_providers), retry = false)
                         }
                     },
                     onProviderStreamsStart = { totalProviders ->
@@ -2829,7 +2829,7 @@ class DirectStreamActivity : AppCompatActivity() {
      * malformed-manifest failures.
      */
     private fun preflightDashAndPlay(stream: StreamItem, resumeMs: Long) {
-        showStatus("Checking DASH manifest", retry = false)
+        showStatus(getString(R.string.directstream_activity_checking_dash_manifest), retry = false)
         lifecycleScope.launch {
             val validManifest = withContext(Dispatchers.IO) {
                 StreamValidator.validateDashManifest(stream)
@@ -2864,7 +2864,7 @@ class DirectStreamActivity : AppCompatActivity() {
                 }
             } else {
                 activeStream = stream
-                showStatus("This source returned an invalid DASH manifest", retry = true)
+                showStatus(getString(R.string.directstream_activity_this_source_returned_an_invalid_dash), retry = true)
                 showPlaybackErrorDialog("Invalid DASH manifest. Choose another stream or retry later.")
             }
         }
@@ -3570,10 +3570,10 @@ class DirectStreamActivity : AppCompatActivity() {
         if (quitDialog?.isShowing == true) return
         quitDialog = QuitDialog(
             context = this,
-            title = "Stop Playback?",
-            message = "Are you sure you want to stop playback and exit?",
-            positiveButtonText = "Stop",
-            negativeButtonText = "Continue",
+            title = getString(R.string.player_activity_stop_playback),
+            message = getString(R.string.player_activity_are_you_sure_you_want_to_stop_playback_and),
+            positiveButtonText = getString(R.string.player_activity_stop),
+            negativeButtonText = getString(R.string.player_activity_continue),
             lottieAnimRes = R.raw.exit,
             onNo = { quitDialog = null },
             onYes = {
