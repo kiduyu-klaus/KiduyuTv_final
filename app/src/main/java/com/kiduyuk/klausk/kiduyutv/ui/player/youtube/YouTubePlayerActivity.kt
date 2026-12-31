@@ -130,7 +130,7 @@ class YouTubePlayerActivity : AppCompatActivity() {
                         handler.removeCallbacks(loadingTimeoutRunnable)
 
                         runOnUiThread {
-                            loadingText.text = "Buffering"
+                            loadingText.text = getString(R.string.youtubeplayer_activity_buffering)
                             hideLoading()
                         }
                     }
@@ -202,10 +202,10 @@ class YouTubePlayerActivity : AppCompatActivity() {
     private fun showExitConfirmationDialog() {
         QuitDialog(
             context = this,
-            title = "Stop Trailer?",
-            message = "Are you sure you want to stop the trailer?",
-            positiveButtonText = "Stop",
-            negativeButtonText = "Continue",
+            title = getString(R.string.youtubeplayer_activity_stop_trailer),
+            message = getString(R.string.youtubeplayer_activity_are_you_sure_you_want_to_stop_the_trailer),
+            positiveButtonText = getString(R.string.player_activity_stop),
+            negativeButtonText = getString(R.string.player_activity_continue),
             lottieAnimRes = R.raw.exit,
             onNo = { /* dismiss */ },
             onYes = { finish() }
@@ -228,9 +228,9 @@ class YouTubePlayerActivity : AppCompatActivity() {
             // Optional fallback if no app/browser
             QuitDialog(
                 context = this,
-                title = "Error",
-                message = "Unable to open YouTube.",
-                positiveButtonText = "Close",
+                title = getString(R.string.youtubeplayer_activity_error),
+                message = getString(R.string.youtubeplayer_activity_unable_to_open_youtube),
+                positiveButtonText = getString(R.string.track_close),
                 negativeButtonText = "",
                 lottieAnimRes = R.raw.exit,
                 onNo = {},

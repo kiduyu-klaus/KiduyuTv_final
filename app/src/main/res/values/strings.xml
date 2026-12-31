@@ -139,4 +139,9 @@
     <string name="streamselection_dialog_no_streams_available">No streams available</string>
     <string name="streamselection_dialog_playing">Playing</string>
     <string name="mobilesearchtopbar_entertainment_simplified">Entertainment, simplified</string>
+    <string name="youtubeplayer_activity_buffering">Buffering</string>
+    <string name="youtubeplayer_activity_stop_trailer">Stop Trailer?</string>
+    <string name="youtubeplayer_activity_are_you_sure_you_want_to_stop_the_trailer">Are you sure you want to stop the trailer?</string>
+    <string name="youtubeplayer_activity_error">Error</string>
+    <string name="youtubeplayer_activity_unable_to_open_youtube">Unable to open YouTube.</string>
 </resources>
