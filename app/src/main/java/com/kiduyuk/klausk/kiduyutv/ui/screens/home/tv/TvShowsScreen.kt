@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kiduyuk.klausk.kiduyutv.data.model.TvShow
 import com.kiduyuk.klausk.kiduyutv.data.model.WatchHistoryItem
@@ -286,7 +287,7 @@ fun TvShowsScreenPreview() {
         ) {
             // Header for the preview.
             Text(
-                text = "TV Shows",
+                text = stringResource(R.string.tv_shows),
                 style = MaterialTheme.typography.headlineLarge,
                 color = TextPrimary,
                 modifier = Modifier.padding(48.dp)

@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kiduyuk.klausk.kiduyutv.data.model.Movie
 import com.kiduyuk.klausk.kiduyutv.data.model.WatchHistoryItem
@@ -439,7 +440,7 @@ fun MoviesScreenPreview() {
         ) {
             // Header for the preview.
             Text(
-                text = "Movies",
+                text = stringResource(R.string.movies),
                 style = MaterialTheme.typography.headlineLarge,
                 color = TextPrimary,
                 modifier = Modifier.padding(48.dp)
@@ -457,7 +458,7 @@ fun MoviesScreenPreview() {
                     MovieCard(
                         movie = Movie(
                             id = index + 1,
-                            title = "Movie ${index + 1}",
+                            title = stringResource(R.string.movie_card_title_index, index + 1),
                             overview = "Movie description",
                             posterPath = null,
                             backdropPath = null,

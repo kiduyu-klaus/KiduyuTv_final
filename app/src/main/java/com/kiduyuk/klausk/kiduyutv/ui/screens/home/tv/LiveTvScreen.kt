@@ -443,7 +443,7 @@ fun LiveTvScreen(
             AlertDialog(
                 onDismissRequest = { favoriteChannelToConfirm = null },
                 title = { Text(text = context.getString(R.string.mobilelivetv_screen_add_to_favorites)) },
-                text = { Text(text = "Add ${channelToConfirm.name} to your favorites?") },
+                text = { Text(text = stringResource(R.string.live_tv_add_to_favorites, channelToConfirm.name)) },
                 confirmButton = {
                     TextButton(onClick = {
                         if (viewModel.isFavorite(channelToConfirm)) {
@@ -472,7 +472,7 @@ fun LiveTvScreen(
                 title = { Text(text = context.getString(R.string.mobilelivetv_screen_add_to_my_scraped_channels)) },
                 text = {
                     Text(
-                        text = "Add ${channelToConfirm.name} so it is available in My Channels?"
+                        text = stringResource(R.string.live_tv_add_to_my_channels, channelToConfirm.name)
                     )
                 },
                 confirmButton = {
@@ -501,7 +501,7 @@ fun LiveTvScreen(
             AlertDialog(
                 onDismissRequest = { liveSportsToConfirm = null },
                 title = { Text(context.getString(R.string.mobilelivetv_screen_add_to_my_live_sports)) },
-                text = { Text("Add ${eventToConfirm.name} so it is available in My Channels?") },
+                text = { Text(stringResource(R.string.live_tv_add_to_my_channels, eventToConfirm.name)) },
                 confirmButton = {
                     TextButton(onClick = {
                         if (viewModel.isFavoriteLiveSport(eventToConfirm)) {
@@ -1500,7 +1500,7 @@ private fun CategorySection(
                 modifier = Modifier.weight(1f)
             )
             Text(
-                text = "${category.events.size} events",
+                text = stringResource(R.string.live_tv_events_count, category.events.size),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
@@ -1801,7 +1801,7 @@ private fun CountryCategoriesContent(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "${countries.size} countries · $totalPlaylists playlists",
+                    text = stringResource(R.string.live_tv_countries_playlists, countries.size, totalPlaylists),
                     color = TextSecondary,
                     fontSize = 14.sp
                 )
@@ -2065,7 +2065,7 @@ private fun SearchContent(
         // Search results count
         if (searchQuery.isNotBlank()) {
             Text(
-                text = "${searchResults.size} channel(s) found",
+                text = stringResource(R.string.live_tv_channels_found, searchResults.size),
                 color = TextSecondary,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(bottom = 16.dp)
@@ -2091,7 +2091,7 @@ private fun SearchContent(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "No channels found for \"$searchQuery\"",
+                        text = stringResource(R.string.live_tv_no_channels_for_query, searchQuery),
                         color = TextSecondary,
                         fontSize = 16.sp
                     )
@@ -2281,7 +2281,7 @@ private fun CountryCategoryCard(
                     .data(flagUrl)
                     .crossfade(true)
                     .build(),
-                contentDescription = "${country.displayName} flag",
+                contentDescription = stringResource(R.string.live_tv_country_flag, country.displayName),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(42.dp),
@@ -2475,7 +2475,7 @@ private fun ChannelsContent(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "${channels.size} channels",
+                    text = stringResource(R.string.live_tv_channels_count, channels.size),
                     color = TextSecondary,
                     fontSize = 14.sp
                 )

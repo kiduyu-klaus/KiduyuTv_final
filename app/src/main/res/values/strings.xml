@@ -596,4 +596,15 @@
     <string name="content_row_logo_of">%1$s logo</string>
     <string name="live_sports_no_events_for_tab">No %1$s events are available right now.</string>
     <string name="live_sports_poster_for">Poster for %1$s</string>
+    <string name="live_tv_add_to_favorites">Add %1$s to your favorites?</string>
+    <string name="live_tv_add_to_my_channels">Add %1$s so it is available in My Channels?</string>
+    <string name="live_tv_events_count">%1$d events</string>
+    <string name="live_tv_countries_playlists">%1$d countries · %2$d playlists</string>
+    <string name="live_tv_channels_found">%1$d channel(s) found</string>
+    <string name="live_tv_no_channels_for_query">No channels found for \"%1$s\"</string>
+    <string name="live_tv_country_flag">%1$s flag</string>
+    <string name="live_tv_channels_count">%1$d channels</string>
+    <string name="movie_card_title_index">Movie %1$d</string>
+    <string name="my_list_end_of_list">You\'ve reached the end (%1$d items)</string>
+    <string name="my_list_item_index">My List Item %1$d</string>
 </resources>

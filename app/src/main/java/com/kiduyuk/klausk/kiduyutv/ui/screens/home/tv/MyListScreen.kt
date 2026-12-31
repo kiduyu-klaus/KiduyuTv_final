@@ -1081,7 +1081,7 @@ private fun WatchedFooter(
             )
             !hasMore && totalItems > 0 -> {
                 Text(
-                    text = "You've reached the end ($totalItems items)",
+                    text = stringResource(R.string.my_list_end_of_list, totalItems),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
@@ -1181,7 +1181,7 @@ fun MyListScreenPreview() {
                     MyListItemCard(
                         item = MyListItem(
                             id = index + 1,
-                            title = "My List Item ${index + 1}",
+                            title = stringResource(R.string.my_list_item_index, index + 1),
                             posterPath = null,
                             type = if (index % 2 == 0) "movie" else "tv"
                         ),
