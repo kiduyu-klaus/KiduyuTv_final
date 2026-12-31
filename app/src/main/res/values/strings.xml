@@ -656,4 +656,8 @@
     <string name="season_number">Season %1$d</string>
     <string name="season_short">S%1$d</string>
     <string name="seasons_count">%1$d Seasons</string>
+    <string name="no_media_for_genre">No %1$s found for %2$s</string>
+    <string name="no_countries_match">No countries match \"%1$s\"</string>
+    <string name="no_channels_match">No channels match \"%1$s\"</string>
+    <string name="no_items_saved_in_tab">No %1$s saved yet.</string>
 </resources>

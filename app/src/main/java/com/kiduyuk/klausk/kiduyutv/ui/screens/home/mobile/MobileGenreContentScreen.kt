@@ -288,7 +288,7 @@ fun MobileGenreContentScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "No $mediaType found for $genreName",
+                                text = stringResource(R.string.no_media_for_genre, mediaType, genreName),
                                 color = TextPrimary,
                                 fontSize = 16.sp
                             )

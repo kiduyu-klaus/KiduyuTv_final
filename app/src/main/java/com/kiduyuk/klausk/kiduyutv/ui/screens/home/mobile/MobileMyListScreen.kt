@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.model.Movie
@@ -153,7 +154,7 @@ fun MobileMyListScreen(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "No ${tabs[selectedTabIndex]} saved yet.",
+                            text = stringResource(R.string.no_items_saved_in_tab, tabs[selectedTabIndex]),
                             style = MaterialTheme.typography.bodyLarge,
                             color = TextSecondary,
                             textAlign = TextAlign.Center

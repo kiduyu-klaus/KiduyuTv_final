@@ -297,7 +297,7 @@ fun MobileLiveTvScreen(
                                             verticalArrangement = Arrangement.Center
                                         ) {
                                             Text(
-                                                text = "No countries match \"${uiState.searchQuery}\"",
+                                                text = stringResource(R.string.no_countries_match, uiState.searchQuery),
                                                 color = TextSecondary
                                             )
                                         }
@@ -325,7 +325,7 @@ fun MobileLiveTvScreen(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.Center
                                     ) {
-                                        Text(text = "No channels match \"${uiState.searchQuery}\"", color = TextSecondary)
+                                        Text(text = stringResource(R.string.no_channels_match, uiState.searchQuery), color = TextSecondary)
                                     }
                                 } else {
                                     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp)) {
@@ -642,7 +642,7 @@ fun MobileLiveTvScreen(
             AlertDialog(
                 onDismissRequest = { favoriteChannelToConfirm = null },
                 title = { Text(text = context.getString(R.string.mobilelivetv_screen_add_to_favorites)) },
-                text = { Text(text = "Add ${channelToConfirm.name} to your favorites?") },
+                text = { Text(text = stringResource(R.string.live_tv_add_to_favorites, channelToConfirm.name)) },
                 confirmButton = {
                     TextButton(onClick = {
                         if (viewModel.isFavorite(channelToConfirm)) {
@@ -670,7 +670,7 @@ fun MobileLiveTvScreen(
                 title = { Text(text = context.getString(R.string.mobilelivetv_screen_add_to_my_scraped_channels)) },
                 text = {
                     Text(
-                        text = "Add ${channelToConfirm.name} so it is available in My Channels?"
+                        text = stringResource(R.string.live_tv_add_to_my_channels, channelToConfirm.name)
                     )
                 },
                 confirmButton = {
@@ -698,7 +698,7 @@ fun MobileLiveTvScreen(
             AlertDialog(
                 onDismissRequest = { liveSportsToConfirm = null },
                 title = { Text(context.getString(R.string.mobilelivetv_screen_add_to_my_live_sports)) },
-                text = { Text("Add ${eventToConfirm.name} so it is available in My Channels?") },
+                text = { Text(stringResource(R.string.live_tv_add_to_my_channels, eventToConfirm.name)) },
                 confirmButton = {
                     TextButton(onClick = {
                         if (viewModel.isFavoriteLiveSport(eventToConfirm)) {
@@ -1007,7 +1007,7 @@ private fun CountryCategoryRow(category: CategoryItem, onClick: () -> Unit) {
         .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
         AsyncImage(
             model = flagUrl,
-            contentDescription = "${category.name} flag",
+            contentDescription = stringResource(R.string.live_tv_country_flag, category.name),
             modifier = Modifier.size(32.dp),
             onError = {
                 if (!fallbackFlagUrl.isNullOrBlank() && flagUrl != fallbackFlagUrl) {
