@@ -165,7 +165,7 @@ fun StartAppNativeAdView(
                 ad.imageBitmap?.let { bitmap ->
                     Image(
                         bitmap = bitmap.asImageBitmap(),
-                        contentDescription = "Advertisement image",
+                        contentDescription = context.getString(R.string.startappnativead_view_advertisement_image),
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
                             .width(120.dp)
@@ -215,7 +215,7 @@ fun StartAppNativeAdView(
                 }
             }
             Text(
-                text = "Ad",
+                text = context.getString(R.string.startappnativead_view_ad),
                 color = Color.White,
                 modifier = Modifier
                     .align(Alignment.TopEnd)

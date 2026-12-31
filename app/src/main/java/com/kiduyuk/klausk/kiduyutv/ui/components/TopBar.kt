@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.res.stringResource
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
 import com.kiduyuk.klausk.kiduyutv.ui.theme.CardDark
@@ -272,7 +273,7 @@ private fun NotificationDialog(
                     .padding(20.dp)
             ) {
                 Text(
-                    text = "Notifications",
+                    text = stringResource(R.string.topbar_notifications),
                     color = Color.White,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
@@ -288,7 +289,7 @@ private fun NotificationDialog(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "No new notifications",
+                            text = stringResource(R.string.topbar_no_new_notifications),
                             color = TextSecondary,
                             fontSize = 16.sp
                         )
@@ -397,7 +398,7 @@ private fun NotificationDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Close",
+                        text = stringResource(R.string.track_close),
                         color = Color.White,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Medium

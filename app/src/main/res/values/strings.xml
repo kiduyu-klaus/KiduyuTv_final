@@ -229,4 +229,20 @@
     <string name="splash_activity_tv">TV</string>
     <string name="splash_activity_streaming_simplified">STREAMING SIMPLIFIED</string>
     <string name="castdetail_screen_click_for_more">Click for more</string>
+    <string name="bannerad_view_start_io_primary_banner_preview">Start.io primary banner preview.</string>
+    <string name="kiduyutvterms_dialog_welcome_to_kiduyutv">Welcome to kiduyuTv</string>
+    <string name="kiduyutvterms_dialog_privacy_first_media_streaming">Privacy-first media streaming</string>
+    <string name="kiduyutvterms_dialog_self_hosted_private">Self-Hosted &amp; Private</string>
+    <string name="kiduyutvterms_dialog_streaming_history_and_account_data_stay_on">Streaming history and account data stay on your instance. No cloud telemetry or third-party ads.</string>
+    <string name="kiduyutvterms_dialog_personal_media_archiving">Personal Media Archiving</string>
+    <string name="kiduyutvterms_dialog_designed_strictly_for_personal_household">Designed strictly for personal, household media collections.</string>
+    <string name="kiduyutvterms_dialog_read_full_privacy_policy">Read Full Privacy Policy</string>
+    <string name="kiduyutvterms_dialog_read_full_terms_of_service">Read Full Terms of Service</string>
+    <string name="kiduyutvterms_dialog_accept_continue">Accept &amp; Continue</string>
+    <string name="nativeadimagefallback_advertisement_open_kiduyutv_download_page">Advertisement. Open KiduyuTV download page</string>
+    <string name="startappnativead_view_advertisement_image">Advertisement image</string>
+    <string name="startappnativead_view_ad">Ad</string>
+    <string name="topbar_notifications">Notifications</string>
+    <string name="topbar_no_new_notifications">No new notifications</string>
+    <string name="traktannouncement_dialog_kiduyu_tv">Kiduyu TV</string>
 </resources>

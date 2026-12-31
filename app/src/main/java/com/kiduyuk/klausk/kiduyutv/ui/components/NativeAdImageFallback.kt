@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import com.kiduyuk.klausk.kiduyutv.R
 
 private const val NATIVE_AD_FALLBACK_URL = "https://kiduyutv.s.gy/link"
@@ -48,7 +49,7 @@ fun NativeAdImageFallback(modifier: Modifier = Modifier) {
     ) {
         Image(
             painter = painterResource(R.drawable.native_ad_fallback),
-            contentDescription = "Advertisement. Open KiduyuTV download page",
+            contentDescription = stringResource(R.string.nativeadimagefallback_advertisement_open_kiduyutv_download_page),
             contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxWidth()
         )

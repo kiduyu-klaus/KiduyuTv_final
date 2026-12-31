@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.res.stringResource
 
 private val MobileDialogBackground = Color(0xFF101010)
 private val MobileDialogSurface = Color(0xFF171717)
@@ -103,12 +104,12 @@ fun MobileKiduyuTvTermsDialog(
                 }
                 Column {
                     Text(
-                        text = "Welcome to kiduyuTv",
+                        text = stringResource(R.string.kiduyutvterms_dialog_welcome_to_kiduyutv),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Privacy-first media streaming",
+                        text = stringResource(R.string.kiduyutvterms_dialog_privacy_first_media_streaming),
                         color = MobileMutedText,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -139,24 +140,24 @@ fun MobileKiduyuTvTermsDialog(
                 ) {
                     MobileFeatureRow(
                         icon = Icons.Outlined.Lock,
-                        title = "Self-Hosted & Private",
-                        description = "Streaming history and account data stay on your instance. No cloud telemetry or third-party ads."
+                        title = stringResource(R.string.kiduyutvterms_dialog_self_hosted_private),
+                        description = stringResource(R.string.kiduyutvterms_dialog_streaming_history_and_account_data_stay_on)
                     )
                     MobileFeatureRow(
                         icon = Icons.Outlined.Description,
-                        title = "Personal Media Archiving",
-                        description = "Designed strictly for personal, household media collections."
+                        title = stringResource(R.string.kiduyutvterms_dialog_personal_media_archiving),
+                        description = stringResource(R.string.kiduyutvterms_dialog_designed_strictly_for_personal_household)
                     )
                 }
 
                 MobilePolicyButton(
                     icon = Icons.Outlined.Shield,
-                    text = "Read Full Privacy Policy",
+                    text = stringResource(R.string.kiduyutvterms_dialog_read_full_privacy_policy),
                     onClick = ::openPolicyAndTerms
                 )
                 MobilePolicyButton(
                     icon = Icons.Outlined.Description,
-                    text = "Read Full Terms of Service",
+                    text = stringResource(R.string.kiduyutvterms_dialog_read_full_terms_of_service),
                     onClick = ::openPolicyAndTerms
                 )
 
@@ -210,7 +211,7 @@ fun MobileKiduyuTvTermsDialog(
                 ) {
                     Icon(Icons.Outlined.CheckCircle, null, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Accept & Continue", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.kiduyutvterms_dialog_accept_continue), fontWeight = FontWeight.Bold)
                 }
             }
         },

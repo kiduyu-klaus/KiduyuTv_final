@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 
 private val DialogBackground = Color(0xFF101010)
@@ -158,13 +159,13 @@ fun KiduyuTvTermsDialog(
                     }
                     Column {
                         Text(
-                            text = "Welcome to kiduyuTv",
+                            text = stringResource(R.string.kiduyutvterms_dialog_welcome_to_kiduyutv),
                             color = Color.White,
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Privacy-first media streaming",
+                            text = stringResource(R.string.kiduyutvterms_dialog_privacy_first_media_streaming),
                             color = MutedText,
                             style = MaterialTheme.typography.bodyLarge
                         )
@@ -190,13 +191,13 @@ fun KiduyuTvTermsDialog(
                 ) {
                     FeatureRow(
                         icon = { Icon(Icons.Outlined.Lock, null, tint = AccentPink) },
-                        title = "Self-Hosted & Private",
-                        description = "Streaming history and account data stay on your instance. No cloud telemetry or third-party ads."
+                        title = stringResource(R.string.kiduyutvterms_dialog_self_hosted_private),
+                        description = stringResource(R.string.kiduyutvterms_dialog_streaming_history_and_account_data_stay_on)
                     )
                     FeatureRow(
                         icon = { Icon(Icons.Outlined.Description, null, tint = AccentPink) },
-                        title = "Personal Media Archiving",
-                        description = "Designed strictly for personal, household media collections."
+                        title = stringResource(R.string.kiduyutvterms_dialog_personal_media_archiving),
+                        description = stringResource(R.string.kiduyutvterms_dialog_designed_strictly_for_personal_household)
                     )
                 }
 
@@ -208,13 +209,13 @@ fun KiduyuTvTermsDialog(
                         modifier = Modifier
                             .weight(1f),
                         icon = Icons.Outlined.Shield,
-                        text = "Read Full Privacy Policy",
+                        text = stringResource(R.string.kiduyutvterms_dialog_read_full_privacy_policy),
                         onClick = ::openPolicyAndTerms
                     )
                     PolicyButton(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Outlined.Description,
-                        text = "Read Full Terms of Service",
+                        text = stringResource(R.string.kiduyutvterms_dialog_read_full_terms_of_service),
                         onClick = ::openPolicyAndTerms
                     )
                 }
@@ -274,7 +275,7 @@ fun KiduyuTvTermsDialog(
                     Icon(Icons.Outlined.CheckCircle, null, modifier = Modifier.size(24.dp))
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "Accept & Continue",
+                        text = stringResource(R.string.kiduyutvterms_dialog_accept_continue),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )

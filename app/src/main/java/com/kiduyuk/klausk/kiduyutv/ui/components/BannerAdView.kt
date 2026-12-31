@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
@@ -55,7 +56,7 @@ fun BannerAdView(modifier: Modifier = Modifier) {
     if (isPreviewMode) {
         Box(modifier = modifier) {
             Text(
-                text = "Start.io primary banner preview.",
+                text = stringResource(R.string.bannerad_view_start_io_primary_banner_preview),
                 modifier = Modifier.align(Alignment.Center)
             )
         }

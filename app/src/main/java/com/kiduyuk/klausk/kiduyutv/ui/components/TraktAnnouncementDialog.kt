@@ -74,7 +74,7 @@ fun TraktAnnouncementDialog(
             containerColor = CardDark,
             title = {
                 Text(
-                    text = "Kiduyu TV",
+                    text = context.getString(R.string.traktannouncement_dialog_kiduyu_tv),
                     color = TextPrimary
                 )
             },
@@ -88,7 +88,7 @@ fun TraktAnnouncementDialog(
                 TextButton(
                     onClick = { dismissDialog() }
                 ) {
-                    Text("OK", color = TextSecondary)
+                    Text(context.getString(R.string.phonesignin_activity_ok), color = TextSecondary)
                 }
             }
         )

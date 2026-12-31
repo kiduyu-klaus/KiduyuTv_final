@@ -59,6 +59,7 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.model.LiveSportsEvent
@@ -142,7 +143,7 @@ private fun SportsEventsBody(
         ) {
             Text(uiState.error, color = TextSecondary)
             Spacer(Modifier.height(12.dp))
-            Button(onClick = onRetry) { Text("Retry") }
+            Button(onClick = onRetry) { Text(stringResource(R.string.no_streams_retry)) }
         }
         uiState.events.isEmpty() -> Column(
             Modifier.fillMaxSize().padding(24.dp),
