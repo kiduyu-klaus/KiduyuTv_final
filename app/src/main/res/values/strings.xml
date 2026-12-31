@@ -144,4 +144,15 @@
     <string name="youtubeplayer_activity_are_you_sure_you_want_to_stop_the_trailer">Are you sure you want to stop the trailer?</string>
     <string name="youtubeplayer_activity_error">Error</string>
     <string name="youtubeplayer_activity_unable_to_open_youtube">Unable to open YouTube.</string>
+    <string name="main_activity_quit_kiduyu_tv">Quit Kiduyu TV?</string>
+    <string name="main_activity_are_you_sure_you_want_to_exit_the_app">Are you sure you want to exit the app?</string>
+    <string name="main_activity_yes">Yes</string>
+    <string name="main_activity_no">No</string>
+    <string name="main_activity_storage_permission_required">Storage Permission Required</string>
+    <string name="main_activity_kiduyutv_needs_storage_access_to_cache">KiduyuTv needs storage access to cache images and provide a smoother experience. Please grant the following permissions.</string>
+    <string name="main_activity_grant">Grant</string>
+    <string name="main_activity_exit_app">Exit App</string>
+    <string name="main_activity_permissions_denied">Permissions Denied</string>
+    <string name="main_activity_storage_permissions_are_essential_for">Storage permissions are essential for KiduyuTv to function correctly. Would you like to try again or exit the app?</string>
+    <string name="main_activity_try_again">Try Again</string>
 </resources>

@@ -319,10 +319,10 @@ class MainActivity : ComponentActivity() {
     private fun showExitConfirmationDialog() {
         QuitDialog(
             context = this,
-            title = "Quit Kiduyu TV?",
-            message = "Are you sure you want to exit the app?",
-            positiveButtonText = "Yes",
-            negativeButtonText = "No",
+            title = getString(R.string.main_activity_quit_kiduyu_tv),
+            message = getString(R.string.main_activity_are_you_sure_you_want_to_exit_the_app),
+            positiveButtonText = getString(R.string.main_activity_yes),
+            negativeButtonText = getString(R.string.main_activity_no),
             lottieAnimRes = com.kiduyuk.klausk.kiduyutv.R.raw.exit,
             onNo = { /* dismiss — dialog closes itself */ },
             onYes = { finish() }
@@ -363,10 +363,10 @@ class MainActivity : ComponentActivity() {
     private fun showPermissionExplanationDialog(permissions: Array<String>) {
         QuitDialog(
             context = this,
-            title = "Storage Permission Required",
-            message = "KiduyuTv needs storage access to cache images and provide a smoother experience. Please grant the following permissions.",
-            positiveButtonText = "Grant",
-            negativeButtonText = "Exit App",
+            title = getString(R.string.main_activity_storage_permission_required),
+            message = getString(R.string.main_activity_kiduyutv_needs_storage_access_to_cache),
+            positiveButtonText = getString(R.string.main_activity_grant),
+            negativeButtonText = getString(R.string.main_activity_exit_app),
             lottieAnimRes = com.kiduyuk.klausk.kiduyutv.R.raw.exit,
             onNo = { finish() },
             onYes = { requestPermissionLauncher.launch(permissions) }
@@ -376,10 +376,10 @@ class MainActivity : ComponentActivity() {
     private fun showPermissionDeniedDialog() {
         QuitDialog(
             context = this,
-            title = "Permissions Denied",
-            message = "Storage permissions are essential for KiduyuTv to function correctly. Would you like to try again or exit the app?",
-            positiveButtonText = "Try Again",
-            negativeButtonText = "Exit App",
+            title = getString(R.string.main_activity_permissions_denied),
+            message = getString(R.string.main_activity_storage_permissions_are_essential_for),
+            positiveButtonText = getString(R.string.main_activity_try_again),
+            negativeButtonText = getString(R.string.main_activity_exit_app),
             lottieAnimRes = com.kiduyuk.klausk.kiduyutv.R.raw.exit,
             onNo = { finish() },
             onYes = { checkAndRequestStoragePermissions() }
