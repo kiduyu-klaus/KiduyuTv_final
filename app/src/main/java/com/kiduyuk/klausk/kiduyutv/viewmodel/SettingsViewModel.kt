@@ -8,6 +8,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kiduyuk.klausk.kiduyutv.BuildConfig
+import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.data.local.database.DatabaseManager
 import com.kiduyuk.klausk.kiduyutv.data.local.entity.SavedMediaEntity
 import com.kiduyuk.klausk.kiduyutv.data.repository.ChannelScraper
@@ -355,10 +356,10 @@ class SettingsViewModel : ViewModel() {
             // Show restart dialog to recommend app restart
             val restartDialog = QuitDialog(
                 context = context,
-                title = "Cache Cleared",
-                message = "Cache has been cleared successfully. It is recommended to restart the app for the changes to take full effect.",
-                positiveButtonText = "Restart",
-                negativeButtonText = "Later",
+                title = context.getString(R.string.cache_cleared_title),
+                message = context.getString(R.string.cache_cleared_message),
+                positiveButtonText = context.getString(R.string.restart),
+                negativeButtonText = context.getString(R.string.mobilesettings_screen_later),
                 lottieAnimRes = com.kiduyuk.klausk.kiduyutv.R.raw.exit,
                 onYes = {
                     // Restart the app
@@ -757,10 +758,10 @@ class SettingsViewModel : ViewModel() {
     private fun showPermissionDialog(context: Context, apkFile: File) {
         val dialog = QuitDialog(
             context = context,
-            title = "Permission Required",
-            message = "To install the update, Kiduyu TV needs permission to install unknown apps. Please enable it in the settings.",
-            positiveButtonText = "Settings",
-            negativeButtonText = "Cancel",
+            title = context.getString(R.string.splash_activity_permission_required),
+            message = context.getString(R.string.install_permission_message),
+            positiveButtonText = context.getString(R.string.settings),
+            negativeButtonText = context.getString(R.string.medialistfilters_cancel),
             lottieAnimRes = com.kiduyuk.klausk.kiduyutv.R.raw.exit,
             onYes = {
                 UpdateUtil.openInstallPermissionSettings(context)

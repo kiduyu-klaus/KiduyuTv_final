@@ -678,4 +678,8 @@
     <string name="subtitles_list">Subtitles: %1$s</string>
     <string name="waiting_for_cookies_seconds">Waiting for cookies… (%1$d s)</string>
     <string name="opening_host">Opening %1$s…</string>
+    <string name="cache_cleared_title">Cache Cleared</string>
+    <string name="cache_cleared_message">Cache has been cleared successfully. It is recommended to restart the app for the changes to take full effect.</string>
+    <string name="restart">Restart</string>
+    <string name="install_permission_message">To install the update, Kiduyu TV needs permission to install unknown apps. Please enable it in the settings.</string>
 </resources>
