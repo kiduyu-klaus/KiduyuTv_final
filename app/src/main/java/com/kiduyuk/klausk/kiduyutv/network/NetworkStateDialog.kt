@@ -214,8 +214,8 @@ object NetworkStateDialog {
                 builder.setNegativeButton(buttonActions[1].first) { _, _ -> buttonActions[1].second() }
             }
             else -> {
-                builder.setPositiveButton("Exit App") { _, _ -> closeApp(context) }
-                builder.setNegativeButton("Continue Anyway") { _, _ -> dismiss() }
+                builder.setPositiveButton(context.getString(R.string.main_activity_exit_app)) { _, _ -> closeApp(context) }
+                builder.setNegativeButton(context.getString(R.string.networkstate_dialog_continue_anyway)) { _, _ -> dismiss() }
             }
         }
         
@@ -321,7 +321,7 @@ object NetworkStateDialog {
 
         // Title
         val title = TextView(context).apply {
-            text = "Unable to Use KiduyuTV"
+            text = context.getString(R.string.networkstate_dialog_unable_to_use_kiduyutv)
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
@@ -341,7 +341,7 @@ object NetworkStateDialog {
 
         // Body message
         val message = TextView(context).apply {
-            text = "An ad-blocking DNS service (e.g., AdGuard DNS, NextDNS, Pi-hole) " +
+            text = context.getString(R.string.networkstate_dialog_an_ad_blocking_dns_service_e_g_adguard_dns) +
                     "is enabled on your device and is preventing the app from working " +
                     "properly. Ads support our free content. Please disable the service " +
                     "and tap \u201CRecheck.\u201D"
@@ -356,7 +356,7 @@ object NetworkStateDialog {
         // Recheck button — full width, red background, white text, rounded
         val buttonColor = Color.parseColor("#E50914") // PrimaryRed
         val button = Button(context).apply {
-            text = "Recheck"
+            text = context.getString(R.string.networkstate_dialog_recheck)
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -418,24 +418,24 @@ object NetworkStateDialog {
 
         // Use standard AlertDialog instead of MaterialAlertDialogBuilder to avoid theme dependency issues
         currentDialog = AlertDialog.Builder(context).apply {
-            setTitle("No Network Connection")
+            setTitle(context.getString(R.string.networkstate_dialog_no_network_connection))
             setMessage(
                 "Your device is not connected to any network.\n\n" +
                         "Please check your WiFi or mobile data settings and try again."
             )
             setCancelable(false)  // User must take action
 
-            setPositiveButton("Retry") { dialog, _ ->
+            setPositiveButton(context.getString(R.string.no_streams_retry)) { dialog, _ ->
                 dialog.dismiss()
                 performRetry(context)
             }
 
-            setNegativeButton("Settings") { dialog, _ ->
+            setNegativeButton(context.getString(R.string.settings)) { dialog, _ ->
                 dialog.dismiss()
                 openNetworkSettings(context)
             }
 
-            setNeutralButton("Close App") { dialog, _ ->
+            setNeutralButton(context.getString(R.string.networkstate_dialog_close_app)) { dialog, _ ->
                 dialog.dismiss()
                 closeApp(context)
             }
@@ -455,7 +455,7 @@ object NetworkStateDialog {
 
         // Use standard AlertDialog instead of MaterialAlertDialogBuilder to avoid theme dependency issues
         currentDialog = AlertDialog.Builder(context).apply {
-            setTitle("No Internet Access")
+            setTitle(context.getString(R.string.networkstate_dialog_no_internet_access))
             setMessage(
                 "Your device is connected to a network but cannot reach the internet.\n\n" +
                         "This may be due to:\n" +
@@ -466,17 +466,17 @@ object NetworkStateDialog {
             )
             setCancelable(false)
 
-            setPositiveButton("Retry") { dialog, _ ->
+            setPositiveButton(context.getString(R.string.no_streams_retry)) { dialog, _ ->
                 dialog.dismiss()
                 performRetry(context)
             }
 
-            setNegativeButton("Settings") { dialog, _ ->
+            setNegativeButton(context.getString(R.string.settings)) { dialog, _ ->
                 dialog.dismiss()
                 openNetworkSettings(context)
             }
 
-            setNeutralButton("Close App") { dialog, _ ->
+            setNeutralButton(context.getString(R.string.networkstate_dialog_close_app)) { dialog, _ ->
                 dialog.dismiss()
                 closeApp(context)
             }
@@ -604,7 +604,7 @@ fun AdBlockingDnsDialogContent(
         ) {
             // Title
             Text(
-                text = "Unable to Use KiduyuTV",
+                text = context.getString(R.string.networkstate_dialog_unable_to_use_kiduyutv),
                 color = androidx.compose.ui.graphics.Color.White,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
@@ -642,7 +642,7 @@ fun AdBlockingDnsDialogContent(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 14.dp)
             ) {
                 Text(
-                    text = "Recheck",
+                    text = context.getString(R.string.networkstate_dialog_recheck),
                     color = androidx.compose.ui.graphics.Color.White,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold

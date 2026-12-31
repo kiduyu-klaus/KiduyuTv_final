@@ -156,4 +156,11 @@
     <string name="main_activity_storage_permissions_are_essential_for">Storage permissions are essential for KiduyuTv to function correctly. Would you like to try again or exit the app?</string>
     <string name="main_activity_try_again">Try Again</string>
     <string name="admanager_admob_initialized_successfully">AdMob initialized successfully</string>
+    <string name="networkstate_dialog_continue_anyway">Continue Anyway</string>
+    <string name="networkstate_dialog_unable_to_use_kiduyutv">Unable to Use KiduyuTV</string>
+    <string name="networkstate_dialog_an_ad_blocking_dns_service_e_g_adguard_dns">An ad-blocking DNS service (e.g., AdGuard DNS, NextDNS, Pi-hole) </string>
+    <string name="networkstate_dialog_recheck">Recheck</string>
+    <string name="networkstate_dialog_no_network_connection">No Network Connection</string>
+    <string name="networkstate_dialog_close_app">Close App</string>
+    <string name="networkstate_dialog_no_internet_access">No Internet Access</string>
 </resources>
