@@ -739,7 +739,7 @@ class IptvPlayerActivity : AppCompatActivity() {
             // Show dialog to confirm removal
             MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.iptvplayer_activity_remove_from_favorites))
-                .setMessage("Remove $channelName from your favorites?")
+                .setMessage(getString(R.string.remove_channel_from_favorites, channelName))
                 .setPositiveButton(getString(R.string.search_screen_remove)) { _, _ ->
                     liveTvViewModel.removeFavorite(channel)
                     btnFavorite.setImageResource(android.R.drawable.star_big_off)
@@ -753,7 +753,7 @@ class IptvPlayerActivity : AppCompatActivity() {
 
         MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.iptvplayer_activity_add_to_favorites))
-            .setMessage("Add $channelName to your favorites?")
+            .setMessage(getString(R.string.add_channel_to_favorites, channelName))
             .setPositiveButton(getString(R.string.iptvplayer_activity_add)) { _, _ ->
                 liveTvViewModel.addFavorite(channel)
                 btnFavorite.setImageResource(android.R.drawable.star_big_on)
@@ -1286,7 +1286,7 @@ class IptvPlayerActivity : AppCompatActivity() {
 
             runOnUiThread {
                 if (availableLanguages.isNotEmpty()) {
-                    tvSubtitleTracks.text = "Subtitles: ${availableLanguages.joinToString(", ")}" 
+                    tvSubtitleTracks.text = getString(R.string.subtitles_list, availableLanguages.joinToString(", ")) 
                     tvSubtitleTracks.visibility = View.VISIBLE
                 } else {
                     tvSubtitleTracks.visibility = View.GONE
@@ -1380,7 +1380,7 @@ class IptvPlayerActivity : AppCompatActivity() {
         QuitDialog(
             context             = this,
             title               = getString(R.string.player_activity_stop_playback),
-            message             = "Are you sure you want to stop watching $channelName?",
+            message             = getString(R.string.stop_watching_channel, channelName),
             positiveButtonText  = getString(R.string.player_activity_stop),
             negativeButtonText  = getString(R.string.player_activity_continue),
             lottieAnimRes       = R.raw.exit,

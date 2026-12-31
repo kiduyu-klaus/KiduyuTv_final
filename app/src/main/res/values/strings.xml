@@ -672,4 +672,8 @@
     <string name="welcome_back_user">Welcome back, %1$s!</string>
     <string name="splash_download_complete_message">%1$s\n\nHas been downloaded.\nTap Install to apply the update.</string>
     <string name="version_short">v%1$s</string>
+    <string name="remove_channel_from_favorites">Remove %1$s from your favorites?</string>
+    <string name="add_channel_to_favorites">Add %1$s to your favorites?</string>
+    <string name="stop_watching_channel">Are you sure you want to stop watching %1$s?</string>
+    <string name="subtitles_list">Subtitles: %1$s</string>
 </resources>

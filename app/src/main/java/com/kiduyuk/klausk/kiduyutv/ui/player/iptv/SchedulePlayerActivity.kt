@@ -1393,7 +1393,7 @@ class SchedulePlayerActivity : ComponentActivity() {
         QuitDialog(
             context = this,
             title = getString(R.string.player_activity_stop_playback),
-            message = "Are you sure you want to stop watching $channelName?",
+            message = getString(R.string.stop_watching_channel, channelName),
             positiveButtonText = getString(R.string.player_activity_stop),
             negativeButtonText = getString(R.string.player_activity_continue),
             lottieAnimRes = R.raw.exit,
