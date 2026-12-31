@@ -645,4 +645,11 @@
     <string name="no_videos_for_title">No videos found for %1$s</string>
     <string name="search_results_found">%1$d results found</string>
     <string name="search_no_results_for">No results found for \"%1$s\"</string>
+    <string name="cast_detail_known_for">Known for: %1$s</string>
+    <string name="cast_detail_credits">%1$d Credits</string>
+    <string name="cast_detail_biography_of">%1$s\'s Biography</string>
+    <string name="cast_images_title">%1$s\'s Images</string>
+    <string name="cast_no_images_for">No images found for %1$s</string>
+    <string name="image_slider_cast_image">Cast image %1$d</string>
+    <string name="image_slider_page_of">%1$d / %2$d</string>
 </resources>

@@ -80,7 +80,7 @@ fun ImageSliderScreen(
         ) { page ->
             AsyncImage(
                 model = imageUrls[page],
-                contentDescription = "Cast image ${page + 1}",
+                contentDescription = stringResource(R.string.image_slider_cast_image, page + 1),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize()
             )
@@ -103,7 +103,7 @@ fun ImageSliderScreen(
 
         // Image counter
         Text(
-            text = "${pagerState.currentPage + 1} / ${imageUrls.size}",
+            text = stringResource(R.string.image_slider_page_of, pagerState.currentPage + 1, imageUrls.size),
             color = Color.White,
             fontSize = 18.sp,
             modifier = Modifier

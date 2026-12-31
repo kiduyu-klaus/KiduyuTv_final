@@ -414,7 +414,7 @@ private fun CastDetailContent(
                         if (profileUrl != null) {
                             AsyncImage(
                                 model = profileUrl,
-                                contentDescription = "${castMember.name} profile",
+                                contentDescription = stringResource(R.string.cast_row_profile_of, castMember.name),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -489,7 +489,7 @@ private fun CastDetailContent(
                     // Known for department
                     if (!castMember.knownForDepartment.isNullOrBlank()) {
                         Text(
-                            text = "Known for: ${castMember.knownForDepartment}",
+                            text = stringResource(R.string.cast_detail_known_for, castMember.knownForDepartment),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary,
                             fontSize = 11.sp
@@ -498,7 +498,7 @@ private fun CastDetailContent(
 
                     // Credits count
                     Text(
-                        text = "${mediaItems.size} Credits",
+                        text = stringResource(R.string.cast_detail_credits, mediaItems.size),
                         style = MaterialTheme.typography.bodyMedium,
                         color = PrimaryRed,
                         fontSize = 11.sp
@@ -714,7 +714,7 @@ private fun BiographyDialog(
             Column(modifier = Modifier.fillMaxSize()) {
                 // Title
                 Text(
-                    text = "$name's Biography",
+                    text = stringResource(R.string.cast_detail_biography_of, name),
                     style = MaterialTheme.typography.titleLarge,
                     color = TextPrimary,
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp)

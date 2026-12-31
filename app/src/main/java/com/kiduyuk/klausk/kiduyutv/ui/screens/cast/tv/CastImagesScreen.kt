@@ -40,6 +40,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil.compose.AsyncImage
@@ -118,13 +119,13 @@ fun CastImagesScreen(
                 IconButton(onClick = onBackClick) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.medialist_screen_back),
                         tint = TextPrimary
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "${castName}'s Images",
+                    text = stringResource(R.string.cast_images_title, castName),
                     style = MaterialTheme.typography.headlineMedium,
                     color = TextPrimary
                 )
@@ -145,7 +146,7 @@ fun CastImagesScreen(
             } else if (uiState.images.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = "No images found for ${castName}",
+                        text = stringResource(R.string.cast_no_images_for, castName),
                         style = MaterialTheme.typography.bodyLarge,
                         color = TextPrimary
                     )

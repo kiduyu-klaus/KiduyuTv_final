@@ -39,6 +39,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil.compose.AsyncImage
@@ -139,7 +140,7 @@ fun MovieImagesScreen(
                 IconButton(onClick = onBackClick) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.medialist_screen_back),
                         tint = TextPrimary
                     )
                 }
@@ -175,7 +176,7 @@ fun MovieImagesScreen(
                 uiState.images.isEmpty() -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
-                            text = "No images found for $movieTitle",
+                            text = stringResource(R.string.cast_no_images_for, movieTitle),
                             style = MaterialTheme.typography.bodyLarge,
                             color = TextPrimary
                         )
