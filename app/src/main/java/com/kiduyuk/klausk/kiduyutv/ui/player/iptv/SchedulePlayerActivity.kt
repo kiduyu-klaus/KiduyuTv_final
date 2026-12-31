@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.lifecycleScope
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.data.api.ScheduleApiService
@@ -167,7 +168,7 @@ class SchedulePlayerActivity : ComponentActivity() {
             if (::webView.isInitialized) webView.stopLoading()
             if (!tryNextPlayer()) {
                 showRetryOrCloseDialog(
-                    message = "All available stream servers failed.",
+                    message = getString(R.string.scheduleplayer_activity_all_available_stream_servers_failed),
                     onRetry = ::retryPlayback
                 )
             }
@@ -215,7 +216,7 @@ class SchedulePlayerActivity : ComponentActivity() {
 
         if (channelId.isEmpty() && iframeUrls.isEmpty()) {
             showRetryOrCloseDialog(
-                message = "No channel ID or stream servers were provided.",
+                message = getString(R.string.scheduleplayer_activity_no_channel_id_or_stream_servers_were),
                 onRetry = { recreate() }
             )
             return
@@ -256,7 +257,7 @@ class SchedulePlayerActivity : ComponentActivity() {
 
                     if (playerOptions.isEmpty()) {
                         showRetryOrCloseDialog(
-                            message = "No stream servers are available for this channel.",
+                            message = getString(R.string.scheduleplayer_activity_no_stream_servers_are_available_for_this),
                             onRetry = { fetchChannelWatchPage(channelId) }
                         )
                         return@fold
@@ -293,7 +294,7 @@ class SchedulePlayerActivity : ComponentActivity() {
 
             addView(ProgressBar(context), LinearLayout.LayoutParams(48, 48))
             addView(TextView(context).apply {
-                text = "Please wait while the channel page loads…"
+                text = getString(R.string.scheduleplayer_activity_please_wait_while_the_channel_page_loads)
                 textSize = 16f
                 setTextColor(android.graphics.Color.WHITE)
                 setPadding(20, 0, 0, 0)
@@ -304,7 +305,7 @@ class SchedulePlayerActivity : ComponentActivity() {
         }
 
         pageLoadingDialog = MaterialAlertDialogBuilder(this)
-            .setTitle("Loading player")
+            .setTitle(getString(R.string.scheduleplayer_activity_loading_player))
             .setView(content)
             .setCancelable(true)
             .create()
@@ -487,7 +488,7 @@ class SchedulePlayerActivity : ComponentActivity() {
     private fun setupWithDirectIframeUrls() {
         if (iframeUrls.isEmpty()) {
             showRetryOrCloseDialog(
-                message = "No stream servers are available for this channel.",
+                message = getString(R.string.scheduleplayer_activity_no_stream_servers_are_available_for_this),
                 onRetry = ::setupWithDirectIframeUrls
             )
             return
@@ -1342,7 +1343,7 @@ class SchedulePlayerActivity : ComponentActivity() {
             fetchChannelWatchPage(channelId)
         } else {
             showRetryOrCloseDialog(
-                message = "No channel ID or stream servers were provided.",
+                message = getString(R.string.scheduleplayer_activity_no_channel_id_or_stream_servers_were),
                 onRetry = { recreate() }
             )
         }
@@ -1353,10 +1354,10 @@ class SchedulePlayerActivity : ComponentActivity() {
 
         dismissPageLoadingDialog()
         MaterialAlertDialogBuilder(this)
-            .setTitle("Unable to play channel")
+            .setTitle(getString(R.string.scheduleplayer_activity_unable_to_play_channel))
             .setMessage(message)
-            .setNegativeButton("Close") { _, _ -> finish() }
-            .setPositiveButton("Retry") { _, _ -> onRetry() }
+            .setNegativeButton(getString(R.string.track_close)) { _, _ -> finish() }
+            .setPositiveButton(getString(R.string.no_streams_retry)) { _, _ -> onRetry() }
             .setOnCancelListener { finish() }
             .show()
     }
@@ -1391,10 +1392,10 @@ class SchedulePlayerActivity : ComponentActivity() {
     private fun showExitConfirmationDialog() {
         QuitDialog(
             context = this,
-            title = "Stop Playback?",
+            title = getString(R.string.player_activity_stop_playback),
             message = "Are you sure you want to stop watching $channelName?",
-            positiveButtonText = "Stop",
-            negativeButtonText = "Continue",
+            positiveButtonText = getString(R.string.player_activity_stop),
+            negativeButtonText = getString(R.string.player_activity_continue),
             lottieAnimRes = R.raw.exit,
             onNo = { },
             onYes = { finish() }
@@ -1624,7 +1625,7 @@ private fun SchedulePlayerOverlay(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Storage,
-                        contentDescription = "Choose server",
+                        contentDescription = stringResource(R.string.scheduleplayer_activity_choose_server),
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -1690,7 +1691,7 @@ private fun SchedulePlayerOverlay(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Stop playback"
+                    contentDescription = stringResource(R.string.scheduleplayer_activity_stop_playback)
                 )
             }
         }
@@ -1701,7 +1702,7 @@ private fun SchedulePlayerOverlay(
 private fun ServerMenuHeader(count: Int, selected: String?) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text(
-            text = "Playback servers",
+            text = stringResource(R.string.scheduleplayer_activity_playback_servers),
             color = Color.White,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold
@@ -1743,7 +1744,7 @@ private fun ServerMenuItem(
             if (selected) {
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = "Currently selected",
+                    contentDescription = stringResource(R.string.scheduleplayer_activity_currently_selected),
                     tint = Color(0xFF80CBC4)
                 )
             }

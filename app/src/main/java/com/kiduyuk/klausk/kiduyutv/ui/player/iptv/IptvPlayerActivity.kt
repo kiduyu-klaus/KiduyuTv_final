@@ -62,6 +62,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -586,7 +587,7 @@ class IptvPlayerActivity : AppCompatActivity() {
 
     private fun populateTopBar() {
         tvChannelName.text = channelName
-        tvLiveBadge.text   = "● LIVE"
+        tvLiveBadge.text   = getString(R.string.iptvplayer_activity_live)
         tvLiveBadge.setTextColor(0xFFFF4444.toInt())
 
         btnBack.setOnClickListener { showExitDialog() }
@@ -604,7 +605,7 @@ class IptvPlayerActivity : AppCompatActivity() {
         MaterialAlertDialogBuilder(this)
             .setTitle(channelName)
             .setMessage(info)
-            .setPositiveButton("Close", null)
+            .setPositiveButton(getString(R.string.track_close), null)
             .show()
     }
 
@@ -737,32 +738,32 @@ class IptvPlayerActivity : AppCompatActivity() {
         if (liveTvViewModel.isFavorite(channel)) {
             // Show dialog to confirm removal
             MaterialAlertDialogBuilder(this)
-                .setTitle("Remove from favorites")
+                .setTitle(getString(R.string.iptvplayer_activity_remove_from_favorites))
                 .setMessage("Remove $channelName from your favorites?")
-                .setPositiveButton("Remove") { _, _ ->
+                .setPositiveButton(getString(R.string.search_screen_remove)) { _, _ ->
                     liveTvViewModel.removeFavorite(channel)
                     btnFavorite.setImageResource(android.R.drawable.star_big_off)
                     btnFavorite.clearColorFilter()
-                    Toast.makeText(this, "Removed from favorites", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.iptvplayer_activity_removed_from_favorites), Toast.LENGTH_SHORT).show()
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(getString(R.string.medialistfilters_cancel), null)
                 .show()
             return
         }
 
         MaterialAlertDialogBuilder(this)
-            .setTitle("Add to favorites")
+            .setTitle(getString(R.string.iptvplayer_activity_add_to_favorites))
             .setMessage("Add $channelName to your favorites?")
-            .setPositiveButton("Add") { _, _ ->
+            .setPositiveButton(getString(R.string.iptvplayer_activity_add)) { _, _ ->
                 liveTvViewModel.addFavorite(channel)
                 btnFavorite.setImageResource(android.R.drawable.star_big_on)
                 btnFavorite.setColorFilter(
                     android.graphics.Color.RED,
                     android.graphics.PorterDuff.Mode.SRC_IN
                 )
-                Toast.makeText(this, "Added to favorites", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.iptvplayer_activity_added_to_favorites), Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.medialistfilters_cancel), null)
             .show()
     }
 
@@ -790,18 +791,18 @@ class IptvPlayerActivity : AppCompatActivity() {
 
         // ── Channel Up (repurposed skip-forward slot) ────────────────────────
         // Update the content description so accessibility is correct
-        btnChannelUp.contentDescription = "Channel up"
+        btnChannelUp.contentDescription = getString(R.string.iptvplayer_activity_channel_up)
         btnChannelUp.setImageResource(R.drawable.ic_forward_15)
         btnChannelUp.setOnClickListener {
             // Notify host app to switch to next channel (same as btnNextChannel below).
             // If your playlist is managed externally, fire a broadcast / callback here.
-            Toast.makeText(this, "Channel up — wire your playlist callback here", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.iptvplayer_activity_channel_up_wire_your_playlist_callback_here), Toast.LENGTH_SHORT).show()
             scheduleHideOverlay()
         }
 
         // ── Next Channel ─────────────────────────────────────────────────────
         btnNextChannel.setOnClickListener {
-            Toast.makeText(this, "Next channel — wire your playlist callback here", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.iptvplayer_activity_next_channel_wire_your_playlist_callback), Toast.LENGTH_SHORT).show()
             scheduleHideOverlay()
         }
 
@@ -816,15 +817,15 @@ class IptvPlayerActivity : AppCompatActivity() {
             when (currentResizeMode) {
                 VideoResizeMode.FIT -> {
                     currentResizeMode = VideoResizeMode.FILL
-                    btnFill.text = "Fill"
+                    btnFill.text = getString(R.string.player_fill)
                 }
                 VideoResizeMode.FILL -> {
                     currentResizeMode = VideoResizeMode.STRETCH
-                    btnFill.text = "Stretch"
+                    btnFill.text = getString(R.string.iptvplayer_activity_stretch)
                 }
                 VideoResizeMode.STRETCH -> {
                     currentResizeMode = VideoResizeMode.FIT
-                    btnFill.text = "Fit"
+                    btnFill.text = getString(R.string.player_fit)
                 }
             }
             applyResizeMode(currentResizeMode)
@@ -871,7 +872,7 @@ class IptvPlayerActivity : AppCompatActivity() {
 
         // ── Cast ─────────────────────────────────────────────────────────────
         btnCast.setOnClickListener {
-            Toast.makeText(this, "Cast — wire Google Cast SDK here", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.iptvplayer_activity_cast_wire_google_cast_sdk_here), Toast.LENGTH_SHORT).show()
             scheduleHideOverlay()
         }
 
@@ -887,7 +888,7 @@ class IptvPlayerActivity : AppCompatActivity() {
      * replacing any existing click listeners.
      */
     private fun installPlayerControlTooltips() {
-        btnFill.contentDescription = "Resize video: Fit, Fill, or Stretch"
+        btnFill.contentDescription = getString(R.string.iptvplayer_activity_resize_video_fit_fill_or_stretch)
 
         listOf(
             btnBack,
@@ -1214,10 +1215,10 @@ class IptvPlayerActivity : AppCompatActivity() {
 
         QuitDialog(
             context             = this,
-            title               = "Playback Error",
+            title               = getString(R.string.iptvplayer_activity_playback_error),
             message             = messageToShow,
-            positiveButtonText  = "Retry",
-            negativeButtonText  = "Exit",
+            positiveButtonText  = getString(R.string.no_streams_retry),
+            negativeButtonText  = getString(R.string.no_streams_exit),
             lottieAnimRes       = R.raw.exit,
             onNo                = { finish() },
             onYes               = {
@@ -1378,10 +1379,10 @@ class IptvPlayerActivity : AppCompatActivity() {
     private fun showExitDialog() {
         QuitDialog(
             context             = this,
-            title               = "Stop Playback?",
+            title               = getString(R.string.player_activity_stop_playback),
             message             = "Are you sure you want to stop watching $channelName?",
-            positiveButtonText  = "Stop",
-            negativeButtonText  = "Continue",
+            positiveButtonText  = getString(R.string.player_activity_stop),
+            negativeButtonText  = getString(R.string.player_activity_continue),
             lottieAnimRes       = R.raw.exit,
             onNo                = { },
             onYes               = { finish() }
@@ -1397,7 +1398,7 @@ class IptvPlayerActivity : AppCompatActivity() {
                 .build()
             enterPictureInPictureMode(params)
         } else {
-            Toast.makeText(this, "PiP not supported on this device", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.iptvplayer_activity_pip_not_supported_on_this_device), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1434,10 +1435,10 @@ fun PlaylistChannelDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        title = { Text("Playlist channels", color = Color.White) },
+        title = { Text(stringResource(R.string.iptvplayer_activity_playlist_channels), color = Color.White) },
         text = {
             if (channels.isEmpty()) {
-                Text("No channels are available in this playlist.", color = Color.White)
+                Text(stringResource(R.string.iptvplayer_activity_no_channels_are_available_in_this_playlist), color = Color.White)
             } else {
                 LazyColumn(
                     modifier = Modifier
@@ -1474,7 +1475,7 @@ fun PlaylistChannelDialog(
                                     }
                                 }
                                 if (isSelected) {
-                                    Text("PLAYING", color = Color(0xFFFF5A66), style = MaterialTheme.typography.labelSmall)
+                                    Text(stringResource(R.string.stream_playing), color = Color(0xFFFF5A66), style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                         }
@@ -1483,7 +1484,7 @@ fun PlaylistChannelDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismissRequest) { Text("Close", color = Color(0xFFFF5A66)) }
+            TextButton(onClick = onDismissRequest) { Text(stringResource(R.string.track_close), color = Color(0xFFFF5A66)) }
         },
         containerColor = Color(0xFF1C1B1F)
     )
@@ -1532,14 +1533,14 @@ fun TabbedTrackSelectionDialog(
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Text(
-                    text = "Close",
+                    text = stringResource(R.string.track_close),
                     color = if (isCloseFocused) Color(0xFF448AFF) else Color.White
                 )
             }
         },
         title = {
             Text(
-                text = "Media Settings",
+                text = stringResource(R.string.iptvplayer_activity_media_settings),
                 color = Color.White
             )
         },
@@ -1611,7 +1612,7 @@ fun VideoTrackList(
             val isAuto = player.trackSelectionParameters.overrides.values
                 .none { it.type == C.TRACK_TYPE_VIDEO }
             TrackSelectionRow(
-                title      = "Auto (adjusts to stream quality)",
+                title      = stringResource(R.string.iptvplayer_activity_auto_adjusts_to_stream_quality),
                 isSelected = isAuto,
                 onClick    = {
                     player.trackSelectionParameters = player.trackSelectionParameters
