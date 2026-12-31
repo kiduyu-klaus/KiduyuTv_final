@@ -1,5 +1,6 @@
 package com.kiduyuk.klausk.kiduyutv.ui.player.directstream
 
+import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,6 +9,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -270,7 +272,8 @@ private fun DialogPill(text: String, onClick: () -> Unit, modifier: Modifier = M
 internal fun AudioTrackDialog(engine: PlayerEngine, onDismiss: () -> Unit) {
     val tracks = engine.currentTracks()
     val parameters = engine.currentTrackSelectionParameters()
-    val options = remember(tracks) { audioTrackOptions(tracks) }
+    val context = LocalContext.current
+    val options = remember(tracks) { audioTrackOptions(context, tracks) }
     var selectedKey by remember(tracks) {
         mutableStateOf(
             options.firstOrNull { it.isSelected }?.key ?: options.firstOrNull()?.key.orEmpty()
@@ -309,7 +312,8 @@ internal fun SubtitleTrackDialog(
 ) {
     val tracks = engine.currentTracks()
     val parameters = engine.currentTrackSelectionParameters()
-    val options = remember(tracks) { textTrackOptions(tracks) }
+    val context = LocalContext.current
+    val options = remember(tracks) { textTrackOptions(context, tracks) }
     val selectedKey = options.firstOrNull { it.isSelected }?.key ?: TEXT_OFF_KEY
     val listMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
 
@@ -541,9 +545,13 @@ private data class TrackOption(
     val isSelected: Boolean = false
 )
 
-private fun audioTrackOptions(tracks: Tracks): List<TrackOption> {
+private fun audioTrackOptions(context: Context, tracks: Tracks): List<TrackOption> {
     val options = mutableListOf(
-        TrackOption(key = "auto", label = "Auto", supporting = "Let the player choose")
+        TrackOption(
+            key = "auto",
+            label = context.getString(R.string.track_option_auto),
+            supporting = context.getString(R.string.track_option_auto_supporting)
+        )
     )
     tracks.groups.forEachIndexed { groupIndex, group ->
         if (group.type != C.TRACK_TYPE_AUDIO) return@forEachIndexed
@@ -551,7 +559,7 @@ private fun audioTrackOptions(tracks: Tracks): List<TrackOption> {
             val format = group.getTrackFormat(index)
             options += TrackOption(
                 key = "audio:$groupIndex:$index",
-                label = audioOptionLabel(format, index),
+                label = audioOptionLabel(context, format, index),
                 group = group,
                 trackIndex = index,
                 isSelected = group.isTrackSelected(index)
@@ -561,9 +569,13 @@ private fun audioTrackOptions(tracks: Tracks): List<TrackOption> {
     return options
 }
 
-private fun textTrackOptions(tracks: Tracks): List<TrackOption> {
+private fun textTrackOptions(context: Context, tracks: Tracks): List<TrackOption> {
     val options = mutableListOf(
-        TrackOption(key = TEXT_OFF_KEY, label = "Off", supporting = "Disable subtitles")
+        TrackOption(
+            key = TEXT_OFF_KEY,
+            label = context.getString(R.string.track_option_off),
+            supporting = context.getString(R.string.track_option_off_supporting)
+        )
     )
     tracks.groups.forEachIndexed { groupIndex, group ->
         if (group.type != C.TRACK_TYPE_TEXT) return@forEachIndexed
@@ -571,7 +583,7 @@ private fun textTrackOptions(tracks: Tracks): List<TrackOption> {
             val format = group.getTrackFormat(index)
             options += TrackOption(
                 key = "text:$groupIndex:$index",
-                label = languageLabel(format, "Subtitle ${index + 1}"),
+                label = languageLabel(format, context.getString(R.string.subtitle_track_index, index + 1)),
                 supporting = listOfNotNull(
                     codecLabel(format).takeIf { it.isNotBlank() },
                     format.label?.takeIf { it.isNotBlank() }
@@ -585,8 +597,8 @@ private fun textTrackOptions(tracks: Tracks): List<TrackOption> {
     return options
 }
 
-private fun audioOptionLabel(format: Format, index: Int): String {
-    val language = languageLabel(format, "Audio ${index + 1}")
+private fun audioOptionLabel(context: Context, format: Format, index: Int): String {
+    val language = languageLabel(format, context.getString(R.string.audio_track_index, index + 1))
     return listOfNotNull(
         language,
         codecLabel(format).takeIf { it.isNotBlank() },

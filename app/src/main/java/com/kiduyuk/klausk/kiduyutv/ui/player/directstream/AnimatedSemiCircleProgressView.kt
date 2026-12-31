@@ -104,6 +104,6 @@ class AnimatedSemiCircleProgressView @JvmOverloads constructor(
 
         textPaint.textSize = min(42f * density, radius * 0.44f)
         val baseline = centerY - radius * 0.14f - (textPaint.descent() + textPaint.ascent()) / 2f
-        canvas.drawText("${(displayedProgress * 100).roundToInt()}%", centerX, baseline, textPaint)
+        canvas.drawText(context.getString(R.string.progress_percent, (displayedProgress * 100).roundToInt()), centerX, baseline, textPaint)
     }
 }

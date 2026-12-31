@@ -61,7 +61,11 @@ class EpisodeAdapter(
         private val playingBadge: TextView = view.findViewById(R.id.tvEpisodePlayingBadge)
 
         fun bind(episode: Episode, isPlaying: Boolean) {
-            numberAndTitle.text = "${episode.episodeNumber}. ${episode.name ?: "Episode ${episode.episodeNumber}"}"
+            numberAndTitle.text = itemView.context.getString(
+                R.string.episode_number_and_title,
+                episode.episodeNumber,
+                episode.name ?: itemView.context.getString(R.string.episode_number_only, episode.episodeNumber)
+            )
 
             val ctx = itemView.context
             val minutes = episode.runtime
@@ -83,7 +87,7 @@ class EpisodeAdapter(
             } else {
                 still.visibility = View.GONE
                 stillFallback.visibility = View.VISIBLE
-                stillFallback.text = "S${episode.seasonNumber}E${episode.episodeNumber}"
+                stillFallback.text = itemView.context.getString(R.string.episode_season_episode, episode.seasonNumber, episode.episodeNumber)
             }
 
             playingBadge.visibility = if (isPlaying) View.VISIBLE else View.GONE

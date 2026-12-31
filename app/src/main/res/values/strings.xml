@@ -622,4 +622,16 @@
     <string name="trakt_profile_error">Error: %1$s</string>
     <string name="trakt_profile_no_items">No items found in your %1$s.</string>
     <string name="settings_logcat_not_capturing">Logcat is not capturing logs from this app process only.</string>
+    <string name="track_option_auto_supporting">Let the player choose</string>
+    <string name="track_option_off_supporting">Disable subtitles</string>
+    <string name="subtitle_track_index">Subtitle %1$d</string>
+    <string name="audio_track_index">Audio %1$d</string>
+    <string name="episode_number_only">Episode %1$d</string>
+    <string name="track_option_auto">Auto</string>
+    <string name="track_option_off">Off</string>
+    <string name="episode_number_and_title">%1$d. %2$s</string>
+    <string name="episode_season_episode">S%1$dE%2$d</string>
+    <string name="fetching_streams_from_providers">Fetching streams from %1$d providers</string>
+    <string name="progress_percent">%1$d%%</string>
+    <string name="skipping_in_countdown">Skipping %1$s in %2$d…</string>
 </resources>

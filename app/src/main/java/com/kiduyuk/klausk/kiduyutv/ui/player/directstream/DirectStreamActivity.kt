@@ -1049,7 +1049,7 @@ class DirectStreamActivity : AppCompatActivity() {
                         SubtitleItem(
                             url = UrlUtils.normalize(url),
                             mimeType = mimeType,
-                            label = "Subtitle ${index + 1}",
+                            label = getString(R.string.subtitle_track_index, index + 1),
                             headers = headers
                         )
                     )
@@ -1649,7 +1649,7 @@ class DirectStreamActivity : AppCompatActivity() {
 
             binding.tvAutoSkipCountdown.visibility = View.VISIBLE
             for (i in 5 downTo 1) {
-                binding.tvAutoSkipCountdown.text = "Skipping $label in $i..."
+                binding.tvAutoSkipCountdown.text = getString(R.string.skipping_in_countdown, label, i)
                 delay(1000L)
             }
 
@@ -2463,7 +2463,7 @@ class DirectStreamActivity : AppCompatActivity() {
                             showProviderFetchProgress()
                             showStreamFetchCount()
                             updateProviderFetchProgress(0, totalProviders)
-                            showStatus("Fetching streams from $totalProviders providers", retry = false)
+                            showStatus(getString(R.string.fetching_streams_from_providers, totalProviders), retry = false)
                         }
                     },
                     onProviderProgress = { index, total, providerName ->
