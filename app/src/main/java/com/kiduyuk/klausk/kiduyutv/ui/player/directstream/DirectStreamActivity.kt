@@ -37,6 +37,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.bumptech.glide.Glide
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.kiduyuk.klausk.kiduyutv.util.AppLocale
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.activity.mainactivity.MainActivity
 import com.kiduyuk.klausk.kiduyutv.data.local.database.DatabaseManager
@@ -114,6 +115,9 @@ import org.json.JSONObject
  */
 @UnstableApi
 class DirectStreamActivity : AppCompatActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
 
     private lateinit var binding: ActivityDirectStreamBinding
     private lateinit var engine: PlayerEngine

@@ -27,6 +27,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import com.kiduyuk.klausk.kiduyutv.util.AppLocale
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.network.AndroidApp
 import com.kiduyuk.klausk.kiduyutv.network.NetworkConnectivityChecker
@@ -54,6 +55,9 @@ import com.kiduyuk.klausk.kiduyutv.util.WortiseAdManager
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
 
     private var startDestination = Screen.Home.route
     private var finishWhenRootIsPopped = false

@@ -84,6 +84,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.kiduyuk.klausk.kiduyutv.util.AppLocale
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.data.model.IptvChannel
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
@@ -105,6 +106,9 @@ import org.json.JSONObject
  */
 @OptIn(UnstableApi::class)
 class IptvPlayerActivity : AppCompatActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
 
     // ── Companion ────────────────────────────────────────────────────────────
 

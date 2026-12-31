@@ -61,6 +61,14 @@ class SettingsManager(context: Context) {
     /** Returns the only supported Android direct-stream playback engine. */
     fun getDirectStreamPlayer(): String = PLAYER_EXOPLAYER
 
+    /** Stores the BCP-47 tag of the language chosen in Settings. */
+    fun saveAppLanguage(tag: String) {
+        preferences.edit().putString(KEY_APP_LANGUAGE, tag).apply()
+    }
+
+    /** Returns the chosen language tag; an empty string follows the device. */
+    fun getAppLanguage(): String = SettingsManager.readAppLanguage(appContext)
+
     /** Shows the direct-stream ad prompt on the first opening, then every third opening. */
     @Synchronized
     fun shouldShowDirectStreamAdPrompt(): Boolean {
@@ -224,6 +232,7 @@ class SettingsManager(context: Context) {
         private const val KEY_AUTO_SKIP_SEGMENTS = "auto_skip_segments"
         private const val KEY_PICTURE_IN_PICTURE_ENABLED = "picture_in_picture_enabled"
         private const val KEY_DISABLE_ADS = "disable_ads"
+        private const val KEY_APP_LANGUAGE = "app_language"
 
         /** Only this signed-in Firebase UID may disable ad requests. */
         const val ADS_DISABLE_AUTHORIZED_UID = "dIRRFr9dVHYMQNMboP9RZrrB5ww2"
@@ -238,6 +247,16 @@ class SettingsManager(context: Context) {
 
         /** Phone/tablet default; a television always resolves to [DIRECT_STREAM_ACTIVITY_NORMAL]. */
         const val DEFAULT_DIRECT_STREAM_ACTIVITY_CHOICE = DIRECT_STREAM_ACTIVITY_MOBILE
+
+        /**
+         * Reads the stored language without building a [SettingsManager]:
+         * [AppLocale] needs it from `attachBaseContext`, where the application
+         * context is not attached yet.
+         */
+        fun readAppLanguage(context: Context): String =
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_APP_LANGUAGE, "")
+                .orEmpty()
 
         private const val ENDPOINT_DISCOVERY_URL = "https://sflatransport.com/api/getEndpoints"
 

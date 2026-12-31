@@ -686,4 +686,16 @@
     <string name="update_tag_release_notes">%1$s • release notes</string>
     <string name="update_tag_latest">latest</string>
     <string name="trakt_code_placeholder">e.g. A7B29X</string>
+
+    <!-- Language selection -->
+    <string name="settings_section_language">Language</string>
+    <string name="language_screen_description">Choose the language used for menus, settings and buttons.</string>
+    <string name="language_dialog_title">App language</string>
+    <string name="language_system_default">System default</string>
+    <string name="language_follow_device">Follow the device language</string>
+    <string name="language_english">English</string>
+    <string name="language_swahili">Swahili</string>
+    <string name="language_spanish">Spanish</string>
+    <string name="language_french">French</string>
+    <string name="language_hindi">Hindi</string>
 </resources>

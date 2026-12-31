@@ -1,5 +1,6 @@
 package com.kiduyuk.klausk.kiduyutv.application
 
+import android.content.Context
 import android.app.Activity
 import android.app.Application
 import android.util.Log
@@ -12,6 +13,7 @@ import coil.request.CachePolicy
 import coil.decode.SvgDecoder
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.database.FirebaseDatabase
+import com.kiduyuk.klausk.kiduyutv.util.AppLocale
 import com.kiduyuk.klausk.kiduyutv.data.local.database.DatabaseManager
 import com.kiduyuk.klausk.kiduyutv.data.model.StreamProviderManager
 import com.kiduyuk.klausk.kiduyutv.data.repository.MyListManager
@@ -38,6 +40,9 @@ import java.util.concurrent.TimeUnit
  * configuration for the Coil image loader.
  */
 class KiduyuTvApp : MultiDexApplication(), ImageLoaderFactory {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 

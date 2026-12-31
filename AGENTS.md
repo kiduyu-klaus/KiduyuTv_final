@@ -59,3 +59,24 @@ tag, updates the changelog and deploys Pages. Version comes from `VERSION`.
 - Verify without Gradle: every `R.string.*` reference must resolve, keys must be
   unique, and the format-specifier count of each resource must match the
   arguments passed at the call site.
+
+## Languages
+
+- `util/AppLanguage` is the list the selector offers; `util/AppLocale` applies
+  the choice. The tag is stored in `SettingsManager` under `app_language`, and
+  an empty tag follows the device.
+- Every activity (and `KiduyuTvApp`) overrides `attachBaseContext` and funnels
+  the base context through `AppLocale.wrap`, which returns a
+  `createConfigurationContext` copy carrying the chosen locale. This is what
+  makes Compose's `stringResource` and the resource system agree on API 24+;
+  AppCompat's per-app locales only cover AppCompat activities and the app is
+  built on `ComponentActivity`.
+- Picking a language calls `AppLocale.apply`, which persists the tag and
+  recreates the activity. There is no in-place recomposition path.
+- Translations live in `values-es`, `values-fr`, `values-sw` and `values-hi` and
+  cover the settings and navigation surface; untranslated keys fall back to
+  English. Adding a language means a `values-<tag>/strings.xml` plus one
+  `AppLanguage` entry, and `AppLanguage.fromTag` falls back to `SYSTEM` for tags
+  it does not know.
+- Verify without Gradle: parse every `values-*/strings.xml`, and check that each
+  translated key exists in the default file and keeps the same `%n$` specifiers.

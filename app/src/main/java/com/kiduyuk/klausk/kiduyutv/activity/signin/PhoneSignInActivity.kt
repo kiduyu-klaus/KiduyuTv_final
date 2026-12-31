@@ -1,6 +1,7 @@
 package com.kiduyuk.klausk.kiduyutv.activity.signin
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -71,6 +72,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.kiduyuk.klausk.kiduyutv.util.AppLocale
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.activity.mainactivity.MainActivity
 import com.kiduyuk.klausk.kiduyutv.ui.theme.KiduyuTvTheme
@@ -79,6 +81,10 @@ import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 private const val GOOGLE_SIGN_IN_REQUEST_CODE = 9001
 
 class PhoneSignInActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
     private var isSigningIn by mutableStateOf(false)
     private var signInError by mutableStateOf<String?>(null)
 

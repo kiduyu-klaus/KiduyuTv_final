@@ -1,5 +1,6 @@
 package com.kiduyuk.klausk.kiduyutv.ui.player.youtube
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -11,6 +12,7 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import com.airbnb.lottie.LottieAnimationView
+import com.kiduyuk.klausk.kiduyutv.util.AppLocale
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants
@@ -31,6 +33,9 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTube
  * - Error handling that redirects to YouTube app
  */
 class YouTubePlayerActivity : AppCompatActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
 
     private lateinit var youTubePlayer: YouTubePlayer
     private lateinit var youTubePlayerView: YouTubePlayerView

@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import coil.compose.AsyncImage
+import com.kiduyuk.klausk.kiduyutv.util.AppLocale
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.util.TraktAuthManager
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +50,9 @@ import kotlin.time.Duration.Companion.milliseconds
  * - Phone / tablet                                → `activity_trakt_auth_phone.xml`
  */
 class TraktAuthActivity : AppCompatActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
 
     // ── Phone-only XML view references ───────────────────────────────────────
     private var loadingContainer: LinearLayout? = null

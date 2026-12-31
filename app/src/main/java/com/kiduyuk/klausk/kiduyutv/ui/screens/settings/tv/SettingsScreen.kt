@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.PlayCircle
@@ -121,6 +122,8 @@ import com.kiduyuk.klausk.kiduyutv.ui.theme.TextPrimary
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextSecondary
 import com.kiduyuk.klausk.kiduyutv.ui.theme.TextTertiary
 import com.kiduyuk.klausk.kiduyutv.util.AdManager
+import com.kiduyuk.klausk.kiduyutv.util.AppLanguage
+import com.kiduyuk.klausk.kiduyutv.util.AppLocale
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 import com.kiduyuk.klausk.kiduyutv.util.ConsentManager
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
@@ -413,6 +416,15 @@ fun SettingsScreen(
                                     onDismissed = {}
                                 )
                             }
+                        }
+                    )
+                }
+
+                SettingsSection.LANGUAGE -> {
+                    LanguageContent(
+                        selectedLanguage = AppLanguage.fromTag(settingsManager.getAppLanguage()),
+                        onLanguageSelected = { language ->
+                            (context as? Activity)?.let { AppLocale.apply(it, language) }
                         }
                     )
                 }
@@ -2477,6 +2489,7 @@ private fun LiveTvSettingsContent() {
 private enum class SettingsSection(@StringRes val titleRes: Int) {
     ACCOUNT(R.string.settings_section_account),
     APP_SETTINGS(R.string.settings_section_app_settings),
+    LANGUAGE(R.string.settings_section_language),
     TRAKT(R.string.settings_section_trakt),
     PLAYBACK(R.string.settings_section_playback),
     LIVE_TV(R.string.settings_section_live_tv),
@@ -4107,6 +4120,123 @@ private fun TraktContent(
     }
 }
 
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Language Section
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Content for the Language section: one focusable row per shipped language.
+ * Picking a language recreates the activity so every screen picks up the locale.
+ */
+@Composable
+private fun LanguageContent(
+    selectedLanguage: AppLanguage,
+    onLanguageSelected: (AppLanguage) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+    ) {
+        Text(
+            text = stringResource(R.string.settings_section_language),
+            color = TextPrimary,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            text = stringResource(R.string.language_screen_description),
+            color = TextSecondary,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            modifier = Modifier.padding(top = 8.dp, bottom = 24.dp)
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppLanguage.entries.forEach { language ->
+                LanguageOptionItem(
+                    title = if (language.nativeName.isEmpty()) {
+                        stringResource(R.string.language_system_default)
+                    } else {
+                        language.nativeName
+                    },
+                    subtitle = stringResource(language.subtitleRes),
+                    isSelected = language == selectedLanguage,
+                    onClick = { onLanguageSelected(language) }
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Selectable language row. Mirrors [ProviderOptionItem] so remote focus looks
+ * the same as the rest of Settings.
+ */
+@Composable
+private fun LanguageOptionItem(
+    title: String,
+    subtitle: String,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                when {
+                    isSelected -> PrimaryRed.copy(alpha = 0.12f)
+                    isFocused -> SurfaceDark
+                    else -> Color.Transparent
+                }
+            )
+            .border(
+                width = if (isSelected || isFocused) 2.dp else 1.dp,
+                color = when {
+                    isSelected -> PrimaryRed
+                    isFocused -> DarkRed.copy(alpha = 0.6f)
+                    else -> TextTertiary.copy(alpha = 0.2f)
+                },
+                shape = RoundedCornerShape(12.dp)
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+            .focusable(interactionSource = interactionSource)
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Icon(
+            imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.Language,
+            contentDescription = null,
+            tint = if (isSelected) PrimaryRed else TextSecondary,
+            modifier = Modifier.size(22.dp)
+        )
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = if (isSelected || isFocused) TextPrimary else TextSecondary,
+                fontSize = 16.sp,
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+            )
+            Text(
+                text = subtitle,
+                color = TextTertiary,
+                fontSize = 12.sp
+            )
+        }
+    }
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Compose Previews

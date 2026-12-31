@@ -26,6 +26,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.webkit.WebViewCompat
+import com.kiduyuk.klausk.kiduyutv.util.AppLocale
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.data.model.StreamProviderManager
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.DirectStreamActivity
@@ -51,6 +52,9 @@ import kotlinx.coroutines.launch
  * `IFRAME_HTML`; otherwise [StreamProviderManager] generates it from the selected stream URL.
  */
 class PlayerActivity : AppCompatActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
 
     private lateinit var webView: WebView
     private lateinit var cursorView: MouseCursorView

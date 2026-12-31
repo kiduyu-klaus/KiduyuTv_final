@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.kiduyuk.klausk.kiduyutv.util.AppLocale
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.data.api.ScheduleApiService
 import com.kiduyuk.klausk.kiduyutv.data.model.ChannelWatchPage
@@ -80,6 +81,9 @@ import kotlinx.coroutines.withContext
  * Uses ChannelWatchPage and playerOptions for handling multiple streams
  */
 class SchedulePlayerActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
 
     private lateinit var webView: android.webkit.WebView
     private lateinit var cursorView: MouseCursorView

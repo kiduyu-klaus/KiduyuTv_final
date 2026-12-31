@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Person
@@ -126,6 +127,8 @@ import com.kiduyuk.klausk.kiduyutv.ui.theme.TextTertiary
 import com.kiduyuk.klausk.kiduyutv.util.AdEligibility
 import com.kiduyuk.klausk.kiduyutv.util.AdManager
 import com.kiduyuk.klausk.kiduyutv.util.AdsConfigurationManager
+import com.kiduyuk.klausk.kiduyutv.util.AppLanguage
+import com.kiduyuk.klausk.kiduyutv.util.AppLocale
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 import com.kiduyuk.klausk.kiduyutv.util.ConsentManager
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
@@ -237,6 +240,8 @@ fun MobileSettingsScreen(
     var adLoadingMessage by remember { mutableStateOf("Loading a Unity rewarded ad…") }
     var showAdFailureDialog by remember { mutableStateOf(false) }
     var showAdsRestartDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
+    val appLanguage = remember { AppLanguage.fromTag(settingsManager.getAppLanguage()) }
 
     // Auth state from AuthManager
     val isSignedIn by AuthManager.isSignedIn.collectAsState()
@@ -898,6 +903,23 @@ fun MobileSettingsScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            // ── Language Section ────────────────────────────────────────────────
+            // Picking a language recreates the activity so every screen picks up
+            // the new locale.
+            SettingsGroup(title = context.getString(R.string.settings_section_language)) {
+                SettingsItem(
+                    icon = Icons.Default.Language,
+                    title = if (appLanguage.nativeName.isEmpty())
+                        context.getString(R.string.language_system_default)
+                    else
+                        appLanguage.nativeName,
+                    subtitle = context.getString(appLanguage.subtitleRes),
+                    onClick = { showLanguageDialog = true }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
             // ── LiveTv Section ──────────────────────────────────────────────────
             // Settings that control the Live TV catalogue and its visibility.
             SettingsGroup(title = context.getString(R.string.mobilesettings_screen_livetv)) {
@@ -1106,6 +1128,68 @@ fun MobileSettingsScreen(
             dismissButton = {
                 TextButton(onClick = { showAdsRestartDialog = false }) {
                     Text(context.getString(R.string.mobilesettings_screen_later), color = TextSecondary)
+                }
+            }
+        )
+    }
+
+    // ── Language picker ───────────────────────────────────────────────────────
+    if (showLanguageDialog) {
+        AlertDialog(
+            onDismissRequest = { showLanguageDialog = false },
+            containerColor = CardDark,
+            title = {
+                Text(
+                    context.getString(R.string.language_dialog_title),
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    AppLanguage.entries.forEach { language ->
+                        val isSelected = language == appLanguage
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    showLanguageDialog = false
+                                    activity?.let { AppLocale.apply(it, language) }
+                                }
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = isSelected,
+                                onClick = {
+                                    showLanguageDialog = false
+                                    activity?.let { AppLocale.apply(it, language) }
+                                },
+                                colors = RadioButtonDefaults.colors(selectedColor = PrimaryRed)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column {
+                                Text(
+                                    text = if (language.nativeName.isEmpty())
+                                        context.getString(R.string.language_system_default)
+                                    else
+                                        language.nativeName,
+                                    color = TextPrimary,
+                                    fontSize = 16.sp
+                                )
+                                Text(
+                                    text = context.getString(language.subtitleRes),
+                                    color = TextSecondary,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLanguageDialog = false }) {
+                    Text(context.getString(R.string.medialistfilters_cancel), color = PrimaryRed)
                 }
             }
         )
