@@ -88,11 +88,11 @@ fun MobileMyListScreen(
             MobileSearchTopBar(
                 onSearchClick = { onNavigate(Screen.Search.route) },
                 onSettingsClick = { onNavigate(Screen.Settings.route) },
-                title = "My List",
+                title = context.getString(R.string.my_list),
                 extraAction = {
                     if (myList.isNotEmpty()) {
                         IconButton(onClick = { MyListManager.clearAll(context) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Clear All", tint = TextSecondary)
+                            Icon(Icons.Default.Delete, contentDescription = context.getString(R.string.search_screen_clear_all), tint = TextSecondary)
                         }
                     }
                 }

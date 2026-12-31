@@ -54,6 +54,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -154,7 +155,7 @@ fun MobileHomeScreen(
             MobileSearchTopBar(
                 onSearchClick = { onNavigate(Screen.Search.route) },
                 onSettingsClick = { onNavigate(Screen.Settings.route) },
-                title = "KiduyuTV"
+                title = stringResource(R.string.app_name)
             )
         },
         bottomBar = { MobileBottomNavigation(navController, currentRoute) }
@@ -412,7 +413,7 @@ fun MobileHomeScreen(
                     if (uiState.secondaryError != null) {
                         item {
                             Text(
-                                text = "Curated recommendations could not be loaded. Primary recommendations are still available.",
+                                text = stringResource(R.string.mobilehome_screen_curated_recommendations_could_not_be_loaded),
                                 color = TextPrimary.copy(alpha = 0.72f),
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)
@@ -751,7 +752,7 @@ fun MobileHeroSection(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("My List", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Text(stringResource(R.string.my_list), style = MaterialTheme.typography.labelLarge, maxLines = 1)
                 }
                 Button(
                     onClick = { onPlayClick(currentItem) },
@@ -761,7 +762,7 @@ fun MobileHeroSection(
                 ) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Play", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.episodeoverview_screen_play), style = MaterialTheme.typography.labelLarge)
                 }
                 FilledTonalButton(
                     onClick = { onInfoClick(currentItem) },
@@ -774,7 +775,7 @@ fun MobileHeroSection(
                 ) {
                     Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Info", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.info), style = MaterialTheme.typography.labelLarge)
                 }
             }
 

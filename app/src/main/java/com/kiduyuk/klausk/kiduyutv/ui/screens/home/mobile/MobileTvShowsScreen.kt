@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -58,7 +59,7 @@ fun MobileTvShowsScreen(
             MobileSearchTopBar(
                 onSearchClick = { onNavigate(Screen.Search.route) },
                 onSettingsClick = { onNavigate(Screen.Settings.route) },
-                title = "TvShows"
+                title = stringResource(R.string.mobiletvshows_screen_tvshows)
             )
         },
         bottomBar = { MobileBottomNavigation(navController, currentRoute) }
@@ -78,7 +79,7 @@ fun MobileTvShowsScreen(
                 ) {
                     item {
                         MobileHeader(
-                            title = "TV Shows",
+                            title = stringResource(R.string.tv_shows),
                             onGenresClick = { navController.navigate("genres/tv") }
                         )
                     }
@@ -87,7 +88,7 @@ fun MobileTvShowsScreen(
                     if (uiState.trendingTvShows.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Trending Now",
+                                title = stringResource(R.string.mobilemovies_screen_trending_now),
                                 onSeeAllClick = { navController.navigate("see_all/trending_tv") }
                             )
                             LazyRow(
@@ -107,7 +108,7 @@ fun MobileTvShowsScreen(
                     if (uiState.topTvShows.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Popular TV Shows",
+                                title = stringResource(R.string.mobiletvshows_screen_popular_tv_shows),
                                 onSeeAllClick = { navController.navigate("see_all/popular_tv") }
                             )
                             LazyRow(
@@ -132,7 +133,7 @@ fun MobileTvShowsScreen(
                     if (continueWatchingTv.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Continue Watching",
+                                title = stringResource(R.string.continue_watching),
                                 onSeeAllClick = { navController.navigate("see_all/continue_watching") }
                             )
                             LazyRow(
@@ -163,7 +164,7 @@ fun MobileTvShowsScreen(
                     if (uiState.bestSitcoms.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Best Sitcoms",
+                                title = stringResource(R.string.mobiletvshows_screen_best_sitcoms),
                                 onSeeAllClick = { navController.navigate("see_all/favorite_tv") }
                             )
                             LazyRow(
@@ -187,7 +188,7 @@ fun MobileTvShowsScreen(
                     if (uiState.timeTravelTvShows.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Time Travel TV",
+                                title = stringResource(R.string.mobiletvshows_screen_time_travel_tv),
                                 onSeeAllClick = { navController.navigate("see_all/time_travel_tv") }
                             )
                             LazyRow(
@@ -207,7 +208,7 @@ fun MobileTvShowsScreen(
                     if (uiState.christianTvShows.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Christian TV Shows",
+                                title = stringResource(R.string.mobiletvshows_screen_christian_tv_shows),
                                 onSeeAllClick = { navController.navigate("see_all/christian_tv") }
                             )
                             LazyRow(

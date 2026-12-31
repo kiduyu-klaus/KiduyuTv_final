@@ -63,6 +63,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -171,7 +172,7 @@ fun MobileLiveTvScreen(
             MobileSearchTopBar(
                 onSearchClick = { onNavigate(Screen.Search.route) },
                 onSettingsClick = { onNavigate(Screen.Settings.route) },
-                title = "Live TV"
+                title = context.getString(R.string.mobilelivetv_screen_live_tv)
             )
         },
         bottomBar = { MobileBottomNavigation(navController, currentRoute) }
@@ -192,7 +193,7 @@ fun MobileLiveTvScreen(
                     Text(text = "${uiState.error}")
                     Spacer(modifier = Modifier.height(12.dp))
                     Button(onClick = { viewModel.loadPlaylist(forceRefresh = true) }) {
-                        Text("Retry")
+                        Text(context.getString(R.string.no_streams_retry))
                     }
                 }
                 return@Box
@@ -259,12 +260,12 @@ fun MobileLiveTvScreen(
                                     Text(if (isCountryDirectory) "Search countries..." else "Search channels...")
                                 },
                                 leadingIcon = {
-                                    Icon(Icons.Default.Search, contentDescription = "Search")
+                                    Icon(Icons.Default.Search, contentDescription = context.getString(R.string.search))
                                 },
                                 trailingIcon = {
                                     if (uiState.searchQuery.isNotBlank()) {
                                         IconButton(onClick = { viewModel.updateSearchQuery("") }) {
-                                            Icon(Icons.Default.Clear, contentDescription = "Clear search")
+                                            Icon(Icons.Default.Clear, contentDescription = context.getString(R.string.mobilemedialist_screen_clear_search))
                                         }
                                     }
                                 },
@@ -477,14 +478,14 @@ fun MobileLiveTvScreen(
                                     else -> "No Live Sports favorites yet"
                                 })
                                 Spacer(modifier = Modifier.height(8.dp))
-                                Text(text = "Long-press an item to add it here")
+                                Text(text = context.getString(R.string.mobilelivetv_screen_long_press_an_item_to_add_it_here))
                             }
                         } else {
                             LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp)) {
                                 if (selectedFavoriteTab == 1) {
                                     item {
                                         Text(
-                                            text = "Saved DaddyLive",
+                                            text = context.getString(R.string.mobilelivetv_screen_saved_daddylive),
                                             color = PrimaryRed,
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold
@@ -507,7 +508,7 @@ fun MobileLiveTvScreen(
                                 if (selectedFavoriteTab == 0 && favorites.isNotEmpty()) {
                                     item {
                                         Text(
-                                            text = "Favorites",
+                                            text = context.getString(R.string.mobilelivetv_screen_favorites),
                                             color = PrimaryRed,
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold
@@ -640,24 +641,24 @@ fun MobileLiveTvScreen(
         favoriteChannelToConfirm?.let { channelToConfirm ->
             AlertDialog(
                 onDismissRequest = { favoriteChannelToConfirm = null },
-                title = { Text(text = "Add to favorites?") },
+                title = { Text(text = context.getString(R.string.mobilelivetv_screen_add_to_favorites)) },
                 text = { Text(text = "Add ${channelToConfirm.name} to your favorites?") },
                 confirmButton = {
                     TextButton(onClick = {
                         if (viewModel.isFavorite(channelToConfirm)) {
-                            Toast.makeText(context, "Already in favorites", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.mobilelivetv_screen_already_in_favorites), Toast.LENGTH_SHORT).show()
                         } else {
                             viewModel.addFavorite(channelToConfirm)
-                            Toast.makeText(context, "Added to favorites", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.iptvplayer_activity_added_to_favorites), Toast.LENGTH_SHORT).show()
                         }
                         favoriteChannelToConfirm = null
                     }) {
-                        Text("Add")
+                        Text(context.getString(R.string.iptvplayer_activity_add))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { favoriteChannelToConfirm = null }) {
-                        Text("Cancel")
+                        Text(context.getString(R.string.medialistfilters_cancel))
                     }
                 }
             )
@@ -666,7 +667,7 @@ fun MobileLiveTvScreen(
         scrapedChannelToConfirm?.let { channelToConfirm ->
             AlertDialog(
                 onDismissRequest = { scrapedChannelToConfirm = null },
-                title = { Text(text = "Add to My Scraped Channels?") },
+                title = { Text(text = context.getString(R.string.mobilelivetv_screen_add_to_my_scraped_channels)) },
                 text = {
                     Text(
                         text = "Add ${channelToConfirm.name} so it is available in My Channels?"
@@ -675,19 +676,19 @@ fun MobileLiveTvScreen(
                 confirmButton = {
                     TextButton(onClick = {
                         if (viewModel.isScrapedChannel(channelToConfirm)) {
-                            Toast.makeText(context, "Already in My Scraped Channels", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.mobilelivetv_screen_already_in_my_scraped_channels), Toast.LENGTH_SHORT).show()
                         } else {
                             viewModel.addScrapedChannel(channelToConfirm)
-                            Toast.makeText(context, "Added to My Scraped Channels", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.mobilelivetv_screen_added_to_my_scraped_channels), Toast.LENGTH_SHORT).show()
                         }
                         scrapedChannelToConfirm = null
                     }) {
-                        Text("Add")
+                        Text(context.getString(R.string.iptvplayer_activity_add))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { scrapedChannelToConfirm = null }) {
-                        Text("Cancel")
+                        Text(context.getString(R.string.medialistfilters_cancel))
                     }
                 }
             )
@@ -696,21 +697,21 @@ fun MobileLiveTvScreen(
         liveSportsToConfirm?.let { eventToConfirm ->
             AlertDialog(
                 onDismissRequest = { liveSportsToConfirm = null },
-                title = { Text("Add to My Live Sports?") },
+                title = { Text(context.getString(R.string.mobilelivetv_screen_add_to_my_live_sports)) },
                 text = { Text("Add ${eventToConfirm.name} so it is available in My Channels?") },
                 confirmButton = {
                     TextButton(onClick = {
                         if (viewModel.isFavoriteLiveSport(eventToConfirm)) {
-                            Toast.makeText(context, "Already in My Live Sports", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.mobilelivetv_screen_already_in_my_live_sports), Toast.LENGTH_SHORT).show()
                         } else {
                             viewModel.addFavoriteLiveSport(eventToConfirm)
-                            Toast.makeText(context, "Added to My Live Sports", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.mobilelivetv_screen_added_to_my_live_sports), Toast.LENGTH_SHORT).show()
                         }
                         liveSportsToConfirm = null
-                    }) { Text("Add") }
+                    }) { Text(context.getString(R.string.iptvplayer_activity_add)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { liveSportsToConfirm = null }) { Text("Cancel") }
+                    TextButton(onClick = { liveSportsToConfirm = null }) { Text(context.getString(R.string.medialistfilters_cancel)) }
                 }
             )
         }
@@ -737,7 +738,7 @@ private fun MobileScheduleTabContent(
             onAction = { viewModel.loadSchedule(forceRefresh = true) }
         )
         uiState.scheduleDays.isEmpty() -> MobileScheduleEmptyState(
-            message = "No schedule is available right now.",
+            message = stringResource(R.string.mobilelivetv_screen_no_schedule_is_available_right_now),
             actionLabel = "Refresh",
             onAction = { viewModel.loadSchedule(forceRefresh = true) }
         )
@@ -803,7 +804,7 @@ private fun MobileScheduleTabContent(
                                                         modifier = Modifier.fillMaxWidth()
                                                     ) {
                                                         Text(channel.name, color = Color.White, modifier = Modifier.weight(1f))
-                                                        Icon(Icons.Default.PlayCircle, contentDescription = "Play")
+                                                        Icon(Icons.Default.PlayCircle, contentDescription = stringResource(R.string.episodeoverview_screen_play))
                                                     }
                                                 }
                                             }
@@ -877,7 +878,7 @@ private fun MobileDaddyLiveContent(
                 CircularProgressIndicator(color = PrimaryRed)
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Loading DaddyLive channels…",
+                    text = stringResource(R.string.mobilelivetv_screen_loading_daddylive_channels),
                     color = TextPrimary,
                     textAlign = TextAlign.Center
                 )
@@ -895,7 +896,7 @@ private fun MobileDaddyLiveContent(
                 Text(text = error, color = TextSecondary)
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(onClick = onScrape) {
-                    Text("Scrape Channels")
+                    Text(stringResource(R.string.mobilelivetv_screen_scrape_channels))
                 }
             }
         }
@@ -908,12 +909,12 @@ private fun MobileDaddyLiveContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(12.dp),
-                    placeholder = { Text("Search DaddyLive channels...") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search") },
+                    placeholder = { Text(stringResource(R.string.mobilelivetv_screen_search_daddylive_channels)) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = stringResource(R.string.search)) },
                     trailingIcon = {
                         if (query.isNotBlank()) {
                             IconButton(onClick = { query = "" }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear search")
+                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.mobilemedialist_screen_clear_search))
                             }
                         }
                     },
@@ -932,7 +933,7 @@ private fun MobileDaddyLiveContent(
 
                 if (filteredChannels.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No DaddyLive channels found", color = TextSecondary)
+                        Text(stringResource(R.string.mobilelivetv_screen_no_daddylive_channels_found), color = TextSecondary)
                     }
                 } else {
                     LazyColumn(
@@ -981,7 +982,7 @@ private fun playScrapedChannelIntent(
 ): android.content.Intent? {
     val scrapedChannelId = channel.tvgId?.takeIf { id -> id.all(Char::isDigit) }
     if (scrapedChannelId == null) {
-        Toast.makeText(context, "This DaddyLive channel has no valid playback ID.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.mobilelivetv_screen_this_daddylive_channel_has_no_valid), Toast.LENGTH_SHORT).show()
         return null
     }
     return SchedulePlayerActivity.createIntent(
@@ -1028,9 +1029,9 @@ private fun CountryPlaylistList(
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp)) {
         item {
-            Button(onClick = onBackClick) { Text("← Countries") }
+            Button(onClick = onBackClick) { Text(stringResource(R.string.mobilelivetv_screen_countries)) }
             Spacer(modifier = Modifier.height(12.dp))
-            Text(text = "Choose a playlist")
+            Text(text = stringResource(R.string.mobilelivetv_screen_choose_a_playlist))
             Spacer(modifier = Modifier.height(8.dp))
         }
         itemsWithBannerAfterEvery(
@@ -1067,7 +1068,7 @@ private fun LiveSportsFavoriteRow(event: LiveSportsEvent, onClick: () -> Unit) {
             Text(event.name, color = TextPrimary, fontWeight = FontWeight.Bold)
             Text(event.source.tabLabel, color = TextSecondary, modifier = Modifier.padding(top = 4.dp))
         }
-        Button(onClick = onClick) { Text("Play") }
+        Button(onClick = onClick) { Text(stringResource(R.string.episodeoverview_screen_play)) }
     }
 }
 
@@ -1091,6 +1092,6 @@ private fun ChannelRow(
             Text(text = channel.name)
             Text(text = channel.group ?: "", modifier = Modifier.padding(top = 4.dp))
         }
-        Button(onClick = { onPlay(channel) }) { Text("Play") }
+        Button(onClick = { onPlay(channel) }) { Text(stringResource(R.string.episodeoverview_screen_play)) }
     }
 }

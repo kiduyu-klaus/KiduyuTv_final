@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -61,7 +62,7 @@ fun MobileMoviesScreen(
             MobileSearchTopBar(
                 onSearchClick = { onNavigate(Screen.Search.route) },
                 onSettingsClick = { onNavigate(Screen.Settings.route) },
-                title = "Movies"
+                title = stringResource(R.string.movies)
             )
         },
         bottomBar = { MobileBottomNavigation(navController, currentRoute) }
@@ -81,7 +82,7 @@ fun MobileMoviesScreen(
                 ) {
                     item {
                         MobileHeader(
-                            title = "Movies",
+                            title = stringResource(R.string.movies),
                             onGenresClick = { navController.navigate("genres/movie") }
                         )
                     }
@@ -90,7 +91,7 @@ fun MobileMoviesScreen(
                     if (uiState.trendingMovies.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Trending Now",
+                                title = stringResource(R.string.mobilemovies_screen_trending_now),
                                 onSeeAllClick = { navController.navigate("see_all/trending_movies") }
                             )
                             LazyRow(
@@ -111,7 +112,7 @@ fun MobileMoviesScreen(
                     if (latestReleases.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Latest Releases",
+                                title = stringResource(R.string.mobilemovies_screen_latest_releases),
                                 onSeeAllClick = { navController.navigate("see_all/latest_movies") }
                             )
                             LazyRow(
@@ -131,7 +132,7 @@ fun MobileMoviesScreen(
                     if (uiState.oscarWinners2026.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Oscar Winners 2026",
+                                title = stringResource(R.string.mobilemovies_screen_oscar_winners_2026),
                                 onSeeAllClick = { navController.navigate("see_all/oscar_winners") }
                             )
                             LazyRow(
@@ -156,7 +157,7 @@ fun MobileMoviesScreen(
                     if (uiState.nowPlayingMovies.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Now Playing",
+                                title = stringResource(R.string.mobilemovies_screen_now_playing),
                                 onSeeAllClick = { navController.navigate("see_all/now_playing") }
                             )
                             LazyRow(
@@ -176,7 +177,7 @@ fun MobileMoviesScreen(
                     if (uiState.hallmarkMovies.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Hallmark Movies",
+                                title = stringResource(R.string.mobilemovies_screen_hallmark_movies),
                                 onSeeAllClick = { navController.navigate("see_all/hallmark") }
                             )
                             LazyRow(
@@ -196,7 +197,7 @@ fun MobileMoviesScreen(
                     if (uiState.trueStoryMovies.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Based on True Stories",
+                                title = stringResource(R.string.mobilemovies_screen_based_on_true_stories),
                                 onSeeAllClick = { navController.navigate("see_all/true_story") }
                             )
                             LazyRow(
@@ -220,7 +221,7 @@ fun MobileMoviesScreen(
                     if (uiState.bestClassics.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Classic Cinema",
+                                title = stringResource(R.string.mobilemovies_screen_classic_cinema),
                                 onSeeAllClick = { navController.navigate("see_all/classics") }
                             )
                             LazyRow(
@@ -240,7 +241,7 @@ fun MobileMoviesScreen(
                     if (uiState.spyMovies.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Spy & Espionage",
+                                title = stringResource(R.string.mobilemovies_screen_spy_espionage),
                                 onSeeAllClick = { navController.navigate("see_all/spy_movies") }
                             )
                             LazyRow(
@@ -260,7 +261,7 @@ fun MobileMoviesScreen(
                     if (uiState.stathamMovies.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Jason Statham Action",
+                                title = stringResource(R.string.mobilemovies_screen_jason_statham_action),
                                 onSeeAllClick = { navController.navigate("see_all/statham_movies") }
                             )
                             LazyRow(
@@ -280,7 +281,7 @@ fun MobileMoviesScreen(
                     if (uiState.timeTravelMovies.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Time Travel Adventures",
+                                title = stringResource(R.string.mobilemovies_screen_time_travel_adventures),
                                 onSeeAllClick = { navController.navigate("see_all/time_travel_movies") }
                             )
                             LazyRow(
@@ -300,7 +301,7 @@ fun MobileMoviesScreen(
                     if (uiState.christianMovies.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Christian Movies",
+                                title = stringResource(R.string.mobilemovies_screen_christian_movies),
                                 onSeeAllClick = { navController.navigate("see_all/christian_movies") }
                             )
                             LazyRow(
@@ -320,7 +321,7 @@ fun MobileMoviesScreen(
                     if (uiState.bibleMovies.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Movies from the Bible",
+                                title = stringResource(R.string.mobilemovies_screen_movies_from_the_bible),
                                 onSeeAllClick = { navController.navigate("see_all/bible_movies") }
                             )
                             LazyRow(
@@ -340,7 +341,7 @@ fun MobileMoviesScreen(
                     if (uiState.doctorWhoSpecials.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Doctor Who Specials",
+                                title = stringResource(R.string.mobilemovies_screen_doctor_who_specials),
                                 onSeeAllClick = { navController.navigate("see_all/doctor_who_specials") }
                             )
                             LazyRow(
@@ -360,7 +361,7 @@ fun MobileMoviesScreen(
                     if (uiState.latestMovies.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Top Rated",
+                                title = stringResource(R.string.mobilemovies_screen_top_rated),
                                 onSeeAllClick = { navController.navigate("see_all/box_office") }
                             )
                             LazyRow(
@@ -381,7 +382,7 @@ fun MobileMoviesScreen(
                     if (continueWatchingMovies.isNotEmpty()) {
                         item {
                             MobileSectionHeader(
-                                title = "Continue Watching",
+                                title = stringResource(R.string.continue_watching),
                                 onSeeAllClick = { navController.navigate("see_all/continue_watching") }
                             )
                             LazyRow(
@@ -432,7 +433,7 @@ fun MobileHeader(
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "Genres",
+            text = stringResource(R.string.mobilemoviedetail_screen_genres),
             style = MaterialTheme.typography.bodyLarge,
             color = Color(0xFF4285F4),
             modifier = Modifier.clickable { onGenresClick() }
@@ -459,7 +460,7 @@ fun MobileSectionHeader(
             fontWeight = FontWeight.SemiBold
         )
         Text(
-            text = "See All",
+            text = stringResource(R.string.mobilemovies_screen_see_all),
             style = MaterialTheme.typography.bodyMedium,
             color = PrimaryRed,
             modifier = Modifier.clickable { onSeeAllClick() }
