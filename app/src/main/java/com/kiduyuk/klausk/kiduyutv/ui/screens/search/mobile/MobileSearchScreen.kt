@@ -153,7 +153,7 @@ fun MobileSearchScreen(
                 }
                 uiState.hasSearched && uiState.results.isEmpty() -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No results found for \"${uiState.query}\"", color = TextSecondary)
+                        Text(stringResource(R.string.search_no_results_for, uiState.query), color = TextSecondary)
                     }
                 }
                 else -> {
