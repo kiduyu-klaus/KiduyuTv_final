@@ -607,4 +607,19 @@
     <string name="movie_card_title_index">Movie %1$d</string>
     <string name="my_list_end_of_list">You\'ve reached the end (%1$d items)</string>
     <string name="my_list_item_index">My List Item %1$d</string>
+    <string name="settings_app_icon">%1$s icon</string>
+    <string name="settings_current_version">Current version: %1$s</string>
+    <string name="settings_downloading_update_progress">Downloading update… %1$d%%</string>
+    <string name="settings_provider_list_unavailable">Provider list unavailable: %1$s</string>
+    <string name="settings_channels_scraped">Channels scraped successfully! (%1$d channels)</string>
+    <string name="settings_refresh_percent">%1$d%%</string>
+    <string name="settings_logcat_capturing">Logcat is currently capturing logs from this app process only.</string>
+    <string name="settings_log_files">Log Files (%1$d)</string>
+    <string name="settings_more_files">+%1$d more files</string>
+    <string name="settings_logcat_showing">Showing %1$d of %2$d (Log.%3$s)</string>
+    <string name="settings_logcat_no_entries">No Log.%1$s entries in the current log.</string>
+    <string name="settings_code_expires_in">Code will expire in %1$d seconds</string>
+    <string name="trakt_profile_error">Error: %1$s</string>
+    <string name="trakt_profile_no_items">No items found in your %1$s.</string>
+    <string name="settings_logcat_not_capturing">Logcat is not capturing logs from this app process only.</string>
 </resources>

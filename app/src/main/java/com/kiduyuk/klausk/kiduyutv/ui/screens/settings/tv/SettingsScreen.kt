@@ -958,7 +958,7 @@ private fun AppInformationContent(
         // After — replace with this
         Image(
             painter = painterResource(id = R.mipmap.ic_launcher11),
-            contentDescription = "$appName icon",
+            contentDescription = stringResource(R.string.settings_app_icon, appName),
             modifier = Modifier
                 .size(120.dp)
                 .clip(RoundedCornerShape(24.dp))
@@ -1061,7 +1061,7 @@ private fun AppVersionContent(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(
-                        text = "Current version: $currentVersion",
+                        text = stringResource(R.string.settings_current_version, currentVersion),
                         color = TextSecondary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Normal
@@ -1292,7 +1292,7 @@ private fun AppVersionContent(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Downloading update... $downloadProgress%",
+                            text = stringResource(R.string.settings_downloading_update_progress, downloadProgress),
                             color = TextSecondary,
                             fontSize = 14.sp
                         )
@@ -1614,7 +1614,7 @@ private fun PlaybackContent(
                 )
                 directProviderLoadError?.let { error ->
                     Text(
-                        text = "Provider list unavailable: $error",
+                        text = stringResource(R.string.settings_provider_list_unavailable, error),
                         color = TextSecondary,
                         fontSize = 13.sp,
                         modifier = Modifier.padding(bottom = 8.dp)
@@ -2222,7 +2222,7 @@ private fun LiveTvSettingsCard(
         // Scrape status messages
         if (scrapeChannelsSuccess) {
             Text(
-                text = "Channels scraped successfully! ($scrapedChannelsCount channels)",
+                text = stringResource(R.string.settings_channels_scraped, scrapedChannelsCount),
                 color = Color(0xFF4CAF50),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
@@ -2394,7 +2394,7 @@ private fun LiveTvSettingsContent() {
                         .toInt()
                         .coerceIn(0, 100)
                     Text(
-                        text = "$refreshPercent%",
+                        text = stringResource(R.string.settings_refresh_percent, refreshPercent),
                         color = TextSecondary,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(top = 6.dp)
@@ -2671,7 +2671,7 @@ private fun LogcatContent(
                 }
 
                 Text(
-                    text = "Logcat is ${if (isCapturing) "currently capturing" else "not capturing"} logs from this app process only.",
+                    text = if (isCapturing) stringResource(R.string.settings_logcat_capturing) else stringResource(R.string.settings_logcat_not_capturing),
                     color = TextSecondary,
                     fontSize = 14.sp,
                     lineHeight = 20.sp
@@ -2730,7 +2730,7 @@ private fun LogcatContent(
 
         // Log Files List (if multiple files exist)
         if (logFiles.size > 1) {
-            SettingsSectionLabel(text = "Log Files (${logFiles.size})")
+            SettingsSectionLabel(text = stringResource(R.string.settings_log_files, logFiles.size))
 
             Box(
                 modifier = Modifier
@@ -2800,7 +2800,7 @@ private fun LogcatContent(
 
                     if (logFiles.size > 5) {
                         Text(
-                            text = "+${logFiles.size - 5} more files",
+                            text = stringResource(R.string.settings_more_files, logFiles.size - 5),
                             color = TextTertiary,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(top = 8.dp)
@@ -2910,7 +2910,7 @@ private fun LogcatViewerDialog(
                         )
                         if (filterLevel != null) {
                             Text(
-                                text = "Showing ${displayedLines.size} of ${logLines.size} (Log.$filterLevel)",
+                                text = stringResource(R.string.settings_logcat_showing, displayedLines.size, logLines.size, filterLevel),
                                 color = TextTertiary,
                                 fontSize = 12.sp
                             )
@@ -3095,7 +3095,7 @@ private fun LogcatViewerDialog(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "No Log.${filterLevel} entries in the current log.",
+                                    text = stringResource(R.string.settings_logcat_no_entries, filterLevel),
                                     color = TextTertiary,
                                     fontSize = 16.sp,
                                     textAlign = TextAlign.Center,
@@ -3802,7 +3802,7 @@ private fun PhoneLoginCodeDialog(
                         progress = { countdown / 60f }
                     )
                     Text(
-                        text = "Code will expire in $countdown seconds",
+                        text = stringResource(R.string.settings_code_expires_in, countdown),
                         color = TextSecondary,
                         fontSize = 12.sp
                     )
