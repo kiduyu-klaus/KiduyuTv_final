@@ -134,7 +134,7 @@ fun TopBar(
             ) {
                 Image(
                     painter = painterResource(id = R.mipmap.ic_launcher11),
-                    contentDescription = "KiduyuTV Logo",
+                    contentDescription = stringResource(R.string.topbar_kiduyutv_logo),
                     modifier = Modifier.size(32.dp)
                 )
             }
@@ -194,7 +194,7 @@ fun TopBar(
             Box {
                 FocusableIconButton(
                     icon = Icons.Default.Notifications,
-                    contentDescription = "Notifications",
+                    contentDescription = stringResource(R.string.topbar_notifications),
                     onClick = { showNotificationDialog = true }
                 )
                 if (notifications.isNotEmpty()) {
@@ -210,12 +210,12 @@ fun TopBar(
             }
             FocusableIconButton(
                 icon = Icons.Default.Search,
-                contentDescription = "Search",
+                contentDescription = stringResource(R.string.search),
                 onClick = onSearchClick
             )
             FocusableIconButton(
                 icon = Icons.Default.Settings,
-                contentDescription = "Settings",
+                contentDescription = stringResource(R.string.settings),
                 onClick = onSettingsClick,
                 modifier = Modifier
                     .focusRequester(settingsFocusRequester)

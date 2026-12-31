@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
 import com.kiduyuk.klausk.kiduyutv.data.model.Movie
@@ -322,7 +323,7 @@ fun HeroSection(
                 ) {
                     Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Play", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.episodeoverview_screen_play), style = MaterialTheme.typography.labelLarge)
                 }
 
                 // Info button — add focus
@@ -343,7 +344,7 @@ fun HeroSection(
                 ) {
                     Icon(Icons.Default.Info, null, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("More info", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.hero_section_more_info), style = MaterialTheme.typography.labelLarge)
                 }
             }
 

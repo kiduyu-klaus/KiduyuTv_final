@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
 import com.kiduyuk.klausk.kiduyutv.data.model.CrewMember
@@ -178,7 +179,7 @@ private fun CrewCard(
             if (profileUrl != null) {
                 AsyncImage(
                     model = profileUrl,
-                    contentDescription = "${crewMember.name} profile",
+                    contentDescription = stringResource(R.string.cast_row_profile_of, crewMember.name),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()

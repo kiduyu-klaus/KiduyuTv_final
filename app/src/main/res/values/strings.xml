@@ -590,4 +590,10 @@
     <string name="settings_section_app_information">App Information</string>
     <string name="settings_section_app_version">App Version</string>
     <string name="settings_section_logcat">Logcat</string>
+    <string name="topbar_kiduyutv_logo">KiduyuTV Logo</string>
+    <string name="hero_section_more_info">More info</string>
+    <string name="cast_row_profile_of">%1$s profile</string>
+    <string name="content_row_logo_of">%1$s logo</string>
+    <string name="live_sports_no_events_for_tab">No %1$s events are available right now.</string>
+    <string name="live_sports_poster_for">Poster for %1$s</string>
 </resources>

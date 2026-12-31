@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
 import com.kiduyuk.klausk.kiduyutv.ui.theme.FocusBorder
@@ -303,7 +304,7 @@ private fun NetworkCard(
         if (logoUrl != null) {
             AsyncImage(
                 model = logoUrl,
-                contentDescription = "${item.name} logo",
+                contentDescription = stringResource(R.string.content_row_logo_of, item.name),
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(12.dp),

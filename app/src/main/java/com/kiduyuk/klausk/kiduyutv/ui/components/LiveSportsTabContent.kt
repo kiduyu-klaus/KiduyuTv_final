@@ -152,7 +152,7 @@ private fun SportsEventsBody(
         ) {
             Icon(Icons.Default.SportsSoccer, null, tint = PrimaryRed, modifier = Modifier.size(48.dp))
             Spacer(Modifier.height(12.dp))
-            Text("No ${source.tabLabel} events are available right now.", color = TextSecondary)
+            Text(stringResource(R.string.live_sports_no_events_for_tab, source.tabLabel), color = TextSecondary)
         }
         else -> {
             val contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)
@@ -271,7 +271,7 @@ private fun LiveSportsEventCard(
             if (event.posterUrl.isNotBlank()) {
                 AsyncImage(
                     model = event.posterUrl,
-                    contentDescription = "Poster for ${event.name}",
+                    contentDescription = stringResource(R.string.live_sports_poster_for, event.name),
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
