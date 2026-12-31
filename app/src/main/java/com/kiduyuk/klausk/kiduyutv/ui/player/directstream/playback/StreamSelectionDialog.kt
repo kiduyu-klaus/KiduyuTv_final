@@ -62,6 +62,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.StreamItem
@@ -281,7 +282,7 @@ class StreamSelectionDialog(
                 ) {
                     if (filteredStreams.isEmpty()) {
                         Text(
-                            text = "No streams available",
+                            text = stringResource(R.string.streamselection_dialog_no_streams_available),
                             color = TextSecondary,
                             modifier = Modifier.align(Alignment.Center)
                         )
@@ -470,7 +471,7 @@ class StreamSelectionDialog(
                     ) {
                         if (active) {
                             Text(
-                                text = "Playing",
+                                text = stringResource(R.string.streamselection_dialog_playing),
                                 color = ComposeColor(0xFFE53935),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold

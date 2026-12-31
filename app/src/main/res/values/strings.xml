@@ -136,4 +136,6 @@
     <string name="player_activity_stop">Stop</string>
     <string name="player_activity_continue">Continue</string>
     <string name="medialist_screen_back">Back</string>
+    <string name="streamselection_dialog_no_streams_available">No streams available</string>
+    <string name="streamselection_dialog_playing">Playing</string>
 </resources>
