@@ -1374,7 +1374,7 @@ class CloudflareBypassActivity : AppCompatActivity() {
             .toInt()
             .coerceIn(0, 1000)
         if (::headerStatusView.isInitialized && !isDownloadLocked && !isSolved) {
-            headerStatusView.text = "Waiting for cookies… (${remaining / 1000L}s)"
+            headerStatusView.text = getString(R.string.waiting_for_cookies_seconds, remaining / 1000L)
         }
     }
 
@@ -1382,7 +1382,7 @@ class CloudflareBypassActivity : AppCompatActivity() {
     private fun showLoadingDialog() {
         try {
             loadingDialog = ProgressDialog(this).apply {
-                setMessage("Opening $targetHost…")
+                setMessage(getString(R.string.opening_host, targetHost))
                 setCancelable(true)
                 setCanceledOnTouchOutside(false)
                 show()
