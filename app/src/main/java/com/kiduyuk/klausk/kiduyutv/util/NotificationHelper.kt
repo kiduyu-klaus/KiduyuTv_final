@@ -103,7 +103,7 @@ object NotificationHelper {
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher11) // Using existing launcher icon
-            .setContentTitle("Recommended for you")
+            .setContentTitle(context.getString(R.string.recommended_for_you))
             .setContentText(title)
             .setStyle(NotificationCompat.BigTextStyle().bigText("$title\n\n$overview"))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
