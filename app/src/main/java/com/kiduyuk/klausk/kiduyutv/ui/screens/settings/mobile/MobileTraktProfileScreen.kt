@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.data.api.ApiClient
 import com.kiduyuk.klausk.kiduyutv.data.model.Movie
@@ -137,10 +138,10 @@ fun MobileTraktProfileScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Trakt Profile", color = TextPrimary, fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.mobiletraktprofile_screen_trakt_profile), color = TextPrimary, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = handleBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.medialist_screen_back), tint = TextPrimary)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundDark)
@@ -305,7 +306,7 @@ private fun MobileTraktStatsTabContent() {
         isLoading -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator(color = PrimaryRed, modifier = Modifier.size(32.dp))
-                Text("Loading Trakt stats…", color = TextSecondary, fontSize = 14.sp)
+                Text(stringResource(R.string.mobiletraktprofile_screen_loading_trakt_stats), color = TextSecondary, fontSize = 14.sp)
             }
         }
         error != null -> Box(modifier = Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
@@ -365,7 +366,7 @@ private fun MobileProfileHeader(profile: TraktUser, avatarUrl: String?) {
         ) {
             AsyncImage(
                 model = avatarUrl,
-                contentDescription = "Profile Avatar",
+                contentDescription = stringResource(R.string.mobiletraktprofile_screen_profile_avatar),
                 modifier = Modifier
                     .size(64.dp)
                     .clip(CircleShape),
@@ -414,7 +415,7 @@ private fun MobileProfileHeader(profile: TraktUser, avatarUrl: String?) {
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "VIP",
+                        text = stringResource(R.string.mobiletraktprofile_screen_vip),
                         color = Color(0xFFFFD700),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium

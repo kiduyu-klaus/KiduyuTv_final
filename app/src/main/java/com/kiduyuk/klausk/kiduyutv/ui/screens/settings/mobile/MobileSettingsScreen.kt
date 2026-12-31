@@ -98,6 +98,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
@@ -144,7 +145,7 @@ private const val MOBILE_UNITY_AD_LOAD_POLL_MS = 100L
 private fun restartApplication(context: android.content.Context, activity: android.app.Activity?) {
     val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
     if (launchIntent == null) {
-        Toast.makeText(context, "Unable to restart the app automatically", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, context.getString(R.string.mobilesettings_screen_unable_to_restart_the_app_automatically), Toast.LENGTH_LONG).show()
         return
     }
     launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -273,7 +274,7 @@ fun MobileSettingsScreen(
             mainHandler.post {
                 showAdLoadingDialog = false
                 if (success) {
-                    Toast.makeText(context, "Thank you for your support!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.mobilesettings_screen_thank_you_for_your_support), Toast.LENGTH_SHORT).show()
                 } else {
                     showAdFailureDialog = true
                 }
@@ -323,7 +324,7 @@ fun MobileSettingsScreen(
             waitForInventory(
                 isReady = { UnityAdManager.isInterstitialReady },
                 onReady = {
-                    Toast.makeText(adActivity, "interstitial ad loaded", Toast.LENGTH_LONG).show()
+                    Toast.makeText(adActivity, context.getString(R.string.directstream_activity_interstitial_ad_loaded), Toast.LENGTH_LONG).show()
                     UnityAdManager.showInterstitial(
                         activity = adActivity,
                         onDismissed = { finish(true) },
@@ -339,7 +340,7 @@ fun MobileSettingsScreen(
         waitForInventory(
             isReady = { UnityAdManager.isRewardedReady },
             onReady = {
-                Toast.makeText(adActivity, "rewarded ad loaded", Toast.LENGTH_LONG).show()
+                Toast.makeText(adActivity, context.getString(R.string.directstream_activity_rewarded_ad_loaded), Toast.LENGTH_LONG).show()
                 UnityAdManager.showRewarded(
                     activity = adActivity,
                     onRewarded = {},
@@ -399,7 +400,7 @@ fun MobileSettingsScreen(
 
         val user = FirebaseAuth.getInstance().currentUser
         if (user == null) {
-            Toast.makeText(context, "You must be signed in first.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.mobilesettings_screen_you_must_be_signed_in_first), Toast.LENGTH_SHORT).show()
             isAuthorizingTv = false
             return
         }
@@ -408,7 +409,7 @@ fun MobileSettingsScreen(
             .addOnSuccessListener { result ->
                 val idToken = result.token
                 if (idToken == null) {
-                    Toast.makeText(context, "Failed to get ID token.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.mobilesettings_screen_failed_to_get_id_token), Toast.LENGTH_SHORT).show()
                     isAuthorizingTv = false
                     return@addOnSuccessListener
                 }
@@ -426,7 +427,7 @@ fun MobileSettingsScreen(
                     url,
                     jsonBody,
                     {
-                        Toast.makeText(context, "TV Authorized Successfully!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.mobilesettings_screen_tv_authorized_successfully), Toast.LENGTH_SHORT).show()
                         tvCodeInput = ""
                         isAuthorizingTv = false
                     },
@@ -453,10 +454,10 @@ fun MobileSettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Settings", color = TextPrimary, fontWeight = FontWeight.Bold) },
+                title = { Text(context.getString(R.string.settings), color = TextPrimary, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = handleBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = context.getString(R.string.medialist_screen_back), tint = TextPrimary)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundDark)
@@ -472,7 +473,7 @@ fun MobileSettingsScreen(
                 .padding(16.dp)
         ) {
             // ── Account Section ────────────────────────────────────────────────
-            SettingsGroup(title = "Account") {
+            SettingsGroup(title = context.getString(R.string.mobilesettings_screen_account)) {
                 if (isSignedIn) {
                     // Signed in state - show user info
                     AccountSignedInCard(
@@ -482,15 +483,15 @@ fun MobileSettingsScreen(
                         onSignOutClick = {
                             QuitDialog(
                                 context = context,
-                                title = "Sign Out?",
-                                message = "Are you sure you want to sign out of your account?",
-                                positiveButtonText = "Sign Out",
-                                negativeButtonText = "Cancel",
+                                title = context.getString(R.string.mobilesettings_screen_sign_out),
+                                message = context.getString(R.string.mobilesettings_screen_are_you_sure_you_want_to_sign_out_of_your),
+                                positiveButtonText = context.getString(R.string.mobilesettings_screen_sign_out_2),
+                                negativeButtonText = context.getString(R.string.medialistfilters_cancel),
                                 lottieAnimRes = R.raw.exit,
                                 onNo = {},
                                 onYes = {
                                     AuthManager.signOut {
-                                        Toast.makeText(context, "Signed out successfully", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, context.getString(R.string.mobilesettings_screen_signed_out_successfully), Toast.LENGTH_SHORT).show()
                                     }
                                 }
                             ).show()
@@ -505,7 +506,7 @@ fun MobileSettingsScreen(
                             if (signInClient != null) {
                                 googleSignInLauncher.launch(signInClient.signInIntent)
                             } else {
-                                Toast.makeText(context, "Unable to start sign-in", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(R.string.mobilesettings_screen_unable_to_start_sign_in), Toast.LENGTH_SHORT).show()
                             }
                         },
                         isLoading = isAuthLoading
@@ -532,7 +533,7 @@ fun MobileSettingsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Telegram Channel",
+                        text = context.getString(R.string.mobilesettings_screen_telegram_channel),
                         color = Color.White,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
@@ -542,10 +543,10 @@ fun MobileSettingsScreen(
             }
 
             Spacer(modifier = Modifier.height(24.dp))
-            SettingsGroup(title = "Ads") {
+            SettingsGroup(title = context.getString(R.string.mobilesettings_screen_ads)) {
                 SettingsItem(
                     icon = Icons.Default.PrivacyTip,
-                    title = "Disable ads",
+                    title = context.getString(R.string.mobilesettings_screen_disable_ads),
                     subtitle = when {
                         !canDisableAds -> "Ads are on by default; this setting is locked for this account"
                         disableAds -> "Ads are disabled on this device"
@@ -572,16 +573,16 @@ fun MobileSettingsScreen(
             // ── TV Login Section (Only if signed in) ───────────────────────────
             if (isSignedIn) {
                 Spacer(modifier = Modifier.height(24.dp))
-                SettingsGroup(title = "TV Login") {
+                SettingsGroup(title = context.getString(R.string.mobilesettings_screen_tv_login)) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Authorize Android TV",
+                            text = context.getString(R.string.mobilesettings_screen_authorize_android_tv),
                             color = TextPrimary,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            text = "Enter the 6-digit code shown on your TV to sync your account.",
+                            text = context.getString(R.string.mobilesettings_screen_enter_the_6_digit_code_shown_on_your_tv_to),
                             color = TextSecondary,
                             fontSize = 12.sp
                         )
@@ -592,7 +593,7 @@ fun MobileSettingsScreen(
                             value = tvCodeInput,
                             onValueChange = { if (it.length <= 6) tvCodeInput = it.uppercase() },
                             modifier = Modifier.fillMaxWidth(),
-                            label = { Text("6-Digit Code") },
+                            label = { Text(context.getString(R.string.mobilesettings_screen_6_digit_code)) },
                             placeholder = { Text("e.g. A7B29X") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
@@ -622,7 +623,7 @@ fun MobileSettingsScreen(
                                             authorizeTvWithToken(code)
                                         }
                                     }) {
-                                        Icon(Icons.Default.CheckCircle, contentDescription = "Authorize", tint = Color.Green)
+                                        Icon(Icons.Default.CheckCircle, contentDescription = context.getString(R.string.mobilesettings_screen_authorize), tint = Color.Green)
                                     }
                                 }
                             }
@@ -633,10 +634,10 @@ fun MobileSettingsScreen(
 
             if (isSignedIn) {
                 Spacer(modifier = Modifier.height(24.dp))
-                SettingsGroup(title = "Firebase Sync") {
+                SettingsGroup(title = context.getString(R.string.mobilesettings_screen_firebase_sync)) {
                     SettingsItem(
                         icon = Icons.Default.Sync,
-                        title = "Sync with Firebase",
+                        title = context.getString(R.string.mobilesettings_screen_sync_with_firebase),
                         subtitle = when {
                             uiState.isFirebaseSyncing && uiState.firebaseSyncMessage.isNotBlank() -> uiState.firebaseSyncMessage
                             uiState.firebaseSyncSuccess && uiState.firebaseItemsSynced != null -> "Sync complete (${uiState.firebaseItemsSynced} items)"
@@ -658,8 +659,8 @@ fun MobileSettingsScreen(
                 if (activity != null && ConsentManager.isPrivacyOptionsRequired(context)) {
                     SettingsItem(
                         icon = Icons.Default.PrivacyTip,
-                        title = "Privacy Options",
-                        subtitle = "Review or update your ad privacy choices",
+                        title = context.getString(R.string.mobilesettings_screen_privacy_options),
+                        subtitle = context.getString(R.string.mobilesettings_screen_review_or_update_your_ad_privacy_choices),
                         onClick = {
                             ConsentManager.showPrivacyOptionsForm(activity) { formError ->
                                 formError?.let {
@@ -673,8 +674,8 @@ fun MobileSettingsScreen(
                 if (BuildConfig.DEBUG) {
                     SettingsItem(
                         icon = Icons.Default.Info,
-                        title = "Ad Inspector",
-                        subtitle = "Open Google Mobile Ads debugging tools",
+                        title = context.getString(R.string.mobilesettings_screen_ad_inspector),
+                        subtitle = context.getString(R.string.mobilesettings_screen_open_google_mobile_ads_debugging_tools),
                         onClick = {
                             AdManager.openAdInspector(context) { error ->
                                 error?.let {
@@ -696,7 +697,7 @@ fun MobileSettingsScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // ── Trakt.tv Section ─────────────────────────────────────────────────
-            SettingsGroup(title = "Trakt.tv") {
+            SettingsGroup(title = context.getString(R.string.mobilesettings_screen_trakt_tv)) {
                 TraktSettingsItem(
                     context = context,
                     onSignedIn = { username -> "Connected as $username" },
@@ -715,10 +716,10 @@ fun MobileSettingsScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // ── My List Section ──────────────────────────────────────────────────
-            SettingsGroup(title = "My List") {
+            SettingsGroup(title = context.getString(R.string.my_list)) {
                 SettingsItem(
                     icon = Icons.Default.Bookmark,
-                    title = "My List",
+                    title = context.getString(R.string.my_list),
                     subtitle = "${myList.size} items saved",
                     onClick = onMyListClick
                 )
@@ -727,26 +728,26 @@ fun MobileSettingsScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // ── My Channels (Favorites) Section ──────────────────────────────────
-            SettingsGroup(title = "My Channels") {
+            SettingsGroup(title = context.getString(R.string.mobilesettings_screen_my_channels)) {
                 // Observe the reactive StateFlow so the count updates as
                 // favorites are added/removed anywhere in the app.
                 val favoriteChannels by liveTvViewModel.favoriteChannels.collectAsState()
                 SettingsItem(
                     icon = Icons.Default.PlaylistRemove,
-                    title = "Clear Local Favorites",
+                    title = context.getString(R.string.mobilesettings_screen_clear_local_favorites),
                     subtitle = "${favoriteChannels.size} channels saved (local only)",
                     onClick = {
                         QuitDialog(
                             context = context,
-                            title = "Clear Local Favorites?",
-                            message = "Remove all favorite channels from this device?\n\nCloud-saved favorites will not be affected. You can re-sync from Firebase in Settings.",
-                            positiveButtonText = "Clear",
-                            negativeButtonText = "Cancel",
+                            title = context.getString(R.string.mobilesettings_screen_clear_local_favorites_2),
+                            message = context.getString(R.string.mobilesettings_screen_remove_all_favorite_channels_from_this),
+                            positiveButtonText = context.getString(R.string.mobilesearch_screen_clear),
+                            negativeButtonText = context.getString(R.string.medialistfilters_cancel),
                             lottieAnimRes = R.raw.exit,
                             onNo = {},
                             onYes = {
                                 liveTvViewModel.clearAllLocalFavorites()
-                                Toast.makeText(context, "Local favorites cleared", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(R.string.mobilesettings_screen_local_favorites_cleared), Toast.LENGTH_SHORT).show()
                             }
                         ).show()
                     }
@@ -758,10 +759,10 @@ fun MobileSettingsScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // ── Playback Section ────────────────────────────────────────────────
-            SettingsGroup(title = "Playback") {
+            SettingsGroup(title = context.getString(R.string.mobilesettings_screen_playback)) {
                 SettingsItem(
                     icon = Icons.Default.PlayCircle,
-                    title = "Direct Stream",
+                    title = context.getString(R.string.mobilesettings_screen_direct_stream),
                     subtitle = if (directStreamEnabled)
                         "Native player enabled"
                     else
@@ -786,7 +787,7 @@ fun MobileSettingsScreen(
                 )
                 SettingsItem(
                     icon = Icons.Default.PlayCircle,
-                    title = "Direct Stream Player",
+                    title = context.getString(R.string.mobilesettings_screen_direct_stream_player),
                     subtitle = if (directStreamActivityChoice == SettingsManager.DIRECT_STREAM_ACTIVITY_NORMAL)
                         "Normal player"
                     else
@@ -795,7 +796,7 @@ fun MobileSettingsScreen(
                 )
                 SettingsItem(
                     icon = Icons.Default.PlayCircle,
-                    title = "Try Web Sniffer",
+                    title = context.getString(R.string.mobilesettings_screen_try_web_sniffer),
                     subtitle = if (webSnifferEnabled)
                         "Capture WebView streams for native playback"
                     else
@@ -820,13 +821,13 @@ fun MobileSettingsScreen(
                 )
                 SettingsItem(
                     icon = Icons.Default.Public,
-                    title = "Endpoint URL",
+                    title = context.getString(R.string.mobilesettings_screen_endpoint_url),
                     subtitle = SettingsManager.endpointDisplayName(uiState.directStreamEndpoint),
                     onClick = { showDirectStreamEndpointPicker = true }
                 )
                 SettingsItem(
                     icon = Icons.Default.PlayCircle,
-                    title = "Default Direct Stream Provider",
+                    title = context.getString(R.string.mobilesettings_screen_default_direct_stream_provider),
                     subtitle = if (uiState.defaultDirectStreamProvider == SettingsManager.AUTO) {
                         "All Providers — choose one before this option is removed"
                     } else {
@@ -837,7 +838,7 @@ fun MobileSettingsScreen(
                 )
                 SettingsItem(
                     icon = Icons.Default.PlayCircle,
-                    title = "Default Provider",
+                    title = context.getString(R.string.mobilesettings_screen_default_provider),
                     subtitle = if (uiState.defaultProvider == SettingsManager.AUTO)
                         "Ask each time"
                     else
@@ -846,7 +847,7 @@ fun MobileSettingsScreen(
                 )
                 SettingsItem(
                     icon = Icons.Default.SkipNext,
-                    title = "Auto-skip segments",
+                    title = context.getString(R.string.mobilesettings_screen_auto_skip_segments),
                     subtitle = if (settingsManager.isAutoSkipSegmentsEnabled())
                         "Automatically skip marked segments during playback"
                     else
@@ -870,7 +871,7 @@ fun MobileSettingsScreen(
                 )
                 SettingsItem(
                     icon = Icons.Default.PictureInPicture,
-                    title = "Picture-in-picture mode",
+                    title = context.getString(R.string.mobilesettings_screen_picture_in_picture_mode),
                     subtitle = if (pictureInPictureEnabled)
                         "Keep playing when you leave the player"
                     else
@@ -899,10 +900,10 @@ fun MobileSettingsScreen(
 
             // ── LiveTv Section ──────────────────────────────────────────────────
             // Settings that control the Live TV catalogue and its visibility.
-            SettingsGroup(title = "LiveTv") {
+            SettingsGroup(title = context.getString(R.string.mobilesettings_screen_livetv)) {
                 SettingsItem(
                     icon = Icons.Default.Update,
-                    title = "Refresh IPTV country playlists",
+                    title = context.getString(R.string.mobilesettings_screen_refresh_iptv_country_playlists),
                     subtitle = if (liveTvUiState.isCountryPlaylistRefreshing) {
                         val refreshPercent = ((liveTvUiState.countryPlaylistRefreshProgress ?: 0f) * 100f)
                             .toInt()
@@ -917,8 +918,8 @@ fun MobileSettingsScreen(
                 )
                 SettingsItem(
                     icon = Icons.Default.Tv,
-                    title = "Hide 18+ channels",
-                    subtitle = "Hide channels with 18+ in the title from Live TV",
+                    title = context.getString(R.string.mobilesettings_screen_hide_18_channels),
+                    subtitle = context.getString(R.string.mobilesettings_screen_hide_channels_with_18_in_the_title_from),
                     onClick = {
                         hide18PlusChannels = !hide18PlusChannels
                         liveTvViewModel.setHide18PlusChannels(hide18PlusChannels)
@@ -944,11 +945,11 @@ fun MobileSettingsScreen(
             // ── App Settings Section ───────────────────────────────────────────
             // Support section with rewarded ad (phone only)
             if (BuildConfig.FLAVOR == "phone") {
-                SettingsGroup(title = "Support KiduyuTV") {
+                SettingsGroup(title = context.getString(R.string.mobilesettings_screen_support_kiduyutv)) {
                     SettingsItem(
                         icon = Icons.Default.CardGiftcard,
-                        title = "Watch an Ad",
-                        subtitle = "Support us by watching a short ad",
+                        title = context.getString(R.string.mobilesettings_screen_watch_an_ad),
+                        subtitle = context.getString(R.string.mobilesettings_screen_support_us_by_watching_a_short_ad),
                         onClick = {
                             if (activity != null) {
                                 startUnityAdFlow()
@@ -959,18 +960,18 @@ fun MobileSettingsScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            SettingsGroup(title = "App Settings") {
+            SettingsGroup(title = context.getString(R.string.mobilesettings_screen_app_settings)) {
                 SettingsItem(
                     icon = Icons.Default.Delete,
-                    title = "Clear Cache",
+                    title = context.getString(R.string.mobilesettings_screen_clear_cache),
                     subtitle = "Current cache: ${uiState.cacheSize}",
                     onClick = {
                         QuitDialog(
                             context = context,
-                            title = "Clear Cache?",
-                            message = "Are you sure you want to clear the app cache? This will free up space but may slow down initial loading.",
-                            positiveButtonText = "Clear",
-                            negativeButtonText = "Cancel",
+                            title = context.getString(R.string.mobilesettings_screen_clear_cache_2),
+                            message = context.getString(R.string.mobilesettings_screen_are_you_sure_you_want_to_clear_the_app),
+                            positiveButtonText = context.getString(R.string.mobilesearch_screen_clear),
+                            negativeButtonText = context.getString(R.string.medialistfilters_cancel),
                             lottieAnimRes = R.raw.exit,
                             onYes = { viewModel.clearCache(context) }
                         ).show()
@@ -980,15 +981,15 @@ fun MobileSettingsScreen(
                 )
                 SettingsItem(
                     icon = Icons.Default.History,
-                    title = "Clear Watch History",
-                    subtitle = "Remove all previously watched content",
+                    title = context.getString(R.string.mobilesettings_screen_clear_watch_history),
+                    subtitle = context.getString(R.string.mobilesettings_screen_remove_all_previously_watched_content),
                     onClick = {
                         QuitDialog(
                             context = context,
-                            title = "Clear History?",
-                            message = "Are you sure you want to clear your entire watch history? This action cannot be undone.",
-                            positiveButtonText = "Clear",
-                            negativeButtonText = "Cancel",
+                            title = context.getString(R.string.mobilesettings_screen_clear_history),
+                            message = context.getString(R.string.mobilesettings_screen_are_you_sure_you_want_to_clear_your_entire),
+                            positiveButtonText = context.getString(R.string.mobilesearch_screen_clear),
+                            negativeButtonText = context.getString(R.string.medialistfilters_cancel),
                             lottieAnimRes = R.raw.exit,
                             onYes = { viewModel.clearWatchHistory() }
                         ).show()
@@ -998,15 +999,15 @@ fun MobileSettingsScreen(
                 )
                 SettingsItem(
                     icon = Icons.Default.PlaylistRemove,
-                    title = "Clear My List",
-                    subtitle = "Remove all items from your favorites",
+                    title = context.getString(R.string.mobilesettings_screen_clear_my_list),
+                    subtitle = context.getString(R.string.mobilesettings_screen_remove_all_items_from_your_favorites),
                     onClick = {
                         QuitDialog(
                             context = context,
-                            title = "Clear My List?",
-                            message = "Are you sure you want to remove all items from your list? This action cannot be undone.",
-                            positiveButtonText = "Clear",
-                            negativeButtonText = "Cancel",
+                            title = context.getString(R.string.mobilesettings_screen_clear_my_list_2),
+                            message = context.getString(R.string.mobilesettings_screen_are_you_sure_you_want_to_remove_all_items),
+                            positiveButtonText = context.getString(R.string.mobilesearch_screen_clear),
+                            negativeButtonText = context.getString(R.string.medialistfilters_cancel),
                             lottieAnimRes = R.raw.exit,
                             onYes = { viewModel.clearMyList() }
                         ).show()
@@ -1019,16 +1020,16 @@ fun MobileSettingsScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // ── App Information Section ────────────────────────────────────────
-            SettingsGroup(title = "App Information") {
+            SettingsGroup(title = context.getString(R.string.mobilesettings_screen_app_information)) {
                 SettingsItem(
                     icon = Icons.Default.Info,
-                    title = "About KiduyuTV",
+                    title = context.getString(R.string.phonesignin_activity_about_kiduyutv),
                     subtitle = "Version ${BuildConfig.VERSION_NAME}",
                     onClick = { /* Could show a dialog */ }
                 )
                 SettingsItem(
                     icon = Icons.Default.Public,
-                    title = "Visit Website",
+                    title = context.getString(R.string.mobilesettings_screen_visit_website),
                     subtitle = "https://sflatransport.com/api/",
                     onClick = {
                         val intent = Intent(Intent.ACTION_VIEW, "https://sflatransport.com/api/".toUri())
@@ -1040,18 +1041,18 @@ fun MobileSettingsScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // ── Updates Section ────────────────────────────────────────────────
-            SettingsGroup(title = "Updates") {
+            SettingsGroup(title = context.getString(R.string.mobilesettings_screen_updates)) {
                 if (uiState.releaseTitle != null) {
                     SettingsItem(
                         icon = Icons.Default.NewReleases,
-                        title = "What's New",
+                        title = context.getString(R.string.mobilesettings_screen_what_s_new),
                         subtitle = uiState.releaseTitle!!,
                         onClick = { showWhatsNewDialog = true }
                     )
                 }
                 SettingsItem(
                     icon = Icons.Default.Update,
-                    title = "Check for Updates",
+                    title = context.getString(R.string.mobilesettings_screen_check_for_updates),
                     subtitle = uiState.updateCheckResult ?: "Stay on the latest version",
                     onClick = { viewModel.checkForUpdates(context) },
                     isLoading = uiState.isCheckingForUpdates
@@ -1086,7 +1087,7 @@ fun MobileSettingsScreen(
             onDismissRequest = { showAdsRestartDialog = false },
             containerColor = CardDark,
             title = {
-                Text("Restart KiduyuTV?", color = TextPrimary, fontWeight = FontWeight.Bold)
+                Text(context.getString(R.string.mobilesettings_screen_restart_kiduyutv), color = TextPrimary, fontWeight = FontWeight.Bold)
             },
             text = {
                 Text(
@@ -1099,12 +1100,12 @@ fun MobileSettingsScreen(
                     showAdsRestartDialog = false
                     restartApplication(context, activity)
                 }) {
-                    Text("Restart now", color = PrimaryRed)
+                    Text(context.getString(R.string.mobilesettings_screen_restart_now), color = PrimaryRed)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showAdsRestartDialog = false }) {
-                    Text("Later", color = TextSecondary)
+                    Text(context.getString(R.string.mobilesettings_screen_later), color = TextSecondary)
                 }
             }
         )
@@ -1181,7 +1182,7 @@ fun MobileSettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showDirectStreamEndpointPicker = false }) {
-                    Text("Done", color = PrimaryRed)
+                    Text(context.getString(R.string.mobilesettings_screen_done), color = PrimaryRed)
                 }
             }
         )
@@ -1247,7 +1248,7 @@ fun MobileSettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showDirectStreamActivityPicker = false }) {
-                    Text("Done", color = PrimaryRed)
+                    Text(context.getString(R.string.mobilesettings_screen_done), color = PrimaryRed)
                 }
             }
         )
@@ -1326,7 +1327,7 @@ fun MobileSettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showDirectProviderPicker = false }) {
-                    Text("Done", color = PrimaryRed)
+                    Text(context.getString(R.string.mobilesettings_screen_done), color = PrimaryRed)
                 }
             }
         )
@@ -1405,7 +1406,7 @@ fun MobileSettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showProviderPicker = false }) {
-                    Text("Done", color = PrimaryRed)
+                    Text(context.getString(R.string.mobilesettings_screen_done), color = PrimaryRed)
                 }
             }
         )
@@ -1439,7 +1440,7 @@ fun MobileSettingsScreen(
                         )
                     } else {
                         Text(
-                            text = "Loading release notes...",
+                            text = context.getString(R.string.mobilesettings_screen_loading_release_notes),
                             color = TextSecondary,
                             fontSize = 14.sp
                         )
@@ -1448,7 +1449,7 @@ fun MobileSettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showWhatsNewDialog = false }) {
-                    Text("Close", color = PrimaryRed)
+                    Text(context.getString(R.string.track_close), color = PrimaryRed)
                 }
             }
         )
@@ -1479,7 +1480,7 @@ fun MobileSettingsScreen(
                         showDeleteAccountDialog = false
                         AuthManager.deleteAccount(
                             onSuccess = {
-                                Toast.makeText(context, "Account deleted successfully", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(R.string.mobilesettings_screen_account_deleted_successfully), Toast.LENGTH_SHORT).show()
                             },
                             onFailure = { exception ->
                                 Toast.makeText(context, "Failed to delete account: ${exception.message}", Toast.LENGTH_LONG).show()
@@ -1487,12 +1488,12 @@ fun MobileSettingsScreen(
                         )
                     }
                 ) {
-                    Text("Delete", color = Color.Red)
+                    Text(context.getString(R.string.mobilesettings_screen_delete), color = Color.Red)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteAccountDialog = false }) {
-                    Text("Cancel", color = PrimaryRed)
+                    Text(context.getString(R.string.medialistfilters_cancel), color = PrimaryRed)
                 }
             }
         )
@@ -1547,12 +1548,12 @@ fun MobileSettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { startUnityAdFlow() }) {
-                    Text("Try again", color = PrimaryRed)
+                    Text(context.getString(R.string.mobilesettings_screen_try_again), color = PrimaryRed)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showAdFailureDialog = false }) {
-                    Text("Cancel", color = TextSecondary)
+                    Text(context.getString(R.string.medialistfilters_cancel), color = TextSecondary)
                 }
             }
         )
@@ -1589,7 +1590,7 @@ private fun AccountSignInCard(
         Spacer(modifier = Modifier.height(12.dp))
         
         Text(
-            text = "Not signed in",
+            text = stringResource(R.string.mobilesettings_screen_not_signed_in),
             color = TextSecondary,
             fontSize = 14.sp
         )
@@ -1597,7 +1598,7 @@ private fun AccountSignInCard(
         Spacer(modifier = Modifier.height(4.dp))
         
         Text(
-            text = "Sign in to sync your data across devices",
+            text = stringResource(R.string.mobilesettings_screen_sign_in_to_sync_your_data_across_devices),
             color = TextSecondary,
             fontSize = 12.sp,
             textAlign = TextAlign.Center
@@ -1626,7 +1627,7 @@ private fun AccountSignInCard(
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Sign in with Google")
+                Text(stringResource(R.string.mobilesettings_screen_sign_in_with_google))
             }
         }
     }
@@ -1652,7 +1653,7 @@ private fun AccountSignedInCard(
             if (photoUrl != null) {
                 AsyncImage(
                     model = photoUrl,
-                    contentDescription = "Profile photo",
+                    contentDescription = stringResource(R.string.mobilesettings_screen_profile_photo),
                     modifier = Modifier
                         .size(56.dp)
                         .clip(CircleShape),
@@ -1709,7 +1710,7 @@ private fun AccountSignedInCard(
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Sign Out")
+            Text(stringResource(R.string.mobilesettings_screen_sign_out_2))
         }
         
         Spacer(modifier = Modifier.height(8.dp))
@@ -1728,7 +1729,7 @@ private fun AccountSignedInCard(
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Delete Account")
+            Text(stringResource(R.string.mobilesettings_screen_delete_account))
         }
     }
 }
@@ -1798,7 +1799,7 @@ private fun SettingsItem(
             } else if (isLoading && progress == null) {
                 CircularProgressIndicator(modifier = Modifier.size(20.dp), color = PrimaryRed, strokeWidth = 2.dp)
             } else if (isSuccess) {
-                Icon(Icons.Default.Check, contentDescription = "Success", tint = Color.Green, modifier = Modifier.size(20.dp))
+                Icon(Icons.Default.Check, contentDescription = stringResource(R.string.traktauthtv_screen_success), tint = Color.Green, modifier = Modifier.size(20.dp))
             } else if (progress == null) {
                 Icon(Icons.Default.ChevronRight, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(20.dp))
             }
@@ -1842,10 +1843,10 @@ private fun TraktSettingsItem(
                     if (isConnected) {
                         QuitDialog(
                             context = context,
-                            title = "Disconnect Trakt.tv?",
-                            message = "Are you sure you want to disconnect your Trakt.tv account?",
-                            positiveButtonText = "Disconnect",
-                            negativeButtonText = "Cancel",
+                            title = stringResource(R.string.mobilesettings_screen_disconnect_trakt_tv),
+                            message = stringResource(R.string.mobilesettings_screen_are_you_sure_you_want_to_disconnect_your),
+                            positiveButtonText = stringResource(R.string.mobilesettings_screen_disconnect),
+                            negativeButtonText = stringResource(R.string.medialistfilters_cancel),
                             lottieAnimRes = R.raw.exit,
                             onNo = {},
                             onYes = { onSignOut() }
@@ -1867,7 +1868,7 @@ private fun TraktSettingsItem(
                 if (isConnected && !userAvatarUrl.isNullOrBlank()) {
                     AsyncImage(
                         model = userAvatarUrl,
-                        contentDescription = "Trakt Avatar",
+                        contentDescription = stringResource(R.string.mobilesettings_screen_trakt_avatar),
                         modifier = Modifier
                             .size(40.dp)
                             .clip(RoundedCornerShape(8.dp)),
@@ -1931,7 +1932,7 @@ private fun TraktSettingsItem(
                     if (!userAvatarUrl.isNullOrBlank()) {
                         AsyncImage(
                             model = userAvatarUrl,
-                            contentDescription = "Trakt Avatar",
+                            contentDescription = stringResource(R.string.mobilesettings_screen_trakt_avatar),
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(RoundedCornerShape(8.dp)),
