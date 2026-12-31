@@ -187,7 +187,7 @@ object AdManager {
         val statuses = initStatus.adapterStatusMap.entries
             .joinToString { "${it.key}: ${it.value.initializationState}" }
         Log.i(TAG, "MobileAds initialised — $statuses")
-        Toast.makeText(context.applicationContext, "AdMob initialized successfully", Toast.LENGTH_LONG).show()
+        Toast.makeText(context.applicationContext, getString(R.string.admanager_admob_initialized_successfully), Toast.LENGTH_LONG).show()
         val metaStatus = initStatus.adapterStatusMap.entries.firstOrNull { entry ->
             entry.key.contains("facebook", ignoreCase = true) ||
                 entry.key.contains("audience", ignoreCase = true)

@@ -155,4 +155,5 @@
     <string name="main_activity_permissions_denied">Permissions Denied</string>
     <string name="main_activity_storage_permissions_are_essential_for">Storage permissions are essential for KiduyuTv to function correctly. Would you like to try again or exit the app?</string>
     <string name="main_activity_try_again">Try Again</string>
+    <string name="admanager_admob_initialized_successfully">AdMob initialized successfully</string>
 </resources>
