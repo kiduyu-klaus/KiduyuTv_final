@@ -12,6 +12,19 @@ plugins {
 group = 'com.kiduyuk.klausk.kiduyutv'
 version = providers.gradleProperty('APP_VERSION').getOrElse(rootProject.file('VERSION').text.trim())
 
+// Windows EXE/MSI packaging rejects a prerelease suffix ("Illegal version for
+// 'Exe': '1.1.1014-beta.1'") because jpackage only accepts numeric components.
+// Packaging therefore uses the numeric core, while project.version keeps the
+// full value for the app itself and for the release metadata.
+String windowsPackageVersion(Object fullVersion) {
+    def core = fullVersion.toString().split('-')[0]
+    def parts = core.tokenize('.')
+    (0..2).collect { index ->
+        def part = index < parts.size() ? parts[index] : '0'
+        part.isInteger() ? part : '0'
+    }.join('.')
+}
+
 def mpvReleaseApi = 'https://api.github.com/repos/mpv-player/mpv/releases/tags/git-release'
 def mpvArchivePattern = ~/mpv-.*-x86_64-pc-windows-msvc\.zip/
 def mpvDownloadDir = layout.buildDirectory.dir('downloads/mpv')
@@ -234,7 +247,7 @@ compose.desktop {
             appResourcesRootDir.set(appResourcesRoot)
             targetFormats(TargetFormat.Exe, TargetFormat.Msi)
             packageName = 'KiduyuTV'
-            packageVersion = project.version.toString()
+            packageVersion = windowsPackageVersion(project.version)
             description = 'KiduyuTV for Windows'
             vendor = 'KiduyuTV'
             modules('java.sql', 'java.net.http', 'java.naming')
