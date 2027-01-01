@@ -55,6 +55,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
+import coil.compose.AsyncImage
 
 /** Sticky page header: optional round back button, then the title. */
 @Composable
