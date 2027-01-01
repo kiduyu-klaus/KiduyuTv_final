@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - main
+      - beta
+
+# A beta push must not cancel a stable publish in flight, and vice versa.
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -25,6 +31,9 @@ jobs:
       short_sha: ${{ steps.commit_info.outputs.short_sha }}
       full_message: ${{ steps.commit_info.outputs.full_message }}
       build_count: ${{ github.run_number }}
+      # 'stable' on main, 'beta' on every other branch. Downstream jobs read
+      # this instead of re-deriving the channel from github.ref_name.
+      channel: ${{ steps.tag.outputs.channel }}
 
     steps:
       # Shallow clone with tags only — we no longer need full commit
@@ -51,22 +60,45 @@ jobs:
       - name: Determine Release Tag
         id: tag
         run: |
-          LATEST=$(git tag --list 'v*.*.*' \
+          # main publishes stable tags, any other branch publishes betas.
+          if [ "${GITHUB_REF_NAME}" = "main" ]; then
+            CHANNEL="stable"
+          else
+            CHANNEL="beta"
+          fi
+
+          # Highest stable tag. The pattern excludes suffixes on purpose so a
+          # beta can never become the base for the next stable bump.
+          LATEST_STABLE=$(git tag --list 'v*.*.*' \
             | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' \
             | sort -V | tail -1)
 
-          if [ -z "$LATEST" ]; then
-            NEW_TAG="v1.1.1"
+          if [ -z "$LATEST_STABLE" ]; then
+            BASE_VERSION="1.1.1"
           else
-            MAJOR=$(echo "$LATEST" | cut -d. -f1 | tr -d 'v')
-            MINOR=$(echo "$LATEST" | cut -d. -f2)
-            PATCH=$(echo "$LATEST" | cut -d. -f3)
-            NEW_PATCH=$(( PATCH + 1 ))
-            NEW_TAG="v${MAJOR}.${MINOR}.${NEW_PATCH}"
+            MAJOR=$(echo "$LATEST_STABLE" | cut -d. -f1 | tr -d 'v')
+            MINOR=$(echo "$LATEST_STABLE" | cut -d. -f2)
+            PATCH=$(echo "$LATEST_STABLE" | cut -d. -f3)
+            BASE_VERSION="${MAJOR}.${MINOR}.$(( PATCH + 1 ))"
           fi
 
+          if [ "${CHANNEL}" = "stable" ]; then
+            # Promotion: the betas of this cycle already used BASE_VERSION,
+            # so the stable tag is that same version without the suffix.
+            NEW_TAG="v${BASE_VERSION}"
+          else
+            # Betas count up within the cycle: -beta.1, -beta.2, ...
+            LAST_BETA=$(git tag --list "v${BASE_VERSION}-beta.*" \
+              | grep -E "^v${BASE_VERSION}-beta\.[0-9]+$" \
+              | sed -E 's/.*-beta\.//' \
+              | sort -n | tail -1)
+            NEXT_BETA=$(( ${LAST_BETA:-0} + 1 ))
+            NEW_TAG="v${BASE_VERSION}-beta.${NEXT_BETA}"
+          fi
+
+          echo "channel=${CHANNEL}" >> $GITHUB_OUTPUT
           echo "tag=${NEW_TAG}" >> $GITHUB_OUTPUT
-          echo "Release tag: ${NEW_TAG}"
+          echo "Release tag: ${NEW_TAG} (${CHANNEL})"
 
   # ══════════════════════════════════════════════════════════════════════
   # BUILD ABI-SPLIT APKs — matrix over phone/tv flavors, runs in parallel
@@ -288,13 +320,36 @@ jobs:
           RELEASE_TAG: ${{ needs.prepare_release.outputs.tag }}
         run: |
           git fetch --force --tags
-          PREVIOUS_TAG="$(gh release list \
-            --repo "${GITHUB_REPOSITORY}" \
-            --limit 1 \
-            --exclude-drafts \
-            --exclude-pre-releases \
-            --json tagName \
-            --jq '.[0].tagName // ""')"
+          if [ "${{ needs.prepare_release.outputs.channel }}" = "beta" ]; then
+            # Previous beta, so each pre-release lists only the commits added
+            # since the last one instead of the whole batch since stable.
+            PREVIOUS_TAG="$(gh release list \
+              --repo "${GITHUB_REPOSITORY}" \
+              --limit 30 \
+              --exclude-drafts \
+              --json tagName,isPrerelease \
+              --jq '[.[] | select(.isPrerelease)][0].tagName // ""')"
+
+            # First beta of a cycle still diffs against the last stable, so the
+            # notes never fall back to dumping the full commit history.
+            if [ -z "${PREVIOUS_TAG}" ]; then
+              PREVIOUS_TAG="$(gh release list \
+                --repo "${GITHUB_REPOSITORY}" \
+                --limit 1 \
+                --exclude-drafts \
+                --exclude-pre-releases \
+                --json tagName \
+                --jq '.[0].tagName // ""')"
+            fi
+          else
+            PREVIOUS_TAG="$(gh release list \
+              --repo "${GITHUB_REPOSITORY}" \
+              --limit 1 \
+              --exclude-drafts \
+              --exclude-pre-releases \
+              --json tagName \
+              --jq '.[0].tagName // ""')"
+          fi
 
           # Format commits like the GitHub release view: linked short SHA,
           # subject, and the author mention used for contributor attribution.
@@ -345,8 +400,9 @@ jobs:
             ./apks/phone-release/*.apk
             ./apks/tv-release/*.apk
           draft: false
-          prerelease: false
-          make_latest: true
+          prerelease: ${{ needs.prepare_release.outputs.channel == 'beta' }}
+          # Only a stable release may take over releases/latest.
+          make_latest: ${{ needs.prepare_release.outputs.channel == 'stable' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
