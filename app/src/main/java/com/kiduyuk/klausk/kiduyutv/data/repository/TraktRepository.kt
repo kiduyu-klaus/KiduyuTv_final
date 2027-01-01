@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
 private const val TAG = "TraktRepository"
+private const val COLLECTION_PAGE_LIMIT = 100
+private const val MAX_COLLECTION_PAGES = 50
 
 data class TraktWatchHistoryPage(
     val items: TraktWatchHistoryResponse,
@@ -152,6 +154,10 @@ class TraktRepository(
 
     /**
      * Get user's collection (movies and shows added to library).
+     *
+     * `sync/collection` is paginated server-side, so every page is walked;
+     * `X-Pagination-Page-Count` is authoritative when the proxy forwards it and
+     * a short page ends the walk when it does not.
      */
     fun getCollection(
         type: String = "movies"
@@ -163,24 +169,48 @@ class TraktRepository(
                 return@flow
             }
 
-            val response = traktApiService.getCollection(
-                token = "Bearer $token",
-                type = type
-            )
-            if (response.isSuccessful && response.body() != null) {
-                emit(Result.success(response.body()!!))
-            } else {
-                emit(Result.failure(Exception("Failed to fetch collection: ${response.code()}")))
+            val items = mutableListOf<TraktCollectionItem>()
+            var page = 1
+            var pageCount: Int? = null
+            while (true) {
+                val response = traktApiService.getCollection(
+                    token = "Bearer $token",
+                    type = type,
+                    page = page,
+                    limit = COLLECTION_PAGE_LIMIT
+                )
+                val body = response.body()
+                if (!response.isSuccessful || body == null) {
+                    if (items.isEmpty()) {
+                        emit(Result.failure(Exception("Failed to fetch collection: ${response.code()}")))
+                        return@flow
+                    }
+                    Log.w(
+                        TAG,
+                        "Collection $type page $page failed with ${response.code()}; keeping ${items.size} items"
+                    )
+                    break
+                }
+
+                items += body
+                pageCount = response.headers()["X-Pagination-Page-Count"]?.toIntOrNull() ?: pageCount
+                val hasMore = if (pageCount != null) {
+                    page < pageCount
+                } else {
+                    body.size >= COLLECTION_PAGE_LIMIT
+                }
+                if (!hasMore || page >= MAX_COLLECTION_PAGES) break
+                page++
             }
+            emit(Result.success(items))
         } catch (e: Exception) {
             emit(Result.failure(e))
         }
     }
 
     /**
-     * Get the user's complete collection from Trakt's sync endpoint.
-     * Unlike history and other list endpoints, this endpoint returns the full
-     * collection and does not require client-side pagination.
+     * Get the user's complete collection. Trakt serves the sync endpoint in
+     * pages, so this is the same paged walk as [getCollection].
      */
     fun getAllCollection(
         type: String = "movies"
