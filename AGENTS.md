@@ -152,3 +152,9 @@ tag, updates the changelog and deploys Pages. Version comes from `VERSION`.
 - Genres come from `genre/movie/list` and `genre/tv/list`; no hardcoded lists.
 - Videos and poster sheets page locally (24 posters at a time) because TMDB
   returns the whole set in one response.
+
+## Version control
+
+- Push every change to `beta` (the prerelease channel) unless the user says
+  otherwise for that specific push. `main` is the stable channel and only gets
+  changes when it is named explicitly.
