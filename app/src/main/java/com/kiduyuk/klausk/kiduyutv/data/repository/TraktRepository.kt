@@ -3,6 +3,8 @@ package com.kiduyuk.klausk.kiduyutv.data.repository
 import android.util.Log
 import com.kiduyuk.klausk.kiduyutv.data.model.trakt.TraktCollectionItem
 import com.kiduyuk.klausk.kiduyutv.data.model.trakt.TraktIds
+import com.kiduyuk.klausk.kiduyutv.data.model.trakt.TraktList
+import com.kiduyuk.klausk.kiduyutv.data.model.trakt.TraktListItem
 import com.kiduyuk.klausk.kiduyutv.data.model.trakt.TraktMovie
 import com.kiduyuk.klausk.kiduyutv.data.model.trakt.TraktRecommendation
 import com.kiduyuk.klausk.kiduyutv.data.model.trakt.TraktScrobbleEpisode
@@ -19,10 +21,20 @@ import com.kiduyuk.klausk.kiduyutv.data.remote.TraktApiService
 import com.kiduyuk.klausk.kiduyutv.util.TraktAuthManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import retrofit2.Response
 
 private const val TAG = "TraktRepository"
 private const val COLLECTION_PAGE_LIMIT = 100
 private const val MAX_COLLECTION_PAGES = 50
+
+/** A custom list with the media it holds. People-only lists arrive empty. */
+data class TraktCustomList(
+    val list: TraktList,
+    val movies: List<TraktMovie>,
+    val shows: List<TraktShow>
+) {
+    val isEmpty: Boolean get() = movies.isEmpty() && shows.isEmpty()
+}
 
 data class TraktWatchHistoryPage(
     val items: TraktWatchHistoryResponse,
@@ -215,6 +227,126 @@ class TraktRepository(
     fun getAllCollection(
         type: String = "movies"
     ): Flow<Result<List<TraktCollectionItem>>> = getCollection(type)
+
+    // ── Custom lists ─────────────────────────────────────────────────────────
+
+    /**
+     * Every custom list the user created. The endpoint is paginated like the
+     * collection, so the whole walk is returned instead of one page.
+     */
+    fun getCustomLists(): Flow<Result<List<TraktList>>> = flow {
+        try {
+            val token = traktAuthManager.getValidAccessToken()
+            if (token == null) {
+                emit(Result.failure(Exception("Not authenticated with Trakt.tv")))
+                return@flow
+            }
+            emit(Result.success(fetchCustomLists(token)))
+        } catch (e: Exception) {
+            emit(Result.failure(e))
+        }
+    }
+
+    /**
+     * Movies (`type = "movies"`) or shows (`type = "shows"`) of one custom list,
+     * addressed by its slug.
+     */
+    fun getListItems(
+        listId: String,
+        type: String = "movies"
+    ): Flow<Result<List<TraktListItem>>> = flow {
+        try {
+            val token = traktAuthManager.getValidAccessToken()
+            if (token == null) {
+                emit(Result.failure(Exception("Not authenticated with Trakt.tv")))
+                return@flow
+            }
+            emit(Result.success(fetchListItems(token, listId, type)))
+        } catch (e: Exception) {
+            emit(Result.failure(e))
+        }
+    }
+
+    /**
+     * Every custom list together with its movies and shows. Lists that only hold
+     * people (actors, crew) are dropped, since the profile grids have nothing to
+     * show for them. A list whose media fails to load is kept empty instead of
+     * failing the whole profile.
+     */
+    fun getCustomListsWithItems(): Flow<Result<List<TraktCustomList>>> = flow {
+        try {
+            val token = traktAuthManager.getValidAccessToken()
+            if (token == null) {
+                emit(Result.failure(Exception("Not authenticated with Trakt.tv")))
+                return@flow
+            }
+            val populated = fetchCustomLists(token).map { list ->
+                val slug = list.slug
+                if (slug.isBlank()) {
+                    TraktCustomList(list, emptyList(), emptyList())
+                } else {
+                    val movies = runCatching { fetchListItems(token, slug, "movies") }
+                        .onFailure { Log.w(TAG, "Movies of list '${list.name}' failed: ${it.message}") }
+                        .getOrDefault(emptyList())
+                        .mapNotNull { it.movie }
+                    val shows = runCatching { fetchListItems(token, slug, "shows") }
+                        .onFailure { Log.w(TAG, "Shows of list '${list.name}' failed: ${it.message}") }
+                        .getOrDefault(emptyList())
+                        .mapNotNull { it.show }
+                    TraktCustomList(list, movies, shows)
+                }
+            }.filterNot { it.isEmpty }
+            emit(Result.success(populated))
+        } catch (e: Exception) {
+            emit(Result.failure(e))
+        }
+    }
+
+    private suspend fun fetchCustomLists(token: String): List<TraktList> = walkPages { page ->
+        traktApiService.getCustomLists("Bearer $token", page, COLLECTION_PAGE_LIMIT)
+    }
+
+    private suspend fun fetchListItems(
+        token: String,
+        listId: String,
+        type: String
+    ): List<TraktListItem> = walkPages { page ->
+        if (type == "shows") {
+            traktApiService.getListShows("Bearer $token", listId, page, COLLECTION_PAGE_LIMIT)
+        } else {
+            traktApiService.getListMovies("Bearer $token", listId, page, COLLECTION_PAGE_LIMIT)
+        }
+    }
+
+    /** Walks a paginated endpoint, keeping the pages read before a failure. */
+    private suspend fun <T> walkPages(
+        fetch: suspend (page: Int) -> Response<List<T>>
+    ): List<T> {
+        val items = mutableListOf<T>()
+        var page = 1
+        var pageCount: Int? = null
+        while (true) {
+            val response = fetch(page)
+            val body = response.body()
+            if (!response.isSuccessful || body == null) {
+                if (items.isEmpty()) {
+                    throw IllegalStateException("Failed to fetch page $page: ${response.code()}")
+                }
+                Log.w(TAG, "Page $page failed with ${response.code()}; keeping ${items.size} items")
+                break
+            }
+            items += body
+            pageCount = response.headers()["X-Pagination-Page-Count"]?.toIntOrNull() ?: pageCount
+            val hasMore = if (pageCount != null) {
+                page < pageCount
+            } else {
+                body.size >= COLLECTION_PAGE_LIMIT
+            }
+            if (!hasMore || page >= MAX_COLLECTION_PAGES) break
+            page++
+        }
+        return items
+    }
 
     /**
      * Get user's watchlist.

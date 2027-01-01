@@ -2,6 +2,8 @@ package com.kiduyuk.klausk.kiduyutv.data.remote
 
 import com.kiduyuk.klausk.kiduyutv.data.model.trakt.TraktCollectionItem
 import com.kiduyuk.klausk.kiduyutv.data.model.trakt.TraktHistoryItem
+import com.kiduyuk.klausk.kiduyutv.data.model.trakt.TraktList
+import com.kiduyuk.klausk.kiduyutv.data.model.trakt.TraktListItem
 import com.kiduyuk.klausk.kiduyutv.data.model.trakt.TraktMovie
 import com.kiduyuk.klausk.kiduyutv.data.model.trakt.TraktPlaybackProgress
 import com.kiduyuk.klausk.kiduyutv.data.model.trakt.TraktScrobbleRequest
@@ -194,6 +196,37 @@ interface TraktApiService {
         @Query("page") page: Int = 1,
         @Query("limit") limit: Int = 100
     ): Response<List<TraktCollectionItem>>
+
+    // ── Custom lists ─────────────────────────────────────────────────────────
+
+    /**
+     * Get one page of the user's custom lists. Trakt pages this endpoint like
+     * the collection, so callers walk it until the pagination header ends.
+     */
+    @GET("users/me/lists")
+    suspend fun getCustomLists(
+        @Header("Authorization") token: String,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 100
+    ): Response<List<TraktList>>
+
+    /** Movies of one custom list, addressed by slug or numeric id. */
+    @GET("users/me/lists/{listId}/items/movies")
+    suspend fun getListMovies(
+        @Header("Authorization") token: String,
+        @Path("listId") listId: String,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 100
+    ): Response<List<TraktListItem>>
+
+    /** Shows of one custom list, addressed by slug or numeric id. */
+    @GET("users/me/lists/{listId}/items/shows")
+    suspend fun getListShows(
+        @Header("Authorization") token: String,
+        @Path("listId") listId: String,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 100
+    ): Response<List<TraktListItem>>
 
     // ── Recommendations ──────────────────────────────────────────────────────
     // NOTE: /recommendations/{type} returns a FLAT array of movie or show

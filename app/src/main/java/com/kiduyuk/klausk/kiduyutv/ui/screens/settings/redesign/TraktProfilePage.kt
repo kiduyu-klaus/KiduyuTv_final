@@ -55,6 +55,7 @@ import com.kiduyuk.klausk.kiduyutv.data.model.trakt.TraktShow
 import com.kiduyuk.klausk.kiduyutv.data.model.trakt.TraktUser
 import com.kiduyuk.klausk.kiduyutv.data.model.trakt.TraktUserStats
 import com.kiduyuk.klausk.kiduyutv.data.remote.TraktApiClient
+import com.kiduyuk.klausk.kiduyutv.data.repository.TraktCustomList
 import com.kiduyuk.klausk.kiduyutv.data.repository.TraktRepository
 import com.kiduyuk.klausk.kiduyutv.util.TraktAuthManager
 import kotlinx.coroutines.Dispatchers
@@ -93,6 +94,19 @@ private sealed interface MediaState {
     data class Ready(val items: List<PosterItem>) : MediaState
     data class Empty(val tabLabel: String) : MediaState
     data class Failed(val message: String) : MediaState
+}
+
+private sealed interface ListsState {
+    data object Loading : ListsState
+    data class Ready(val rows: List<ListsRow>) : ListsState
+    data object Empty : ListsState
+    data class Failed(val message: String) : ListsState
+}
+
+/** A full-width list title followed by that list's posters, in grid order. */
+private sealed interface ListsRow {
+    data class Header(val name: String, val movieCount: Int, val showCount: Int) : ListsRow
+    data class Poster(val item: PosterItem) : ListsRow
 }
 
 /** Trakt profile: hero card, tab chips and the three-column poster grid. */
@@ -152,6 +166,13 @@ fun TraktProfilePage(
         retryKey = mediaRetry
     )
 
+    var listsRetry by remember { mutableIntStateOf(0) }
+    val listsState: ListsState = rememberTraktLists(
+        repository = repository,
+        tabIndex = selectedTab,
+        retryKey = listsRetry
+    )
+
     BackHandler(onBack = onBackClick)
 
     Column(
@@ -198,6 +219,43 @@ fun TraktProfilePage(
             if (selectedTab == 3) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     TraktStatsSection()
+                }
+            } else if (selectedTab == 4) {
+                when (val lists = listsState) {
+                    is ListsState.Loading -> item(span = { GridItemSpan(maxLineSpan) }) {
+                        LoadingBlock(stringResource(R.string.settings2_trakt_loading_items))
+                    }
+                    is ListsState.Failed -> item(span = { GridItemSpan(maxLineSpan) }) {
+                        FailedBlock(message = lists.message, onRetry = { listsRetry++ })
+                    }
+                    is ListsState.Empty -> item(span = { GridItemSpan(maxLineSpan) }) {
+                        EmptyBlock(tab = stringResource(R.string.settings2_trakt_tab_lists))
+                    }
+                    is ListsState.Ready -> lists.rows.forEachIndexed { index, row ->
+                        when (row) {
+                            is ListsRow.Header -> item(
+                                span = { GridItemSpan(maxLineSpan) },
+                                key = "list-header-$index-${row.name}"
+                            ) {
+                                TraktListHeader(row)
+                            }
+                            is ListsRow.Poster -> item(
+                                key = "list-poster-$index-${row.item.cacheKey}"
+                            ) {
+                                PosterCard(
+                                    item = row.item,
+                                    index = index,
+                                    onClick = {
+                                        if (row.item.isMovie) {
+                                            onMovieClick(row.item.id)
+                                        } else {
+                                            onTvShowClick(row.item.id)
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
             } else {
                 when (val media = mediaState) {
@@ -600,7 +658,7 @@ private fun rememberTraktMedia(
     var state by remember(tabIndex) { mutableStateOf<MediaState>(MediaState.Loading) }
 
     LaunchedEffect(tabIndex, retryKey) {
-        if (tabIndex == 3) return@LaunchedEffect
+        if (tabIndex >= 3) return@LaunchedEffect
         val tabLabel = tabLabels.getOrElse(tabIndex) { "" }
         state = MediaState.Loading
         val collected = LinkedHashMap<String, PosterItem>()
@@ -744,6 +802,141 @@ private fun addPoster(
         into.putIfAbsent(
             "tv-$tmdbId",
             PosterItem(tmdbId, isMovie = false, title = show.title, rating = show.rating ?: 0.0, posterPath = null)
+        )
+    }
+}
+
+/**
+ * Loads the user's custom lists and flattens them into grid rows: one full-width
+ * header per list, then its movies and shows. Posters and ratings are filled from
+ * TMDB the same way the media tabs do it, reusing [posterCache].
+ */
+@Composable
+private fun rememberTraktLists(
+    repository: TraktRepository,
+    tabIndex: Int,
+    retryKey: Int
+): ListsState {
+    var state by remember { mutableStateOf<ListsState>(ListsState.Loading) }
+
+    LaunchedEffect(tabIndex, retryKey) {
+        if (tabIndex != 4) return@LaunchedEffect
+        state = ListsState.Loading
+        var failure: String? = null
+        val lists = mutableListOf<TraktCustomList>()
+        repository.getCustomListsWithItems().collect { result ->
+            result.onSuccess { loaded -> lists += loaded }
+                .onFailure { failure = it.message }
+        }
+
+        val rows = buildListRows(lists)
+        if (rows.isEmpty()) {
+            state = if (failure != null) {
+                ListsState.Failed(failure.orEmpty())
+            } else {
+                ListsState.Empty
+            }
+            return@LaunchedEffect
+        }
+
+        state = ListsState.Ready(rows)
+        enrichListRows(rows.toMutableList()) { enriched -> state = ListsState.Ready(enriched) }
+    }
+    return state
+}
+
+private fun buildListRows(lists: List<TraktCustomList>): List<ListsRow> {
+    val rows = mutableListOf<ListsRow>()
+    lists.forEach { entry ->
+        val movies = entry.movies
+            .mapNotNull { movie -> movie.ids.tmdb?.let { id -> movie.toPosterItem(id, isMovie = true) } }
+            .distinctBy { it.cacheKey }
+        val shows = entry.shows
+            .mapNotNull { show -> show.ids.tmdb?.let { id -> show.toPosterItem(id, isMovie = false) } }
+            .distinctBy { it.cacheKey }
+        if (movies.isEmpty() && shows.isEmpty()) return@forEach
+        rows += ListsRow.Header(entry.list.name, movies.size, shows.size)
+        movies.forEach { rows += ListsRow.Poster(it) }
+        shows.forEach { rows += ListsRow.Poster(it) }
+    }
+    return rows
+}
+
+private fun TraktMovie.toPosterItem(tmdbId: Int, isMovie: Boolean) = PosterItem(
+    id = tmdbId,
+    isMovie = isMovie,
+    title = title,
+    rating = rating ?: 0.0,
+    posterPath = null
+)
+
+private fun TraktShow.toPosterItem(tmdbId: Int, isMovie: Boolean) = PosterItem(
+    id = tmdbId,
+    isMovie = isMovie,
+    title = title,
+    rating = rating ?: 0.0,
+    posterPath = null
+)
+
+/**
+ * Fills poster and rating for each list poster in order, publishing a new
+ * snapshot after every hit so the grid fills in as the requests land.
+ */
+private suspend fun enrichListRows(
+    rows: MutableList<ListsRow>,
+    onUpdate: (List<ListsRow>) -> Unit
+) {
+    withContext(Dispatchers.IO) {
+        rows.indices.forEach { index ->
+            val row = rows[index] as? ListsRow.Poster ?: return@forEach
+            val item = row.item
+            if (item.posterPath != null && item.rating > 0.0) return@forEach
+
+            val cached = posterCache[item.cacheKey]
+            if (cached != null) {
+                rows[index] = ListsRow.Poster(
+                    item.copy(
+                        posterPath = item.posterPath ?: cached.posterPath,
+                        rating = if (item.rating > 0.0) item.rating else cached.voteAverage
+                    )
+                )
+                withContext(Dispatchers.Main) { onUpdate(rows.toList()) }
+                return@forEach
+            }
+
+            val detail = fetchPosterDetail(item) ?: return@forEach
+            posterCache[item.cacheKey] = detail
+            rows[index] = ListsRow.Poster(
+                item.copy(
+                    posterPath = item.posterPath ?: detail.posterPath,
+                    rating = if (item.rating > 0.0) item.rating else detail.voteAverage
+                )
+            )
+            withContext(Dispatchers.Main) { onUpdate(rows.toList()) }
+        }
+    }
+}
+
+@Composable
+private fun TraktListHeader(row: ListsRow.Header) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp, bottom = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = row.name,
+            color = SettingsColors.Text,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = stringResource(R.string.settings2_trakt_list_counts, row.movieCount, row.showCount),
+            color = SettingsColors.Muted,
+            fontSize = 12.sp
         )
     }
 }

@@ -311,3 +311,40 @@ data class TraktRecommendation(
     @SerializedName("movie") val movie: TraktMovie?,
     @SerializedName("show") val show: TraktShow?
 )
+
+/**
+ * A custom list created by the user.
+ * @property name Display name of the list
+ * @property itemCount Number of entries, including people and episodes
+ * @property ids Trakt identifiers used to address the list
+ */
+data class TraktList(
+    @SerializedName("name") val name: String,
+    @SerializedName("description") val description: String? = null,
+    @SerializedName("privacy") val privacy: String? = null,
+    @SerializedName("display_numbers") val displayNumbers: Boolean? = null,
+    @SerializedName("allow_comments") val allowComments: Boolean? = null,
+    @SerializedName("sort_by") val sortBy: String? = null,
+    @SerializedName("sort_how") val sortHow: String? = null,
+    @SerializedName("created_at") val createdAt: String? = null,
+    @SerializedName("updated_at") val updatedAt: String? = null,
+    @SerializedName("item_count") val itemCount: Int = 0,
+    @SerializedName("comment_count") val commentCount: Int = 0,
+    @SerializedName("likes") val likes: Int = 0,
+    @SerializedName("ids") val ids: TraktIds? = null
+) {
+    /** Trakt addresses list items by slug, falling back to the numeric id. */
+    val slug: String get() = ids?.slug ?: ids?.trakt?.toString().orEmpty()
+}
+
+/**
+ * One entry of a list's movies or shows endpoint. The same wrapper carries
+ * people and episodes on their own endpoints, which is why only the media
+ * fields are read here.
+ */
+data class TraktListItem(
+    @SerializedName("rank") val rank: Int? = null,
+    @SerializedName("type") val type: String? = null,
+    @SerializedName("movie") val movie: TraktMovie? = null,
+    @SerializedName("show") val show: TraktShow? = null
+)

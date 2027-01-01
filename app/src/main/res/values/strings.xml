@@ -1022,6 +1022,8 @@
     <string name="settings2_trakt_tab_watchlist">Watchlist</string>
     <string name="settings2_trakt_tab_recommended">Recommended</string>
     <string name="settings2_trakt_tab_stats">Stats</string>
+    <string name="settings2_trakt_tab_lists">Lists</string>
+    <string name="settings2_trakt_list_counts">%1$d movies · %2$d shows</string>
     <string name="settings2_trakt_profile_loading">Loading Trakt profile…</string>
     <string name="settings2_trakt_loading_items">Loading your Trakt library…</string>
     <string name="settings2_trakt_not_authenticated">Not signed in to Trakt.tv</string>
