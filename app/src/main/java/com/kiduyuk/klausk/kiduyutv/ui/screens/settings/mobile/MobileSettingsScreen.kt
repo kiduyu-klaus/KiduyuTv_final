@@ -36,6 +36,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
@@ -1010,6 +1011,24 @@ fun MobileSettingsScreen(
                     },
                     isLoading = uiState.isClearingMyList,
                     isSuccess = uiState.myListClearSuccess
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // ── Support Section ────────────────────────────────────────────────
+            SettingsGroup(title = context.getString(R.string.settings_section_support)) {
+                SettingsItem(
+                    icon = Icons.Default.Chat,
+                    title = context.getString(R.string.settings_screen_contact_support),
+                    subtitle = context.getString(R.string.settings_screen_contact_support_subtitle),
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, "https://t.me/kiduyutv".toUri())
+                            )
+                        }
+                    }
                 )
             }
 

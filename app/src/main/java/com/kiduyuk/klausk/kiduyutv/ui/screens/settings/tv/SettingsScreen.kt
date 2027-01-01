@@ -39,6 +39,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
@@ -434,6 +435,18 @@ fun SettingsScreen(
                                         ).show()
                                     },
                                     onDismissed = {}
+                                )
+                            }
+                        }
+                    )
+                }
+
+                SettingsSection.SUPPORT -> {
+                    SupportContent(
+                        onContactSupportClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, SUPPORT_URL.toUri())
                                 )
                             }
                         }
@@ -1047,6 +1060,96 @@ private fun AppInformationContent(
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium
             )
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Support
+// ─────────────────────────────────────────────────────────────────────────────
+
+private const val SUPPORT_URL = "https://t.me/kiduyutv"
+
+/**
+ * Content for the Support section: one contact card that opens the KiduyuTV
+ * Telegram channel.
+ */
+@Composable
+private fun SupportContent(onContactSupportClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.Top
+    ) {
+        Text(
+            text = stringResource(R.string.settings_section_support),
+            color = TextPrimary,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(bottom = 12.dp)
+        )
+
+        Text(
+            text = stringResource(R.string.settings_screen_support_description),
+            color = TextSecondary,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            modifier = Modifier.padding(bottom = 24.dp)
+        )
+
+        val interactionSource = remember { MutableInteractionSource() }
+        val isFocused by interactionSource.collectIsFocusedAsState()
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(if (isFocused) PrimaryRed.copy(alpha = 0.18f) else CardDark)
+                .border(
+                    width = if (isFocused) 2.dp else 0.dp,
+                    color = if (isFocused) PrimaryRed else Color.Transparent,
+                    shape = RoundedCornerShape(16.dp)
+                )
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onContactSupportClick
+                )
+                .focusable(interactionSource = interactionSource)
+                .padding(24.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Chat,
+                    contentDescription = null,
+                    tint = if (isFocused) Color.White else PrimaryRed,
+                    modifier = Modifier.size(24.dp)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_screen_contact_support),
+                        color = TextPrimary,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = SUPPORT_URL,
+                        color = TextSecondary,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = TextTertiary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
     }
 }
@@ -2626,6 +2729,7 @@ private fun LiveTvSettingsContent() {
 private enum class SettingsSection(@StringRes val titleRes: Int) {
     ACCOUNT(R.string.settings_section_account),
     APP_SETTINGS(R.string.settings_section_app_settings),
+    SUPPORT(R.string.settings_section_support),
     LANGUAGE(R.string.settings_section_language),
     TRAKT(R.string.settings_section_trakt),
     PLAYBACK(R.string.settings_section_playback),
