@@ -2,6 +2,8 @@ package com.kiduyuk.klausk.kiduyutv.ui.screens.cast.mobile
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,13 +34,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -210,6 +216,17 @@ fun MobileCastDetailScreen(
     val context = LocalContext.current
     val handleBackClick = rememberPhoneInterstitialBackClick(onBackClick)
 
+    val shownCast = uiState.castMember ?: castMember
+    // The compact portrait joins the bar once the large one scrolls behind it,
+    // and fades back out when it returns.
+    var miniVisible by remember { mutableStateOf(false) }
+    var barBottomPx by remember { mutableFloatStateOf(0f) }
+    val miniAlpha by animateFloatAsState(
+        targetValue = if (miniVisible) 1f else 0f,
+        animationSpec = tween(durationMillis = 200),
+        label = "castMiniBarAlpha"
+    )
+
     BackHandler(onBack = handleBackClick)
 
     LaunchedEffect(castMember) {
@@ -225,9 +242,18 @@ fun MobileCastDetailScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(start = 12.dp, top = 10.dp, bottom = 8.dp)
+                .onGloballyPositioned { barBottomPx = it.boundsInWindow().bottom }
+                .padding(start = 12.dp, top = 10.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             MobileRoundButton(MobileGlyph.Back, handleBackClick)
+            MiniCastBar(
+                castMember = shownCast,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .alpha(miniAlpha)
+            )
         }
 
         Box(
@@ -253,19 +279,73 @@ fun MobileCastDetailScreen(
                 }
 
                 else -> CastProfile(
-                    castMember = uiState.castMember ?: castMember,
+                    castMember = shownCast,
                     mediaItems = uiState.mediaItems,
                     profileImages = uiState.profileImages,
                     isSaved = uiState.isSaved,
                     onSaveClick = { viewModel.toggleSave(context, uiState.castMember ?: castMember) },
                     onMovieClick = onMovieClick,
                     onTvShowClick = onTvShowClick,
-                    onShowImagesClick = onShowImagesClick
+                    onShowImagesClick = onShowImagesClick,
+                    onAvatarBottomChanged = { bottomPx ->
+                        val visible = bottomPx <= barBottomPx
+                        if (visible != miniVisible) miniVisible = visible
+                    }
                 )
             }
         }
     }
 }
+
+/** Portrait and name that sit next to the back button once the hero scrolls away. */
+@Composable
+private fun MiniCastBar(
+    castMember: CastMember,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(MobileColors.Surface2),
+            contentAlignment = Alignment.Center
+        ) {
+            val url = profileImageUrl(castMember)
+            if (url != null) {
+                AsyncImage(
+                    model = url,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Text(
+                    text = initialsOf(castMember.name),
+                    color = MobileColors.Text,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+        Text(
+            text = castMember.name,
+            color = MobileColors.Text,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+    }
+}
+
+private fun profileImageUrl(castMember: CastMember): String? =
+    castMember.profilePath?.let { path -> "${TmdbApiService.IMAGE_BASE_URL}h632$path" }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -277,7 +357,8 @@ private fun CastProfile(
     onSaveClick: () -> Unit,
     onMovieClick: (Int) -> Unit,
     onTvShowClick: (Int) -> Unit,
-    onShowImagesClick: (Int, String) -> Unit
+    onShowImagesClick: (Int, String) -> Unit,
+    onAvatarBottomChanged: (Float) -> Unit
 ) {
     val configuration = LocalConfiguration.current
     val screenWidth = configuration.screenWidthDp.dp
@@ -291,9 +372,7 @@ private fun CastProfile(
 
     var bioOpen by remember(castMember.id) { mutableStateOf(false) }
 
-    val profileUrl = castMember.profilePath?.let { path ->
-        "${TmdbApiService.IMAGE_BASE_URL}h632$path"
-    }
+    val profileUrl = profileImageUrl(castMember)
     val biography = castMember.overview.orEmpty()
 
     Column(
@@ -311,7 +390,8 @@ private fun CastProfile(
                 modifier = Modifier
                     .size(144.dp)
                     .clip(CircleShape)
-                    .background(MobileColors.Surface2),
+                    .background(MobileColors.Surface2)
+                    .onGloballyPositioned { onAvatarBottomChanged(it.boundsInWindow().bottom) },
                 contentAlignment = Alignment.Center
             ) {
                 if (profileUrl != null) {
