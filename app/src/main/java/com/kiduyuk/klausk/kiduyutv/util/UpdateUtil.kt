@@ -317,6 +317,15 @@ object UpdateUtil {
     }
 
     /**
+     * Counter of a prerelease suffix ("1.1.1015-beta.2" -> 2), or null when the
+     * version is a full release. Flavour suffixes such as "-phone" carry no
+     * digits, so they count as full releases.
+     */
+    private fun prereleaseCounter(version: String): Int? {
+        return version.removePrefix("v").substringAfter('-', "").filter { it.isDigit() }.toIntOrNull()
+    }
+
+    /**
      * Checks if the remote version is newer than the local version.
      * Handles platform-specific suffixes and 'v' prefix.
      */
@@ -338,7 +347,15 @@ object UpdateUtil {
                 if (r > l) return true
                 if (l > r) return false
             }
-            false
+
+            // The numeric cores tie, so the prerelease suffix decides: a full
+            // release outranks its prereleases and later betas outrank earlier
+            // ones.
+            val remotePrerelease = prereleaseCounter(remote)
+            val localPrerelease = prereleaseCounter(local)
+            if (remotePrerelease == null) return localPrerelease != null
+            if (localPrerelease == null) return false
+            return remotePrerelease > localPrerelease
         } catch (e: Exception) {
             // Fallback: strip everything but dots and digits for a basic comparison
             val rClean = cleanVersionString(remote).filter { it.isDigit() || it == '.' }
