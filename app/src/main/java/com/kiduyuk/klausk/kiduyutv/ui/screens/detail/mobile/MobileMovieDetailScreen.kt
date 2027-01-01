@@ -293,6 +293,27 @@ fun MobileMovieDetailScreen(
                         }
                     }
 
+                    val collection = uiState.collectionDetail
+                    if (collection != null && collection.parts.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        MobileRailHeader(
+                            title = collection.name,
+                            seeAllText = ""
+                        )
+                        LazyRow(
+                            contentPadding = PaddingValues(bottom = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            itemsIndexed(collection.parts) { index, part ->
+                                MobileRailPoster(
+                                    poster = part.asPoster(),
+                                    index = index,
+                                    onClick = { onMovieClick(part.id) }
+                                )
+                            }
+                        }
+                    }
+
                     if (uiState.cast.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(6.dp))
                         MobileRailHeader(
