@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -67,8 +69,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
-import androidx.navigation.compose.currentBackStackEntryAsState
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.data.model.CountryPlaylist
@@ -82,7 +82,6 @@ import com.kiduyuk.klausk.kiduyutv.data.repository.ChannelScraper
 import com.kiduyuk.klausk.kiduyutv.ui.components.LiveSportsTabContent
 import com.kiduyuk.klausk.kiduyutv.ui.components.LottieLoadingView
 import com.kiduyuk.klausk.kiduyutv.ui.components.itemsWithBannerAfterEvery
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileBottomNavigation
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileSearchTopBar
 import com.kiduyuk.klausk.kiduyutv.ui.navigation.Screen
 import com.kiduyuk.klausk.kiduyutv.ui.player.iptv.IptvPlayerActivity
@@ -102,14 +101,12 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun MobileLiveTvScreen(
-    navController: NavController,
     onNavigate: (String) -> Unit = {},
     viewModel: LiveTvViewModel = viewModel(),
     scheduleViewModel: ScheduleViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val daddyLiveScope = rememberCoroutineScope()
-    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     val uiState by viewModel.uiState.collectAsState()
     val scheduleUiState by scheduleViewModel.uiState.collectAsState()
     var scrapedChannels by remember { mutableStateOf<List<IptvChannel>>(emptyList()) }
@@ -169,6 +166,10 @@ fun MobileLiveTvScreen(
     }
 
     Scaffold(
+        // The tab bar lives in the nav graph now and covers the system
+        // bar strip, so the content must not reserve it a second time.
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets
+            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         topBar = {
             MobileSearchTopBar(
                 onSearchClick = { onNavigate(Screen.Search.route) },
@@ -176,7 +177,6 @@ fun MobileLiveTvScreen(
                 title = context.getString(R.string.mobilelivetv_screen_live_tv)
             )
         },
-        bottomBar = { MobileBottomNavigation(navController, currentRoute) }
     ) { innerPadding ->
         Box(modifier = Modifier
             .fillMaxSize()

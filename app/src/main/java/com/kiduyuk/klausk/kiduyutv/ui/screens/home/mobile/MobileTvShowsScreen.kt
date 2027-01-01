@@ -4,12 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -24,12 +26,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import androidx.navigation.compose.currentBackStackEntryAsState
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.data.model.TvShow
 import com.kiduyuk.klausk.kiduyutv.ui.components.FeedBannerAd
 import com.kiduyuk.klausk.kiduyutv.ui.components.LottieLoadingView
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileBottomNavigation
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileSearchTopBar
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileTvShowCard
 import com.kiduyuk.klausk.kiduyutv.ui.navigation.Screen
@@ -45,7 +45,6 @@ fun MobileTvShowsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
-    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
 
     // Search state
     var searchQuery by remember { mutableStateOf("") }
@@ -56,6 +55,10 @@ fun MobileTvShowsScreen(
     }
 
     Scaffold(
+        // The tab bar lives in the nav graph now and covers the system
+        // bar strip, so the content must not reserve it a second time.
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets
+            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         topBar = {
             MobileSearchTopBar(
                 onSearchClick = { onNavigate(Screen.Search.route) },
@@ -63,7 +66,6 @@ fun MobileTvShowsScreen(
                 title = stringResource(R.string.mobiletvshows_screen_tvshows)
             )
         },
-        bottomBar = { MobileBottomNavigation(navController, currentRoute) }
     ) { innerPadding ->
         Box(
             modifier = Modifier

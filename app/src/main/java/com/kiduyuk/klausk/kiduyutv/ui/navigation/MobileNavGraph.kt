@@ -9,7 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
@@ -21,8 +21,10 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
 import com.kiduyuk.klausk.kiduyutv.ui.components.BannerAdView
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileBottomNavigation
 import com.kiduyuk.klausk.kiduyutv.ui.player.webview.PlayerActivity
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.DirectStreamActivity
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.DirectStreamLauncher
@@ -55,6 +57,14 @@ import com.kiduyuk.klausk.kiduyutv.ui.screens.settings.mobile.MobileSettingsScre
 import com.kiduyuk.klausk.kiduyutv.ui.screens.settings.mobile.MobileTraktProfileScreen
 import com.kiduyuk.klausk.kiduyutv.util.SettingsManager
 
+/** Destinations that carry a tab in [MobileBottomNavigation]. */
+private val MOBILE_TAB_ROUTES = setOf(
+    Screen.Home.route,
+    Screen.Movies.route,
+    Screen.LiveTv.route,
+    Screen.TvShows.route
+)
+
 @androidx.media3.common.util.UnstableApi
 @OptIn(UnstableApi::class)
 @Composable
@@ -63,6 +73,11 @@ fun MobileNavGraph(
     startDestination: String = Screen.Home.route,
     onRootBack: () -> Unit = {}
 ) {
+    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+    // Detail screens keep the banner but not the tabs. Before the back stack
+    // reports a destination the start destination is the one on screen.
+    val showTabBar = (currentRoute ?: startDestination) in MOBILE_TAB_ROUTES
+
     Column(modifier = Modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
@@ -108,7 +123,6 @@ fun MobileNavGraph(
 
         composable(Screen.LiveTv.route) {
             MobileLiveTvScreen(
-                navController = navController,
                 onNavigate = { route -> navController.navigate(route) }
             )
         }
@@ -985,11 +999,17 @@ fun MobileNavGraph(
             )
         }
         }
+        // The tab bar owns the system inset when it is on screen. Destinations
+        // that hide it leave the banner against the gesture bar, so the banner
+        // takes the inset itself there.
         BannerAdView(
             modifier = Modifier
                 .fillMaxWidth()
-                .wrapContentHeight()
                 .background(Color(0xFF141414))
+                .then(if (showTabBar) Modifier else Modifier.navigationBarsPadding())
         )
+        if (showTabBar) {
+            MobileBottomNavigation(navController, currentRoute)
+        }
     }
 }

@@ -43,6 +43,21 @@ tag, updates the changelog and deploys Pages. Version comes from `VERSION`.
 - `ui/player/webview/PlayerActivity` is the legacy WebView player; it hands
   captured streams to the native player through `EXTRA_SNIFFED_*` extras.
 
+## Phone bottom chrome
+
+- `MobileNavGraph` owns the bottom strip: `NavHost` (`weight(1f)`), then the
+  persistent `BannerAdView` host, then `MobileBottomNavigation`. The banner is
+  above the tab bar on purpose. The bar is the only element that reserves the
+  system navigation bar inset, so an ad placed after it is laid out into the
+  gesture bar strip and gets covered.
+- The bar is shown only for `MOBILE_TAB_ROUTES`; detail, search and settings
+  destinations keep the banner and the banner takes `navigationBarsPadding()`
+  itself there.
+- The tab screens keep no `bottomBar` of their own and set
+  `contentWindowInsets` to Top + Horizontal. With the bar hoisted out of them
+  they would otherwise reserve the bottom inset a second time and leave a gap
+  above the banner.
+
 ## Release details
 
 - `UpdateUtil.fetchLatestReleaseMetadata()` is the single source for what the
