@@ -61,6 +61,7 @@ internal enum class SettingsPage(val id: String, val titleRes: Int) {
 internal class SettingsScreenState(
     val displayName: String,
     val email: String,
+    val photoUrl: String?,
     val initials: String,
     val signedIn: Boolean,
     val myListCount: Int,
@@ -146,7 +147,7 @@ internal fun SettingsHomePage(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(13.dp)
         ) {
-            SettingsAvatar(initials = state.initials)
+            SettingsAvatar(initials = state.initials, photoUrl = state.photoUrl)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = state.displayName,
@@ -336,7 +337,7 @@ internal fun SettingsAccountPage(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(13.dp)
         ) {
-            SettingsAvatar(initials = state.initials)
+            SettingsAvatar(initials = state.initials, photoUrl = state.photoUrl)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = state.displayName,

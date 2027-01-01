@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -646,7 +647,8 @@ internal fun SettingsAvatar(
     initials: String,
     size: Int = 52,
     fontSize: Int = 17,
-    surface: Boolean = false
+    surface: Boolean = false,
+    photoUrl: String? = null
 ) {
     Box(
         modifier = Modifier
@@ -665,12 +667,21 @@ internal fun SettingsAvatar(
             ),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = initials,
-            color = SettingsColors.Text,
-            fontSize = fontSize.sp,
-            fontWeight = FontWeight.ExtraBold
-        )
+        if (!photoUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = photoUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Text(
+                text = initials,
+                color = SettingsColors.Text,
+                fontSize = fontSize.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
     }
 }
 

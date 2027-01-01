@@ -183,4 +183,22 @@ object ApiClient {
     val tmdbApiService: TmdbApiService by lazy {
         createRetrofit(okHttpClient).create(TmdbApiService::class.java)
     }
+
+    /**
+     * Same TMDB endpoints over a client that keeps the system resolver instead of
+     * the Cloudflare DoH one. The DoH resolver fails as a whole when its endpoint
+     * is unreachable, which would otherwise take every TMDB call with it.
+     */
+    val tmdbFallbackApiService: TmdbApiService by lazy {
+        createRetrofit(fallbackOkHttpClient).create(TmdbApiService::class.java)
+    }
+
+    private val fallbackOkHttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .addInterceptor(authInterceptor)
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .build()
+    }
 }

@@ -1,5 +1,6 @@
 package com.kiduyuk.klausk.kiduyutv.ui.screens.settings.redesign
 
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.data.api.ApiClient
 import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
@@ -56,13 +58,14 @@ import com.kiduyuk.klausk.kiduyutv.data.remote.TraktApiClient
 import com.kiduyuk.klausk.kiduyutv.data.repository.TraktRepository
 import com.kiduyuk.klausk.kiduyutv.util.TraktAuthManager
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
-private const val POSTER_ENRICH_BATCH = 6
+private const val TAG = "TraktProfilePage"
+
+/** The DoH client can stall instead of failing; do not let it block the grid. */
+private const val POSTER_TIMEOUT_MS = 8_000L
 
 private data class PosterItem(
     val id: Int,
@@ -70,7 +73,14 @@ private data class PosterItem(
     val title: String,
     val rating: Double,
     val posterPath: String?
-)
+) {
+    val cacheKey: String get() = "${if (isMovie) "movie" else "show"}-$id"
+}
+
+/** Poster and vote average pulled from TMDB, shared across tabs. */
+private data class PosterDetail(val posterPath: String?, val voteAverage: Double)
+
+private val posterCache = mutableMapOf<String, PosterDetail>()
 
 private sealed interface ProfileState {
     data object Loading : ProfileState
@@ -412,7 +422,10 @@ private fun PosterCard(item: PosterItem, index: Int, onClick: () -> Unit) {
     ) {
         if (!item.posterPath.isNullOrBlank()) {
             AsyncImage(
-                model = "${TmdbApiService.IMAGE_BASE_URL}${TmdbApiService.POSTER_SIZE}${item.posterPath}",
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data("${TmdbApiService.IMAGE_BASE_URL}${TmdbApiService.POSTER_SIZE}${item.posterPath}")
+                    .crossfade(true)
+                    .build(),
                 contentDescription = item.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
@@ -584,7 +597,6 @@ private fun rememberTraktMedia(
     tabLabels: List<String>,
     retryKey: Int
 ): MediaState {
-    val api = remember { ApiClient.tmdbApiService }
     var state by remember(tabIndex) { mutableStateOf<MediaState>(MediaState.Loading) }
 
     LaunchedEffect(tabIndex, retryKey) {
@@ -616,44 +628,62 @@ private fun rememberTraktMedia(
         }
 
         val items = collected.values.toMutableList()
+        // Reuse posters fetched for an earlier visit to any tab.
+        items.forEachIndexed { index, item ->
+            posterCache[item.cacheKey]?.let { cached ->
+                items[index] = item.copy(
+                    posterPath = item.posterPath ?: cached.posterPath,
+                    rating = if (item.rating > 0.0) item.rating else cached.voteAverage
+                )
+            }
+        }
         state = MediaState.Ready(items.toList())
 
         withContext(Dispatchers.IO) {
-            for (chunk in items.indices.chunked(POSTER_ENRICH_BATCH)) {
-                val details = coroutineScope {
-                    chunk.map { index ->
-                        async {
-                            val item = items[index]
-                            val detail = runCatching {
-                                if (item.isMovie) {
-                                    api.getMovieDetail(item.id).let { it.posterPath to it.voteAverage }
-                                } else {
-                                    api.getTvShowDetail(item.id).let { it.posterPath to it.voteAverage }
-                                }
-                            }.getOrNull()
-                            index to detail
-                        }
-                    }.awaitAll()
-                }
-                var changed = false
-                details.forEach { (index, detail) ->
-                    if (detail != null) {
-                        val item = items[index]
-                        items[index] = item.copy(
-                            posterPath = item.posterPath ?: detail.first,
-                            rating = if (item.rating > 0.0) item.rating else detail.second
-                        )
-                        changed = true
-                    }
-                }
-                if (changed) {
-                    val snapshot = items.toList()
-                    withContext(Dispatchers.Main) { state = MediaState.Ready(snapshot) }
-                }
+            items.indices.forEach { index ->
+                val item = items[index]
+                if (item.posterPath != null && item.rating > 0.0) return@forEach
+                val detail = fetchPosterDetail(item) ?: return@forEach
+                posterCache[item.cacheKey] = detail
+                items[index] = item.copy(
+                    posterPath = item.posterPath ?: detail.posterPath,
+                    rating = if (item.rating > 0.0) item.rating else detail.voteAverage
+                )
+                val snapshot = items.toList()
+                withContext(Dispatchers.Main) { state = MediaState.Ready(snapshot) }
             }
         }
     }
     return state
+}
+
+/**
+ * Poster and rating for one entry. The DoH client is tried first and the plain
+ * resolver afterwards, so a broken DoH endpoint degrades instead of blanking
+ * every poster in the grid.
+ */
+private suspend fun fetchPosterDetail(item: PosterItem): PosterDetail? {
+    val primary = runCatching {
+        withTimeout(POSTER_TIMEOUT_MS) { requestPosterDetail(ApiClient.tmdbApiService, item) }
+    }
+    primary.getOrNull()?.let { return it }
+    Log.w(TAG, "TMDB detail failed for ${item.cacheKey}: ${primary.exceptionOrNull()?.message}")
+    val fallback = runCatching {
+        withTimeout(POSTER_TIMEOUT_MS) { requestPosterDetail(ApiClient.tmdbFallbackApiService, item) }
+    }
+    fallback.exceptionOrNull()?.let {
+        Log.w(TAG, "TMDB fallback failed for ${item.cacheKey}: ${it.message}")
+    }
+    return fallback.getOrNull()
+}
+
+private suspend fun requestPosterDetail(
+    api: TmdbApiService,
+    item: PosterItem
+): PosterDetail = if (item.isMovie) {
+    api.getMovieDetail(item.id).let { PosterDetail(it.posterPath, it.voteAverage) }
+} else {
+    api.getTvShowDetail(item.id).let { PosterDetail(it.posterPath, it.voteAverage) }
 }
 
 private suspend fun collectCollection(

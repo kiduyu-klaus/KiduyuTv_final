@@ -60,6 +60,11 @@ internal sealed interface SettingsSheet {
 
 internal enum class PickerKind { Player, Server, DirectProvider, WebProvider, Language, UpdateChannel }
 
+// Title, note, search field, filter chips, Cancel button and paddings.
+private const val PICKER_CHROME_HEIGHT_DP = 250f
+private const val PICKER_LIST_MIN_DP = 160f
+private const val PICKER_LIST_MAX_DP = 420f
+
 internal class SettingsPickerOption(
     val value: String,
     val title: String,
@@ -115,6 +120,7 @@ internal fun SettingsPickerSheet(
     options: List<SettingsPickerOption>,
     selectedValue: String,
     showFilters: Boolean,
+    searchPlaceholder: String? = null,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -137,7 +143,8 @@ internal fun SettingsPickerSheet(
             SettingsSearchField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = stringResource(R.string.settings2_picker_search, options.size),
+                placeholder = searchPlaceholder
+                    ?: stringResource(R.string.settings2_picker_search, options.size),
                 modifier = Modifier.padding(bottom = 8.dp)
             )
         }
@@ -149,7 +156,9 @@ internal fun SettingsPickerSheet(
                 modifier = Modifier.padding(bottom = 8.dp)
             )
         }
-        SettingsOptionList {
+        // The list claims what is left of the sheet, so the Cancel button below
+        // stays on screen whatever the option count or the keyboard does.
+        SettingsOptionList(modifier = Modifier.weight(1f, fill = false)) {
             if (filtered.isEmpty()) {
                 SettingsNote(stringResource(R.string.settings2_picker_empty))
             } else {

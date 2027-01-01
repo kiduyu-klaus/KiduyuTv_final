@@ -950,6 +950,7 @@
     <string name="settings2_tv_sign_in_title">Sign in on TV</string>
     <string name="settings2_tv_sign_in_note">Enter the 6-character code shown on your Android TV.</string>
     <string name="settings2_tv_sign_in_action">Authorize TV</string>
+    <string name="settings2_picker_search_languages">Search %1$d languages</string>
     <string name="settings2_picker_search">Search %1$d providers</string>
     <string name="settings2_picker_empty">No providers match.</string>
     <string name="settings2_picker_player_title">Direct stream player</string>

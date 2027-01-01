@@ -102,6 +102,7 @@ fun SettingsFlow(
     val isSignedIn by AuthManager.isSignedIn.collectAsState()
     val userDisplayName by AuthManager.userDisplayName.collectAsState()
     val userEmail by AuthManager.userEmail.collectAsState()
+    val userPhotoUrl by AuthManager.userPhotoUrl.collectAsState()
     val traktConnected by traktAuthManager.isTraktAuthenticated.collectAsState()
     val traktUserName by traktAuthManager.userName.collectAsState()
     val traktAvatarUrl by traktAuthManager.userAvatarUrl.collectAsState()
@@ -342,6 +343,7 @@ fun SettingsFlow(
     val state = SettingsScreenState(
         displayName = displayName,
         email = email,
+        photoUrl = if (isSignedIn) userPhotoUrl else null,
         initials = initialsOf(if (isSignedIn) userDisplayName ?: userEmail else null),
         signedIn = isSignedIn,
         myListCount = myList.size,
@@ -653,6 +655,7 @@ fun SettingsFlow(
                 options = picker.options,
                 selectedValue = picker.selectedValue,
                 showFilters = active.kind == PickerKind.DirectProvider,
+                searchPlaceholder = picker.searchPlaceholder,
                 onSelect = { value ->
                     when (active.kind) {
                         PickerKind.Player -> {
@@ -719,7 +722,8 @@ private class PickerContent(
     val title: String,
     val help: String?,
     val options: List<SettingsPickerOption>,
-    val selectedValue: String
+    val selectedValue: String,
+    val searchPlaceholder: String? = null
 )
 
 private fun pickerContent(
@@ -792,6 +796,10 @@ private fun pickerContent(
     PickerKind.Language -> PickerContent(
         title = context.getString(R.string.settings2_picker_language_title),
         help = null,
+        searchPlaceholder = context.getString(
+            R.string.settings2_picker_search_languages,
+            AppLanguage.entries.size
+        ),
         options = AppLanguage.entries.map { entry ->
             SettingsPickerOption(
                 value = entry.tag,
