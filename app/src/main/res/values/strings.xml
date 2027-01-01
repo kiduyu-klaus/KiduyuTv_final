@@ -336,6 +336,7 @@
     <string name="mobileplayer_screen_screen_locked">Screen locked</string>
     <string name="mobileplayer_screen_unlock_controls">Unlock controls</string>
     <string name="mobileplayer_screen_looking_for_best_server">I\'m looking for the best server. This can take a while, give it a moment. You can also pick a server manually.</string>
+    <string name="mobileplayer_screen_show_all_streams">Show all streams</string>
     <string name="mobilehome_screen_curated_recommendations_could_not_be_loaded">Curated recommendations could not be loaded. Primary recommendations are still available.</string>
     <string name="mobilelivetv_screen_live_tv">Live TV</string>
     <string name="mobilelivetv_screen_long_press_an_item_to_add_it_here">Long-press an item to add it here</string>

@@ -1,6 +1,7 @@
 package com.kiduyuk.klausk.kiduyutv.ui.player.directstream
 
 import android.content.Context
+import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -55,6 +57,7 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.StreamItem
+import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.displayLanguage
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.shouldHideFromStreamPicker
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.PlayerEngine
 import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
@@ -107,6 +110,15 @@ internal fun PlayerDialogHost(
             engine = engine,
             streams = streams,
             activeStream = activeStream,
+            onSelect = actions.onSelectStream,
+            onDismiss = actions.onDismissDialog
+        )
+    }
+    if (state.isStreamsDialogVisible) {
+        StreamsDialog(
+            streams = streams,
+            activeStream = activeStream,
+            serverName = state.serverName,
             onSelect = actions.onSelectStream,
             onDismiss = actions.onDismissDialog
         )
@@ -426,6 +438,132 @@ internal fun QualityDialog(
             DialogSupportingText(stringResource(R.string.mobileplayerdialogs_this_source_only_exposes_one_quality))
         }
     }
+}
+
+/**
+ * Every file the playing provider returned, including the ones this session
+ * already wrote off, so a viewer can hop between sources without changing
+ * servers. The list opens scrolled to the stream that is on screen now.
+ */
+@Composable
+internal fun StreamsDialog(
+    streams: List<StreamItem>,
+    activeStream: StreamItem?,
+    serverName: String,
+    onSelect: (StreamItem) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val listMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.5f).dp
+    val activeIndex = streams.indexOfFirst { it.streamId == activeStream?.streamId }
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = activeIndex.coerceAtLeast(0)
+    )
+
+    PlayerDialogCard(onDismiss = onDismiss) {
+        DialogTitle("Streams")
+        DialogSupportingText(
+            if (serverName.isBlank()) {
+                sourceCountLabel(streams.size)
+            } else {
+                "$serverName · ${sourceCountLabel(streams.size)}"
+            }
+        )
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = listMaxHeight)
+        ) {
+            itemsIndexed(streams, key = { _, stream -> stream.streamId }) { _, stream ->
+                StreamRow(
+                    stream = stream,
+                    isPlaying = stream.streamId == activeStream?.streamId,
+                    onClick = {
+                        onSelect(stream)
+                        onDismiss()
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StreamRow(stream: StreamItem, isPlaying: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = streamRowLabel(stream),
+                color = if (isPlaying) DialogTitleColor else DialogOptionColor,
+                fontSize = 15.sp,
+                lineHeight = 19.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            streamRowDetail(stream).takeIf { it.isNotBlank() }?.let { detail ->
+                Text(
+                    text = detail,
+                    color = DialogSupporting,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        if (isPlaying) {
+            Spacer(Modifier.width(10.dp))
+            StreamBadge(text = "PLAYING", color = DialogAccent)
+        } else if (stream.isFailed) {
+            Spacer(Modifier.width(10.dp))
+            StreamBadge(text = "FAILED", color = DialogAccentRed)
+        }
+    }
+}
+
+@Composable
+private fun StreamBadge(text: String, color: Color) {
+    Text(
+        text = text,
+        color = color,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 0.8.sp,
+        modifier = Modifier
+            .clip(RoundedCornerShape(9.dp))
+            .background(color.copy(alpha = 0.16f))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    )
+}
+
+/** `"4 sources"` / `"1 source"` for the dialog header. */
+private fun sourceCountLabel(count: Int): String =
+    if (count == 1) "1 source" else "$count sources"
+
+/** `"1080p · Vidfast vRapid"`, or just the quality when the file has no name. */
+private fun streamRowLabel(stream: StreamItem): String {
+    val quality = stream.quality.trim().ifBlank { "Auto" }
+    val name = stream.name.trim().ifBlank { stream.title.trim() }
+    return if (name.isBlank() || name.equals(quality, ignoreCase = true)) {
+        quality
+    } else {
+        "$quality · $name"
+    }
+}
+
+/** `"cdn.example.com · HLS · English"`: the host that serves this file and what it carries. */
+private fun streamRowDetail(stream: StreamItem): String {
+    val host = runCatching { Uri.parse(stream.url).host }.getOrNull().orEmpty()
+    val kind = stream.type.trim().uppercase(Locale.ROOT).takeIf { it.isNotBlank() }
+    val language = stream.displayLanguage().takeIf { !it.equals("Original", ignoreCase = true) }
+    return listOfNotNull(host.takeIf { it.isNotBlank() }, kind, language).joinToString(" · ")
 }
 
 @Composable

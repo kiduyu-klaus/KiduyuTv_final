@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Brightness6
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material.icons.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Monitor
@@ -116,6 +117,7 @@ internal data class MobilePlayerActions(
     val onLockHoldCancel: () -> Unit,
     val onChooseServer: () -> Unit,
     val onSelectServer: (PlayerServerOption) -> Unit,
+    val onShowStreams: () -> Unit,
     val onRotate: () -> Unit,
     val onResize: () -> Unit,
     val onPictureInPicture: () -> Unit,
@@ -186,6 +188,7 @@ internal fun MobilePlayerScreen(
                         engine = engine,
                         title = title,
                         qualityLabel = qualityLabel(activeStream),
+                        streamCount = streams.size,
                         actions = actions
                     )
                 }
@@ -255,6 +258,7 @@ private fun PlayerChrome(
     engine: PlayerEngine,
     title: String,
     qualityLabel: String,
+    streamCount: Int,
     actions: MobilePlayerActions
 ) {
     val isLandscape =
@@ -263,6 +267,7 @@ private fun PlayerChrome(
         PlayerTopBar(
             title = title,
             serverName = state.serverName,
+            streamCount = streamCount,
             isLandscape = isLandscape,
             actions = actions
         )
@@ -287,6 +292,7 @@ private fun PlayerChrome(
 private fun PlayerTopBar(
     title: String,
     serverName: String,
+    streamCount: Int,
     isLandscape: Boolean,
     actions: MobilePlayerActions
 ) {
@@ -310,9 +316,21 @@ private fun PlayerTopBar(
                 modifier = Modifier.weight(1f)
             )
             Spacer(Modifier.width(12.dp))
-            ServerPill(name = serverName, onClick = actions.onChooseServer)
+            SourcePills(
+                serverName = serverName,
+                streamCount = streamCount,
+                compact = false,
+                actions = actions
+            )
         } else {
-            ServerPill(name = serverName, onClick = actions.onChooseServer)
+            // Portrait has no room for the pill's word, so it shows the count
+            // beside the icon instead of pushing the icon cluster off-screen.
+            SourcePills(
+                serverName = serverName,
+                streamCount = streamCount,
+                compact = true,
+                actions = actions
+            )
             Spacer(Modifier.weight(1f))
         }
         ChromeIcon(Icons.Default.ScreenRotation, "Rotate", actions.onRotate)
@@ -320,6 +338,54 @@ private fun PlayerTopBar(
         ChromeIcon(Icons.Default.Fullscreen, "Change resize mode", actions.onResize)
         ChromeIcon(Icons.Default.PictureInPictureAlt, "Picture in picture", actions.onPictureInPicture)
         ChromeIcon(Icons.Default.Cast, "Cast", actions.onCast)
+    }
+}
+
+/** The two source-level chips: which provider, and how many files it returned. */
+@Composable
+private fun SourcePills(
+    serverName: String,
+    streamCount: Int,
+    compact: Boolean,
+    actions: MobilePlayerActions
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        ServerPill(name = serverName, onClick = actions.onChooseServer)
+        if (streamCount > 0) {
+            Spacer(Modifier.width(8.dp))
+            StreamsPill(
+                count = streamCount,
+                compact = compact,
+                onClick = actions.onShowStreams
+            )
+        }
+    }
+}
+
+@Composable
+private fun StreamsPill(count: Int, compact: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .height(36.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color(0x33FFFFFF))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.FormatListBulleted,
+            contentDescription = stringResource(R.string.mobileplayer_screen_show_all_streams),
+            tint = Color.White,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = if (compact) count.toString() else "Streams $count",
+            color = Color.White,
+            fontSize = 13.sp,
+            maxLines = 1
+        )
     }
 }
 

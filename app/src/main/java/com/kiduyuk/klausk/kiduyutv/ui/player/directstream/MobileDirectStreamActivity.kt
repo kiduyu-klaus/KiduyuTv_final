@@ -334,6 +334,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
                         onLockHoldCancel = ::cancelLockHold,
                         onChooseServer = ::openServerDialog,
                         onSelectServer = { option -> playFromProvider(option.name) },
+                        onShowStreams = ::openStreamsDialog,
                         onRotate = ::rotatePlayer,
                         onResize = ::cycleResizeMode,
                         onPictureInPicture = {
@@ -1114,6 +1115,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
             isSubtitleDialogVisible ||
             isSubtitleResultsVisible ||
             isQualityDialogVisible ||
+            isStreamsDialogVisible ||
             isBrightnessDialogVisible ||
             isCastDialogVisible ||
             isServerDialogVisible
@@ -1204,6 +1206,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
             isSubtitleDialogVisible = false,
             isSubtitleResultsVisible = false,
             isQualityDialogVisible = false,
+            isStreamsDialogVisible = false,
             isBrightnessDialogVisible = false,
             isCastDialogVisible = false,
             isServerDialogVisible = false
@@ -1216,7 +1219,16 @@ class MobileDirectStreamActivity : ComponentActivity() {
         // recovery below deliberately bypasses this method so it cannot retry
         // the same failing source indefinitely.
         videoDecoderRecoveryAttempted = false
+        // Picking the source by hand is also a request to try it again.
+        failedStreamIds.remove(stream.streamId)
         startPlayback(stream)
+    }
+
+    /** Opens the source list for the provider that is playing right now. */
+    private fun openStreamsDialog() {
+        restartChromeHideTimer()
+        if (streams.isEmpty()) return
+        screenState = screenState.copy(isStreamsDialogVisible = true)
     }
 
     private fun startPlayback(stream: StreamItem, resumePositionMs: Long? = null) {
@@ -1926,6 +1938,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
         val isSubtitleResultsVisible: Boolean = false,
         val subtitleChoices: List<MobileSubtitleChoice> = emptyList(),
         val isQualityDialogVisible: Boolean = false,
+        val isStreamsDialogVisible: Boolean = false,
         val isBrightnessDialogVisible: Boolean = false,
         val isCastDialogVisible: Boolean = false,
         val isServerDialogVisible: Boolean = false
