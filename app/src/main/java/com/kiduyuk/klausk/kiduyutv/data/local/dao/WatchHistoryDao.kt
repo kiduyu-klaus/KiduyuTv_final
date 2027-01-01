@@ -99,6 +99,18 @@ interface WatchHistoryDao {
     suspend fun updatePlaybackPosition(mediaId: Int, mediaType: String, position: Long, timestamp: Long = System.currentTimeMillis())
 
     /**
+     * Update playback position and media duration together, as reported by the player.
+     */
+    @Query("""
+        UPDATE watch_history
+        SET playbackPosition = :position,
+            durationMs = :duration,
+            lastWatchedTimestamp = :timestamp
+        WHERE id = :mediaId AND mediaType = :mediaType
+    """)
+    suspend fun updatePlaybackProgress(mediaId: Int, mediaType: String, position: Long, duration: Long, timestamp: Long = System.currentTimeMillis())
+
+    /**
      * Update the episode info for a TV show.
      */
     @Query("""

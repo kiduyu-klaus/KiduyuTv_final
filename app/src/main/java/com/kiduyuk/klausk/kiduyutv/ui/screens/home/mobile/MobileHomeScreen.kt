@@ -2,42 +2,37 @@ package com.kiduyuk.klausk.kiduyutv.ui.screens.home.mobile
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,7 +40,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,10 +51,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
@@ -70,22 +70,28 @@ import com.kiduyuk.klausk.kiduyutv.data.repository.MyListManager
 import com.kiduyuk.klausk.kiduyutv.ui.components.FeedBannerAd
 import com.kiduyuk.klausk.kiduyutv.ui.components.HeroCarouselItem
 import com.kiduyuk.klausk.kiduyutv.ui.components.buildHeroCarouselItems
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileMovieCard
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileNetworkCard
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileSearchTopBar
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.MobileTvShowCard
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileCollectionTile
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileColors
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileGlyph
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileGlyphIcon
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileLogoTile
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobilePoster
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobilePosterCard
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileRailHeader
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileRankedCard
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileWideCard
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.asPoster
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.posterGradient
 import com.kiduyuk.klausk.kiduyutv.ui.components.shimmer.MobileHomeSkeleton
 import com.kiduyuk.klausk.kiduyutv.ui.navigation.Screen
 import com.kiduyuk.klausk.kiduyutv.ui.player.webview.PlayerActivity
-import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
-import com.kiduyuk.klausk.kiduyutv.ui.theme.CardDark
-import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
-import com.kiduyuk.klausk.kiduyutv.ui.theme.TextPrimary
 import com.kiduyuk.klausk.kiduyutv.util.SettingsManager
+import com.kiduyuk.klausk.kiduyutv.viewmodel.HomeUiState
 import com.kiduyuk.klausk.kiduyutv.viewmodel.HomeViewModel
 import com.kiduyuk.klausk.kiduyutv.viewmodel.MyListItem
 import com.kiduyuk.klausk.kiduyutv.viewmodel.NetworkItem
 import com.kiduyuk.klausk.kiduyutv.viewmodel.StreamLinksViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun MobileHomeScreen(
@@ -151,31 +157,48 @@ fun MobileHomeScreen(
         myList.any { item -> item.id == heroItem.id && item.type == type }
     }
 
-    Scaffold(
-        // The tab bar lives in the nav graph now and covers the system
-        // bar strip, so the content must not reserve it a second time.
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets
-            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-        topBar = {
-            MobileSearchTopBar(
-                onSearchClick = { onNavigate(Screen.Search.route) },
-                onSettingsClick = { onNavigate(Screen.Settings.route) },
-                title = stringResource(R.string.app_name)
-            )
-        },
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(BackgroundDark)
-                .padding(innerPadding)
-        ) {
-            if (uiState.isLoading) {
-                MobileHomeSkeleton()
-            } else {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    // Hero Section
-                    item {
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    var chip by remember { mutableStateOf(HomeChip.ForYou) }
+    val headerSolid by remember {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 8
+        }
+    }
+    val sections = remember(uiState, chip) {
+        homeSections(uiState).filter { it.visibleFor(chip) }
+    }
+    LaunchedEffect(chip) {
+        listState.scrollToItem(0)
+    }
+    val onItemClick: (Any) -> Unit = { item ->
+        when (item) {
+            is Movie -> onMovieClick(item.id)
+            is TvShow -> onTvShowClick(item.id)
+            is WatchHistoryItem -> if (item.isTv) onTvShowClick(item.id) else onMovieClick(item.id)
+            is NetworkItem -> onNavigate("media_list/${item.type}/${item.id}/${Uri.encode(item.name)}")
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MobileColors.Background),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        if (uiState.isLoading) {
+            MobileHomeSkeleton()
+        } else {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .widthIn(max = 480.dp)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(bottom = 16.dp)
+            ) {
+                // Hero Section
+                item(key = "hero") {
                         MobileHeroSection(
                             movie = selectedMovie,
                             tvShow = selectedTvShow,
@@ -324,275 +347,68 @@ fun MobileHomeScreen(
                         )
                     }
 
-                    // Continue Watching
-                    if (uiState.continueWatching.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Continue Watching", uiState.continueWatching) { historyItem ->
-                                if (historyItem.isTv) onTvShowClick(historyItem.id)
-                                else onMovieClick(historyItem.id)
-                            }
+                sections.forEach { section ->
+                    when (section) {
+                        is HomeSection.Rail -> item(key = section.rail.title) {
+                            MobileCategoryRow(
+                                title = section.rail.title,
+                                items = section.rail.items,
+                                onItemClick = onItemClick,
+                                onSeeAll = section.rail.category?.let { category ->
+                                    { onNavigate("see_all/$category") }
+                                }
+                            )
                         }
-                    }
 
-                    // Now Playing Movies
-                    if (uiState.nowPlayingMovies.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Now Playing", uiState.nowPlayingMovies) { movie ->
-                                onMovieClick(movie.id)
-                            }
+                        is HomeSection.Ad -> item(key = section.key) {
+                            FeedBannerAd(modifier = Modifier.padding(vertical = 12.dp))
                         }
-                    }
 
-                    item {
-                        FeedBannerAd(modifier = Modifier.padding(vertical = 12.dp))
-                    }
-
-                    // Trending TV Shows
-                    if (uiState.trendingTvShows.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Trending TV Shows", uiState.trendingTvShows) { tvShow ->
-                                onTvShowClick(tvShow.id)
-                            }
+                        is HomeSection.TopTen -> item(key = "top10") {
+                            MobileTopTenRow(items = section.items, onItemClick = onItemClick)
                         }
-                    }
-                    // Popular Networks
-                    if (uiState.popularNetworks.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Popular Networks", uiState.popularNetworks) { network ->
-                                onNavigate("media_list/${network.type}/${network.id}/${Uri.encode(network.name)}")
-                            }
-                        }
-                    }
 
-                    // Popular Companies
-                    if (uiState.popularCompanies.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Production Companies", uiState.popularCompanies) { company ->
-                                onNavigate("media_list/${company.type}/${company.id}/${Uri.encode(company.name)}")
-                            }
-                        }
-                    }
-
-                    // Popular Movies
-                    if (uiState.trendingMovies.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Popular Movies", uiState.trendingMovies) { movie ->
-                                onMovieClick(movie.id)
-                            }
-                        }
-                    }
-
-                    item {
-                        FeedBannerAd(modifier = Modifier.padding(vertical = 12.dp))
-                    }
-
-                    if (uiState.trendingMoviesThisWeek.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Movies Trending This Week", uiState.trendingMoviesThisWeek) { movie ->
-                                onMovieClick(movie.id)
-                            }
-                        }
-                    }
-
-                    // Top Rated Movies
-                    if (uiState.latestMovies.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Top Rated Movies", uiState.latestMovies) { movie ->
-                                onMovieClick(movie.id)
-                            }
-                        }
-                    }
-
-                    if (uiState.topTvShows.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Top Rated TV Shows", uiState.topTvShows) { tvShow ->
-                                onTvShowClick(tvShow.id)
-                            }
-                        }
-                    }
-
-                    // All curated rows are already part of the single ready
-                    // state. Only show an error message after that complete load
-                    // if every curated request returned no content.
-                    if (uiState.secondaryError != null) {
-                        item {
-                            Text(
-                                text = stringResource(R.string.mobilehome_screen_curated_recommendations_could_not_be_loaded),
-                                color = TextPrimary.copy(alpha = 0.72f),
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)
+                        is HomeSection.Collections -> item(key = "collections") {
+                            MobileCollectionsGrid(
+                                onExplore = { railTitle ->
+                                    val target = sections.indexOfFirst {
+                                        it is HomeSection.Rail && it.rail.title == railTitle
+                                    }
+                                    if (target >= 0) {
+                                        scope.launch { listState.animateScrollToItem(target + 1) }
+                                    }
+                                }
                             )
                         }
                     }
+                }
 
-                    if (uiState.oscarWinners2026.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("2026 Oscar Winners", uiState.oscarWinners2026) { movie ->
-                                onMovieClick(movie.id)
-                            }
-                        }
+                if (uiState.secondaryError != null) {
+                    item(key = "curated-error") {
+                        Text(
+                            text = stringResource(R.string.mobilehome_screen_curated_recommendations_could_not_be_loaded),
+                            color = MobileColors.Muted,
+                            fontSize = 14.sp,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)
+                        )
                     }
-
-                    if (uiState.marvelCinematicUniverse.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Marvel Cinematic Universe", uiState.marvelCinematicUniverse) { movie ->
-                                onMovieClick(movie.id)
-                            }
-                        }
-                    }
-
-                    if (uiState.harryPotterCollection.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Harry Potter Collection", uiState.harryPotterCollection) { movie ->
-                                onMovieClick(movie.id)
-                            }
-                        }
-                    }
-
-                    if (uiState.animeToWatch.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("100 Anime to Watch Before You Die", uiState.animeToWatch) { tvShow ->
-                                onTvShowClick(tvShow.id)
-                            }
-                        }
-                    }
-
-                    if (uiState.popularHorror.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Popular Horror", uiState.popularHorror) { movie ->
-                                onMovieClick(movie.id)
-                            }
-                        }
-                    }
-
-                    if (uiState.shutUpAndWatch.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Shut Up and Watch", uiState.shutUpAndWatch) { tvShow ->
-                                onTvShowClick(tvShow.id)
-                            }
-                        }
-                    }
-
-                    if (uiState.jamesBondCollection.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("James Bond Collection", uiState.jamesBondCollection) { movie ->
-                                onMovieClick(movie.id)
-                            }
-                        }
-                    }
-
-                    if (uiState.piratesOfTheCaribbean.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Pirates of the Caribbean", uiState.piratesOfTheCaribbean) { movie ->
-                                onMovieClick(movie.id)
-                            }
-                        }
-                    }
-
-                    // Time Travel Movies
-                    if (uiState.timeTravelMovies.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Time Travel Movies", uiState.timeTravelMovies) { movie ->
-                                onMovieClick(movie.id)
-                            }
-                        }
-                    }
-
-                    // Time Travel TV Shows
-                    if (uiState.timeTravelTvShows.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Time Travel TV Shows", uiState.timeTravelTvShows) { tvShow ->
-                                onTvShowClick(tvShow.id)
-                            }
-                        }
-                    }
-
-                    if (uiState.hallmarkMovies.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Hallmark Movies", uiState.hallmarkMovies) { movie ->
-                                onMovieClick(movie.id)
-                            }
-                        }
-                    }
-
-                    if (uiState.trueStoryMovies.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Movies Based on True Stories", uiState.trueStoryMovies) { movie ->
-                                onMovieClick(movie.id)
-                            }
-                        }
-                    }
-
-                    if (uiState.bestSitcoms.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Best Sitcoms Ever", uiState.bestSitcoms) { tvShow ->
-                                onTvShowClick(tvShow.id)
-                            }
-                        }
-                    }
-
-                    if (uiState.bestClassics.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Best Movie Classics", uiState.bestClassics) { movie ->
-                                onMovieClick(movie.id)
-                            }
-                        }
-                    }
-
-                    if (uiState.spyMovies.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("CIA & Mossad Spies", uiState.spyMovies) { movie ->
-                                onMovieClick(movie.id)
-                            }
-                        }
-                    }
-
-                    if (uiState.stathamMovies.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Jason Statham Movies", uiState.stathamMovies) { movie ->
-                                onMovieClick(movie.id)
-                            }
-                        }
-                    }
-
-                    if (uiState.christianMovies.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Christian Movies", uiState.christianMovies) { movie ->
-                                onMovieClick(movie.id)
-                            }
-                        }
-                    }
-
-                    if (uiState.bibleMovies.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Movies from the Bible", uiState.bibleMovies) { movie ->
-                                onMovieClick(movie.id)
-                            }
-                        }
-                    }
-
-                    if (uiState.christianTvShows.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Christian TV Shows", uiState.christianTvShows) { tvShow ->
-                                onTvShowClick(tvShow.id)
-                            }
-                        }
-                    }
-
-                    if (uiState.doctorWhoSpecials.isNotEmpty()) {
-                        item {
-                            MobileCategoryRow("Doctor Who Specials", uiState.doctorWhoSpecials) { movie ->
-                                onMovieClick(movie.id)
-                            }
-                        }
-                    }
-
-                    //Spacer(modifier = Modifier.height(16.dp))
                 }
             }
         }
+
+        MobileHomeHeader(
+            modifier = Modifier
+                .widthIn(max = 480.dp)
+                .fillMaxWidth(),
+            solid = headerSolid,
+            chip = chip,
+            onChipClick = { chip = it },
+            onSearchClick = { onNavigate(Screen.Search.route) },
+            onSettingsClick = { onNavigate(Screen.Settings.route) }
+        )
     }
 }
+
 @Composable
 fun MobileHeroSection(
     movie: Movie?,
@@ -604,8 +420,6 @@ fun MobileHeroSection(
     isInMyList: (HeroCarouselItem) -> Boolean,
     modifier: Modifier = Modifier
 ) {
-    val configuration = LocalConfiguration.current
-    val heroHeight = (configuration.screenHeightDp * 0.44f).dp.coerceIn(360.dp, 520.dp)
     val fallbackItem = remember(movie, tvShow) {
         when {
             movie != null -> HeroCarouselItem(
@@ -650,225 +464,491 @@ fun MobileHeroSection(
         "${TmdbApiService.IMAGE_BASE_URL}${TmdbApiService.BACKDROP_SIZE}$it"
     }
 
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .height(heroHeight)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
-            .pointerInput(items.size) {
-                var totalDrag = 0f
-                detectHorizontalDragGestures(
-                    onDragEnd = {
-                        if (items.size > 1 && kotlin.math.abs(totalDrag) > 48f) {
-                            currentIndex = if (totalDrag < 0) {
-                                (currentIndex + 1) % items.size
-                            } else {
-                                (currentIndex - 1 + items.size) % items.size
-                            }
-                        }
-                        totalDrag = 0f
-                    },
-                    onDragCancel = { totalDrag = 0f },
-                    onHorizontalDrag = { _, dragAmount ->
-                        totalDrag += dragAmount
-                    }
-                )
-            },
-        colors = CardDefaults.cardColors(containerColor = CardDark),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-        // Background Image
-        if (!backdropPath.isNullOrEmpty()) {
-            AsyncImage(
-                model = backdropUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else {
-            Box(modifier = Modifier.fillMaxSize().background(CardDark))
-        }
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
-        // Gradient overlay
+    Column(modifier = modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            BackgroundDark.copy(alpha = 0.7f),
-                            BackgroundDark
-                        )
+                .fillMaxWidth()
+                .height(440.dp + statusBarTop)
+                .background(posterGradient(currentItem.title))
+                .pointerInput(items.size) {
+                    var totalDrag = 0f
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            if (items.size > 1 && kotlin.math.abs(totalDrag) > 48f) {
+                                currentIndex = if (totalDrag < 0) {
+                                    (currentIndex + 1) % items.size
+                                } else {
+                                    (currentIndex - 1 + items.size) % items.size
+                                }
+                            }
+                            totalDrag = 0f
+                        },
+                        onDragCancel = { totalDrag = 0f },
+                        onHorizontalDrag = { _, dragAmount ->
+                            totalDrag += dragAmount
+                        }
                     )
-                )
-        )
-
-        // Content
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.Bottom,
-            horizontalAlignment = Alignment.Start
+                }
         ) {
-            Surface(
-                color = PrimaryRed.copy(alpha = 0.92f),
-                contentColor = TextPrimary,
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
-            ) {
-                Text(
-                    text = if (currentItem.isTv) "TV SHOW" else "MOVIE",
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+            if (!backdropUrl.isNullOrEmpty()) {
+                AsyncImage(
+                    model = backdropUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Text(
-                text = currentItem.title,
-                style = MaterialTheme.typography.headlineSmall,
-                color = TextPrimary,
-                maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color(0x99000000),
+                            0.35f to Color.Transparent,
+                            0.5f to Color.Transparent,
+                            1f to MobileColors.Background
+                        )
+                    )
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(
-                    onClick = { onAddToListClick(currentItem) },
-                    modifier = Modifier.weight(1f),
-                    border = BorderStroke(1.dp, TextPrimary.copy(alpha = 0.72f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isInMyList(currentItem)) Icons.Default.Check else Icons.Default.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringResource(R.string.my_list), style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                }
-                Button(
-                    onClick = { onPlayClick(currentItem) },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryRed),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
-                ) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringResource(R.string.episodeoverview_screen_play), style = MaterialTheme.typography.labelLarge)
-                }
-                FilledTonalButton(
-                    onClick = { onInfoClick(currentItem) },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = TextPrimary.copy(alpha = 0.16f),
-                        contentColor = TextPrimary
-                    ),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
-                ) {
-                    Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringResource(R.string.info), style = MaterialTheme.typography.labelLarge)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "★ ${String.format("%.1f", currentItem.voteAverage)}",
-                    color = TextPrimary,
-                    style = MaterialTheme.typography.labelMedium
+                    text = "FEATURED • ★ " + String.format("%.1f", currentItem.voteAverage),
+                    color = Color(0xFFDDDDDD),
+                    fontSize = 14.sp
                 )
-                if (currentItem.year.isNotBlank()) {
-                    Text("•", color = TextPrimary.copy(alpha = 0.65f))
-                    Text(currentItem.year, color = TextPrimary, style = MaterialTheme.typography.labelMedium)
-                }
-            }
-
-            if (items.size > 1) {
+                Text(
+                    text = currentItem.title,
+                    color = MobileColors.Text,
+                    fontSize = 34.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 37.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = (if (currentItem.isTv) "TV Show" else "Movie") +
+                        if (currentItem.year.isNotBlank()) " • ${currentItem.year}" else "",
+                    color = Color(0xFFDDDDDD),
+                    fontSize = 14.sp
+                )
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-                    horizontalArrangement = Arrangement.Center
+                    modifier = Modifier.padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    items.forEachIndexed { index, _ ->
-                        Box(
-                            modifier = Modifier
-                                .padding(horizontal = 3.dp)
-                                .width(if (index == currentIndex) 22.dp else 6.dp)
-                                .height(6.dp)
-                                .background(
-                                    if (index == currentIndex) PrimaryRed else TextPrimary.copy(alpha = 0.58f),
-                                    androidx.compose.foundation.shape.RoundedCornerShape(50)
-                                )
+                    MobileHeroAction(
+                        background = MobileColors.Red,
+                        onClick = { onPlayClick(currentItem) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        MobileGlyphIcon(glyph = MobileGlyph.Play, tint = Color.White, size = 16.dp)
+                        Text(
+                            text = stringResource(R.string.episodeoverview_screen_play),
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
+                    }
+                    MobileHeroAction(
+                        background = Color(0x22FFFFFF),
+                        onClick = { onAddToListClick(currentItem) }
+                    ) {
+                        MobileGlyphIcon(
+                            glyph = if (isInMyList(currentItem)) MobileGlyph.Check else MobileGlyph.Plus,
+                            tint = Color.White,
+                            size = 16.dp
+                        )
+                        Text(
+                            text = stringResource(R.string.my_list),
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    MobileHeroAction(
+                        background = Color(0x22FFFFFF),
+                        onClick = { onInfoClick(currentItem) }
+                    ) {
+                        MobileGlyphIcon(glyph = MobileGlyph.InfoMark, tint = Color.White, size = 16.dp)
                     }
                 }
             }
         }
+
+        if (items.size > 1) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.indices.forEach { index ->
+                    val active = index == currentIndex
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 6.dp)
+                            .width(if (active) 18.dp else 6.dp)
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(if (active) MobileColors.Red else Color(0xFF555555))
+                    )
+                }
+            }
         }
     }
 }
+
+@Composable
+private fun MobileHeroAction(
+    background: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit
+) {
+    Row(
+        modifier = modifier
+            .height(46.dp)
+            .clip(RoundedCornerShape(23.dp))
+            .background(background)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        content = content
+    )
+}
+
 @Composable
 fun <T> MobileCategoryRow(
     title: String,
     items: List<T>,
-    onItemClick: (T) -> Unit
+    onItemClick: (T) -> Unit,
+    onSeeAll: (() -> Unit)? = null
 ) {
-    Column(modifier = Modifier.padding(vertical = 8.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = TextPrimary,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+    if (items.isEmpty()) return
+    Column(modifier = Modifier.padding(top = 6.dp)) {
+        MobileRailHeader(
+            title = title,
+            seeAllText = stringResource(R.string.mobilemovies_screen_see_all),
+            onSeeAll = onSeeAll
         )
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(items) { item ->
+            itemsIndexed(items) { index, item ->
                 when (item) {
-                    is Movie -> {
-                        MobileMovieCard(movie = item, onClick = { onItemClick(item) })
-                    }
-                    is TvShow -> {
-                        MobileTvShowCard(tvShow = item, onClick = { onItemClick(item) })
-                    }
-                    is WatchHistoryItem -> {
-                        MobileMovieCard(
-                            movie = Movie(
-                                id = item.id,
-                                title = item.title,
-                                overview = item.overview ?: "",
-                                posterPath = item.posterPath,
-                                backdropPath = item.backdropPath,
-                                voteAverage = item.voteAverage,
-                                releaseDate = item.releaseDate ?: "",
-                                genreIds = emptyList(),
-                                popularity = 0.0
-                            ),
-                            onClick = { onItemClick(item) }
+                    is Movie -> MobilePosterCard(
+                        poster = item.toMobilePoster(),
+                        index = index,
+                        onClick = { onItemClick(item) },
+                        modifier = Modifier.width(124.dp)
+                    )
+
+                    is TvShow -> MobilePosterCard(
+                        poster = item.toMobilePoster(),
+                        index = index,
+                        onClick = { onItemClick(item) },
+                        modifier = Modifier.width(124.dp)
+                    )
+
+                    is WatchHistoryItem -> MobileWideCard(
+                        poster = item.toMobilePoster(),
+                        progress = item.progressFraction(),
+                        onClick = { onItemClick(item) }
+                    )
+
+                    is NetworkItem -> MobileLogoTile(
+                        name = item.name,
+                        logoPath = item.logoPath,
+                        onClick = { onItemClick(item) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Chips of the home header. `group == null` shows every row. */
+private enum class HomeChip(val label: String, val group: HomeGroup?) {
+    ForYou("For You", null),
+    Movies("Movies", HomeGroup.MOVIES),
+    Tv("TV", HomeGroup.TV),
+    Anime("Anime", HomeGroup.ANIME),
+    Faith("Faith", HomeGroup.FAITH),
+    Collections("Collections", HomeGroup.COLLECTIONS)
+}
+
+private enum class HomeGroup { MOVIES, TV, ANIME, FAITH, COLLECTIONS }
+
+private data class HomeRailSpec(
+    val title: String,
+    val category: String?,
+    val groups: Set<HomeGroup>,
+    val items: List<Any>
+)
+
+private sealed interface HomeSection {
+    fun visibleFor(chip: HomeChip): Boolean
+
+    data class Rail(val rail: HomeRailSpec) : HomeSection {
+        override fun visibleFor(chip: HomeChip): Boolean =
+            chip.group == null || rail.groups.contains(chip.group)
+    }
+
+    data class Ad(val key: String) : HomeSection {
+        override fun visibleFor(chip: HomeChip): Boolean = chip == HomeChip.ForYou
+    }
+
+    data class TopTen(val items: List<Any>) : HomeSection {
+        override fun visibleFor(chip: HomeChip): Boolean = chip == HomeChip.ForYou
+    }
+
+    data object Collections : HomeSection {
+        override fun visibleFor(chip: HomeChip): Boolean =
+            chip == HomeChip.ForYou || chip == HomeChip.Collections
+    }
+}
+
+/** The curated rows, in the order the mock-up stacks them. */
+private fun homeSections(state: HomeUiState): List<HomeSection> = buildList {
+    add(
+        HomeSection.Rail(
+            HomeRailSpec(
+                "Continue Watching",
+                "continue_watching",
+                setOf(HomeGroup.MOVIES, HomeGroup.TV),
+                state.continueWatching
+            )
+        )
+    )
+    add(HomeSection.TopTen((state.trendingMovies + state.trendingTvShows).sortedByDescending { it.rating() }.take(10)))
+    add(HomeSection.Rail(HomeRailSpec("Now Playing", "now_playing", setOf(HomeGroup.MOVIES), state.nowPlayingMovies)))
+    add(HomeSection.Ad("ad-one"))
+    add(HomeSection.Rail(HomeRailSpec("Trending TV Shows", "trending_tv", setOf(HomeGroup.TV), state.trendingTvShows)))
+    add(HomeSection.Rail(HomeRailSpec("Popular Networks", "networks", emptySet(), state.popularNetworks)))
+    add(HomeSection.Rail(HomeRailSpec("Production Companies", "companies", emptySet(), state.popularCompanies)))
+    add(HomeSection.Collections)
+    add(HomeSection.Rail(HomeRailSpec("Popular Movies", "trending_movies", setOf(HomeGroup.MOVIES), state.trendingMovies)))
+    add(HomeSection.Ad("ad-two"))
+    add(HomeSection.Rail(HomeRailSpec("Movies Trending This Week", "latest_movies", setOf(HomeGroup.MOVIES), state.trendingMoviesThisWeek)))
+    add(HomeSection.Rail(HomeRailSpec("Top Rated Movies", "box_office", setOf(HomeGroup.MOVIES), state.latestMovies)))
+    add(HomeSection.Rail(HomeRailSpec("Top Rated TV Shows", "popular_tv", setOf(HomeGroup.TV), state.topTvShows)))
+    add(HomeSection.Rail(HomeRailSpec("2026 Oscar Winners", "oscar_winners", setOf(HomeGroup.MOVIES), state.oscarWinners2026)))
+    add(HomeSection.Rail(HomeRailSpec("Marvel Cinematic Universe", null, setOf(HomeGroup.MOVIES, HomeGroup.COLLECTIONS), state.marvelCinematicUniverse)))
+    add(HomeSection.Rail(HomeRailSpec("Harry Potter Collection", null, setOf(HomeGroup.MOVIES, HomeGroup.COLLECTIONS), state.harryPotterCollection)))
+    add(HomeSection.Rail(HomeRailSpec("100 Anime to Watch Before You Die", null, setOf(HomeGroup.TV, HomeGroup.ANIME), state.animeToWatch)))
+    add(HomeSection.Rail(HomeRailSpec("Popular Horror", null, setOf(HomeGroup.MOVIES), state.popularHorror)))
+    add(HomeSection.Rail(HomeRailSpec("Shut Up and Watch", null, setOf(HomeGroup.TV), state.shutUpAndWatch)))
+    add(HomeSection.Rail(HomeRailSpec("James Bond Collection", null, setOf(HomeGroup.MOVIES, HomeGroup.COLLECTIONS), state.jamesBondCollection)))
+    add(HomeSection.Rail(HomeRailSpec("Pirates of the Caribbean", null, setOf(HomeGroup.MOVIES, HomeGroup.COLLECTIONS), state.piratesOfTheCaribbean)))
+    add(HomeSection.Rail(HomeRailSpec("Time Travel Movies", "time_travel_movies", setOf(HomeGroup.MOVIES, HomeGroup.COLLECTIONS), state.timeTravelMovies)))
+    add(HomeSection.Rail(HomeRailSpec("Time Travel TV Shows", "time_travel_tv", setOf(HomeGroup.TV, HomeGroup.COLLECTIONS), state.timeTravelTvShows)))
+    add(HomeSection.Rail(HomeRailSpec("Hallmark Movies", "hallmark", setOf(HomeGroup.MOVIES), state.hallmarkMovies)))
+    add(HomeSection.Rail(HomeRailSpec("Movies Based on True Stories", "true_story", setOf(HomeGroup.MOVIES), state.trueStoryMovies)))
+    add(HomeSection.Rail(HomeRailSpec("Best Sitcoms Ever", "favorite_tv", setOf(HomeGroup.TV), state.bestSitcoms)))
+    add(HomeSection.Rail(HomeRailSpec("Best Movie Classics", "classics", setOf(HomeGroup.MOVIES), state.bestClassics)))
+    add(HomeSection.Rail(HomeRailSpec("CIA & Mossad Spies", "spy_movies", setOf(HomeGroup.MOVIES), state.spyMovies)))
+    add(HomeSection.Rail(HomeRailSpec("Jason Statham Movies", "statham_movies", setOf(HomeGroup.MOVIES), state.stathamMovies)))
+    add(HomeSection.Rail(HomeRailSpec("Christian Movies", "christian_movies", setOf(HomeGroup.MOVIES, HomeGroup.FAITH), state.christianMovies)))
+    add(HomeSection.Rail(HomeRailSpec("Movies from the Bible", "bible_movies", setOf(HomeGroup.MOVIES, HomeGroup.FAITH), state.bibleMovies)))
+    add(HomeSection.Rail(HomeRailSpec("Christian TV Shows", "christian_tv", setOf(HomeGroup.TV, HomeGroup.FAITH), state.christianTvShows)))
+    add(HomeSection.Rail(HomeRailSpec("Doctor Who Specials", null, setOf(HomeGroup.MOVIES, HomeGroup.COLLECTIONS), state.doctorWhoSpecials)))
+}
+
+/** Sticky bar of the mock-up: logo, wordmark, search and settings, then the chips. */
+@Composable
+private fun MobileHomeHeader(
+    modifier: Modifier = Modifier,
+    solid: Boolean,
+    chip: HomeChip,
+    onChipClick: (HomeChip) -> Unit,
+    onSearchClick: () -> Unit,
+    onSettingsClick: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(if (solid) MobileColors.Background else Color.Transparent)
+            .statusBarsPadding()
+            .padding(top = 12.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Image(
+                painter = painterResource(R.mipmap.ic_launcher11),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(9.dp))
+            )
+            Text(
+                text = stringResource(R.string.app_name),
+                color = MobileColors.Text,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                modifier = Modifier.weight(1f)
+            )
+            HeaderRoundButton(MobileGlyph.Search, solid, onSearchClick)
+            HeaderRoundButton(MobileGlyph.Gear, solid, onSettingsClick)
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            HomeChip.entries.forEach { entry ->
+                val selected = entry == chip
+                Box(
+                    modifier = Modifier
+                        .height(36.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(
+                            when {
+                                selected -> MobileColors.Text
+                                solid -> MobileColors.Surface1
+                                else -> Color(0x77000000)
+                            }
+                        )
+                        .clickable { onChipClick(entry) }
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = entry.label,
+                        color = when {
+                            selected -> Color.Black
+                            solid -> MobileColors.Muted
+                            else -> Color.White
+                        },
+                        fontSize = 14.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeaderRoundButton(glyph: MobileGlyph, solid: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(if (solid) MobileColors.Surface1 else Color(0x77000000))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        MobileGlyphIcon(
+            glyph = glyph,
+            tint = if (solid) MobileColors.Text else Color.White,
+            size = 20.dp
+        )
+    }
+}
+
+/** Top 10 by rating: rank numeral plus poster, as the mock-up ranks them. */
+@Composable
+private fun MobileTopTenRow(items: List<Any>, onItemClick: (Any) -> Unit) {
+    if (items.isEmpty()) return
+    Column(modifier = Modifier.padding(top = 6.dp)) {
+        MobileRailHeader(title = "Top 10 by Rating")
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            itemsIndexed(items) { index, item ->
+                MobileRankedCard(
+                    rank = index + 1,
+                    poster = item.toMobilePoster(),
+                    onClick = { onItemClick(item) }
+                )
+            }
+        }
+    }
+}
+
+/** Two-column grid of collection shortcuts; each one jumps to its row. */
+@Composable
+private fun MobileCollectionsGrid(onExplore: (String) -> Unit) {
+    Column(modifier = Modifier.padding(top = 6.dp)) {
+        MobileRailHeader(title = "Collections")
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            HOME_COLLECTIONS.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { (label, railTitle) ->
+                        MobileCollectionTile(
+                            name = label,
+                            onClick = { onExplore(railTitle) },
+                            modifier = Modifier.weight(1f)
                         )
                     }
-                    is NetworkItem -> {
-                        MobileNetworkCard(networkItem = item, onClick = { onItemClick(item) })
+                    if (pair.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }
         }
     }
 }
+
+private val HOME_COLLECTIONS = listOf(
+    "Marvel Cinematic Universe" to "Marvel Cinematic Universe",
+    "Harry Potter" to "Harry Potter Collection",
+    "James Bond" to "James Bond Collection",
+    "Pirates of the Caribbean" to "Pirates of the Caribbean",
+    "Time Travel Movies" to "Time Travel Movies",
+    "Time Travel TV Shows" to "Time Travel TV Shows",
+    "Doctor Who Specials" to "Doctor Who Specials"
+)
+
+private fun Any.rating(): Double = when (this) {
+    is Movie -> voteAverage
+    is TvShow -> voteAverage
+    else -> 0.0
+}
+
+private fun Any.toMobilePoster(): MobilePoster = when (this) {
+    is Movie -> asPoster()
+    is TvShow -> asPoster()
+    is WatchHistoryItem -> MobilePoster(
+        id = id,
+        title = title,
+        posterPath = posterPath,
+        rating = voteAverage,
+        isMovie = !isTv,
+        backdropPath = backdropPath
+    )
+    else -> MobilePoster(0, "", null, 0.0, true)
+}
+
+private fun WatchHistoryItem.progressFraction(): Float =
+    if (durationMs > 0L) (playbackPosition.toFloat() / durationMs).coerceIn(0f, 1f) else 0f

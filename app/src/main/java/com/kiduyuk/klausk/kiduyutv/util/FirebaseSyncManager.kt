@@ -506,7 +506,8 @@ object FirebaseSyncManager {
                         releaseDate = releaseDate,
                         seasonNumber = season,
                         episodeNumber = episode,
-                        playbackPosition = playbackPosition
+                        playbackPosition = playbackPosition,
+                        durationMs = duration
                     )
                 }
             } catch (e: Exception) {
@@ -545,7 +546,8 @@ object FirebaseSyncManager {
                         backdropPath = backdropPath,
                         voteAverage = voteAverage,
                         releaseDate = releaseDate,
-                        playbackPosition = playbackPosition
+                        playbackPosition = playbackPosition,
+                        durationMs = duration
                     )
                 }
             } catch (e: Exception) {

@@ -161,7 +161,8 @@ object DatabaseManager {
         releaseDate: String? = null,
         seasonNumber: Int? = null,
         episodeNumber: Int? = null,
-        playbackPosition: Long = 0L
+        playbackPosition: Long = 0L,
+        durationMs: Long = 0L
     ) = withContext(Dispatchers.IO) {
         val entity = WatchHistoryEntity(
             id = id,
@@ -175,6 +176,7 @@ object DatabaseManager {
             seasonNumber = seasonNumber,
             episodeNumber = episodeNumber,
             playbackPosition = playbackPosition,
+            durationMs = durationMs,
             lastWatchedTimestamp = System.currentTimeMillis()
         )
         watchHistoryDao().insertWatchHistory(entity)
@@ -225,6 +227,15 @@ object DatabaseManager {
     }
 
     /**
+     * Update playback position and media duration for progress bars.
+     */
+    fun updatePlaybackProgress(mediaId: Int, mediaType: String, position: Long, duration: Long) {
+        applicationScope.launch {
+            watchHistoryDao().updatePlaybackProgress(mediaId, mediaType, position, duration)
+        }
+    }
+
+    /**
      * Update episode info for TV shows.
      */
     fun updateEpisodeInfo(mediaId: Int, mediaType: String, seasonNumber: Int, episodeNumber: Int) {
@@ -270,7 +281,8 @@ object DatabaseManager {
             seasonNumber = entity.seasonNumber,
             episodeNumber = entity.episodeNumber,
             lastWatched = entity.lastWatchedTimestamp,
-            playbackPosition = entity.playbackPosition
+            playbackPosition = entity.playbackPosition,
+            durationMs = entity.durationMs
         )
     }
 

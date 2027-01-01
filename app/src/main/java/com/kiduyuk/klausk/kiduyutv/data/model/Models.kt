@@ -286,7 +286,8 @@ data class WatchHistoryItem(
     val seasonNumber: Int? = null,
     val episodeNumber: Int? = null,
     val lastWatched: Long = System.currentTimeMillis(),
-    val playbackPosition: Long = 0L
+    val playbackPosition: Long = 0L,
+    val durationMs: Long = 0L
 ) {
     /**
      * Checks if this watch history item needs enrichment from TMDB.

@@ -590,7 +590,7 @@ private fun FilmographyTile(
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
                 .clip(RoundedCornerShape(14.dp))
-                .background(posterGradient(mediaItem.title, index))
+                .background(posterGradient(mediaItem.title))
         ) {
             if (posterUrl != null) {
                 AsyncImage(

@@ -17,6 +17,7 @@ import androidx.room.PrimaryKey
  * @param episodeNumber The episode number for TV shows (null for movies)
  * @param lastWatchedTimestamp The timestamp when the item was last watched
  * @param playbackPosition The playback position in milliseconds (for resume functionality)
+ * @param durationMs The reported media duration in milliseconds, used for progress bars
  */
 @Entity(
     tableName = "watch_history",
@@ -39,5 +40,6 @@ data class WatchHistoryEntity(
     val seasonNumber: Int? = null,
     val episodeNumber: Int? = null,
     val lastWatchedTimestamp: Long = System.currentTimeMillis(),
-    val playbackPosition: Long = 0L
+    val playbackPosition: Long = 0L,
+    val durationMs: Long = 0L
 )

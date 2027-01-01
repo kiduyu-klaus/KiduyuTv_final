@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -31,15 +32,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -64,10 +66,14 @@ internal object MobileColors {
     val Body = Color(0xFFC9C9D2)
     val Gold = Color(0xFFFFBD31)
     val RatingPill = Color(0xB3000000)
-    val NavIndicator = Color(0x22E50914)
+    val NavIndicator = Color(0x2BE50914)
     val GlassLight = Color(0x4DFFFFFF)
     val GlassDark = Color(0x55000000)
     val PlayMark = Color(0xFF333333)
+    val Tile = Color(0xFF595963)
+    val RankStroke = Color(0xFF777777)
+    val ProgressTrack = Color(0x33FFFFFF)
+    val NavSurface = Color(0xFF1B1B23)
 }
 
 /** Icons of the mock-up, kept as the original 24x24 SVG outlines. */
@@ -118,10 +124,13 @@ private fun MobileGlyph.toImageVector(tint: Color): ImageVector =
         strokeLineJoin = StrokeJoin.Round
     ).build()
 
-/** `linear-gradient(160deg, hsl(h 40% 30%), #17171c)` from the mock-up cards. */
-internal fun posterGradient(title: String, index: Int): Brush {
-    val hue = ((title.length * 47 + index * 23) % 360).toFloat()
-    return Brush.linearGradient(listOf(hsl(hue, 0.40f, 0.30f), MobileColors.Surface1))
+/**
+ * `linear-gradient(155deg, hsl(h 55% 38%), hsl(h + 40 45% 13%))` where `h` is
+ * the sum of the title's character codes modulo 360, as the mock-up does it.
+ */
+internal fun posterGradient(title: String): Brush {
+    val hue = (title.sumOf { it.code } % 360).toFloat()
+    return Brush.linearGradient(listOf(hsl(hue, 0.55f, 0.38f), hsl(hue + 40f, 0.45f, 0.13f)))
 }
 
 /** `linear-gradient(160deg, hsl(h 45% 32%), #17171c)` used by the poster sheets. */
@@ -157,7 +166,8 @@ internal data class MobilePoster(
     val posterPath: String?,
     val rating: Double,
     val isMovie: Boolean,
-    val subtitle: String? = null
+    val subtitle: String? = null,
+    val backdropPath: String? = null
 )
 
 @Composable
@@ -359,7 +369,7 @@ internal fun MobileRailHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -404,7 +414,8 @@ internal fun MobilePosterCard(
     Box(
         modifier = modifier
             .aspectRatio(2f / 3f)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(posterGradient(poster.title))
             .clickable(onClick = onClick)
     ) {
         if (url != null) {
@@ -415,39 +426,223 @@ internal fun MobilePosterCard(
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            Box(
+            Text(
+                text = poster.title,
+                color = MobileColors.Text,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(posterGradient(poster.title, index)),
-                contentAlignment = Alignment.BottomStart
-            ) {
+                    .align(Alignment.BottomStart)
+                    .padding(10.dp)
+            )
+        }
+        MobileRatingPill(
+            rating = poster.rating,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(7.dp)
+        )
+    }
+}
+
+@Composable
+private fun MobileRatingPill(rating: Double, modifier: Modifier = Modifier) {
+    if (rating <= 0.0) return
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(9.dp))
+            .background(MobileColors.RatingPill)
+            .padding(horizontal = 7.dp, vertical = 1.dp)
+    ) {
+        Text(
+            text = "★ " + String.format("%.1f", rating),
+            color = MobileColors.Text,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+/** 16:9 Continue Watching card: artwork, rating and the mock-up progress bar. */
+@Composable
+internal fun MobileWideCard(
+    poster: MobilePoster,
+    progress: Float,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val url = backdropUrl(poster.backdropPath) ?: posterUrl(poster.posterPath)
+    Column(
+        modifier = modifier
+            .width(230.dp)
+            .clickable(onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(16.dp))
+                .background(posterGradient(poster.title))
+        ) {
+            if (url != null) {
+                AsyncImage(
+                    model = url,
+                    contentDescription = poster.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
                 Text(
                     text = poster.title,
                     color = MobileColors.Text,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 4,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(8.dp)
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(10.dp)
                 )
             }
-        }
-        if (poster.rating > 0.0) {
-            Box(
+            MobileRatingPill(
+                rating = poster.rating,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(6.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MobileColors.RatingPill)
-                    .padding(horizontal = 7.dp, vertical = 1.dp)
-            ) {
-                Text(
-                    text = "★ " + String.format("%.1f", poster.rating),
-                    color = MobileColors.Text,
-                    fontSize = 12.sp
+                    .padding(7.dp)
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .height(4.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MobileColors.ProgressTrack)
+        ) {
+            if (progress > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress.coerceIn(0f, 1f))
+                        .fillMaxHeight()
+                        .background(MobileColors.Red)
                 )
             }
         }
+    }
+}
+
+/** Network or studio tile: 348:252 slab with the logo, or the name when it has none. */
+@Composable
+internal fun MobileLogoTile(
+    name: String,
+    logoPath: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .width(126.dp)
+            .aspectRatio(348f / 252f)
+            .clip(RoundedCornerShape(11.dp))
+            .background(MobileColors.Tile)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        val url = logoPath?.let { "${TmdbApiService.IMAGE_BASE_URL}w300$it" }
+        if (url != null) {
+            AsyncImage(
+                model = url,
+                contentDescription = name,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Text(
+                text = name,
+                color = MobileColors.Text,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/** Top 10 cell: outlined rank numeral tucked under the poster's left edge. */
+@Composable
+internal fun MobileRankedCard(
+    rank: Int,
+    poster: MobilePoster,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(modifier = modifier) {
+        MobilePosterCard(
+            poster = poster,
+            index = rank,
+            onClick = onClick,
+            modifier = Modifier
+                .padding(start = 34.dp)
+                .width(116.dp)
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(bottom = 2.dp)
+        ) {
+            Text(
+                text = rank.toString(),
+                color = MobileColors.Background,
+                fontSize = 86.sp,
+                fontWeight = FontWeight.Black,
+                lineHeight = 69.sp
+            )
+            Text(
+                text = rank.toString(),
+                color = MobileColors.RankStroke,
+                fontSize = 86.sp,
+                fontWeight = FontWeight.Black,
+                lineHeight = 69.sp,
+                style = TextStyle(drawStyle = Stroke(width = 2f, join = StrokeJoin.Round))
+            )
+        }
+    }
+}
+
+/** Collection tile of the two-column grid: tinted slab with the name and a link line. */
+@Composable
+internal fun MobileCollectionTile(
+    name: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .height(92.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(posterGradient(name))
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.Bottom
+    ) {
+        Text(
+            text = name,
+            color = MobileColors.Text,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = "Explore →",
+            color = Color(0xFFDDDDDD),
+            fontSize = 12.sp
+        )
     }
 }
 

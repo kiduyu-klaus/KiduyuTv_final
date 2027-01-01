@@ -3964,10 +3964,11 @@ class DirectStreamActivity : AppCompatActivity() {
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                DatabaseManager.watchHistoryDao().updatePlaybackPosition(
+                DatabaseManager.watchHistoryDao().updatePlaybackProgress(
                     currentTmdbId,
                     mediaType,
-                    position
+                    position,
+                    duration
                 )
                 if (isTv) {
                     DatabaseManager.watchHistoryDao().updateEpisodeInfo(

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -28,7 +28,7 @@ import com.kiduyuk.klausk.kiduyutv.ui.navigation.Screen
 
 internal data class BottomNavItem(val route: String, val glyph: MobileGlyph, val label: String)
 
-/** Tab bar of the redesign: soft red active state with the pill behind the icon. */
+/** Tab bar of the redesign: floating pill with a soft red block on the active tab. */
 @Composable
 fun MobileBottomNavigation(
     navController: NavController,
@@ -43,52 +43,52 @@ fun MobileBottomNavigation(
         BottomNavItem(Screen.MyList.route, MobileGlyph.List, "My List")
     )
 
-    Row(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(MobileColors.Surface1)
             .navigationBarsPadding()
-            .padding(horizontal = 4.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.Center
+            .padding(horizontal = 12.dp, vertical = 12.dp)
     ) {
-        items.forEach { item ->
-            val selected = currentRoute == item.route
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .widthIn(max = 96.dp)
-                    .clickable {
-                        navController.navigate(item.route) {
-                            popUpTo(navController.graph.startDestinationId) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                Box(
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(MobileColors.NavSurface)
+                .padding(6.dp)
+        ) {
+            items.forEach { item ->
+                val selected = currentRoute == item.route
+                Column(
                     modifier = Modifier
-                        .height(28.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (selected) MobileColors.NavIndicator else androidx.compose.ui.graphics.Color.Transparent)
-                        .padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.Center
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(if (selected) MobileColors.NavIndicator else Color.Transparent)
+                        .clickable {
+                            navController.navigate(item.route) {
+                                popUpTo(navController.graph.startDestinationId) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
                     MobileGlyphIcon(
                         glyph = item.glyph,
-                        tint = if (selected) MobileColors.Soft else MobileColors.Muted
+                        tint = if (selected) MobileColors.Soft else MobileColors.Muted,
+                        size = 18.dp
+                    )
+                    Text(
+                        text = item.label,
+                        color = if (selected) MobileColors.Soft else MobileColors.Muted,
+                        fontSize = 11.sp,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1
                     )
                 }
-                Text(
-                    text = item.label,
-                    color = if (selected) MobileColors.Soft else MobileColors.Muted,
-                    fontSize = 12.sp,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1
-                )
             }
         }
     }
