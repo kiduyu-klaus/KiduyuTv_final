@@ -3,6 +3,7 @@ package com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign
 import android.content.Context
 import android.content.Intent
 import com.kiduyuk.klausk.kiduyutv.data.model.Movie
+import com.kiduyuk.klausk.kiduyutv.data.model.StreamProviderManager
 import com.kiduyuk.klausk.kiduyutv.data.model.TvShow
 import com.kiduyuk.klausk.kiduyutv.ui.player.webview.PlayerActivity
 import com.kiduyuk.klausk.kiduyutv.util.SettingsManager
@@ -63,7 +64,8 @@ internal fun Movie.asPoster(subtitle: String? = null): MobilePoster = MobilePost
     posterPath = posterPath,
     rating = voteAverage,
     isMovie = true,
-    subtitle = subtitle
+    subtitle = subtitle,
+    backdropPath = backdropPath
 )
 
 internal fun TvShow.asPoster(subtitle: String? = null): MobilePoster =
@@ -73,5 +75,72 @@ internal fun TvShow.asPoster(subtitle: String? = null): MobilePoster =
         posterPath = posterPath,
         rating = voteAverage,
         isMovie = false,
-        subtitle = subtitle
+        subtitle = subtitle,
+        backdropPath = backdropPath
     )
+
+/**
+ * Starts an episode with the default provider when one is selected, otherwise
+ * hands the show back to the caller so it can open the stream links page.
+ */
+internal fun launchTvShowPlayback(
+    context: Context,
+    show: TvShow,
+    season: Int,
+    episode: Int,
+    timestamp: Long,
+    onNeedsProvider: () -> Unit
+) {
+    val settings = SettingsManager(context)
+    val defaultProvider = if (settings.isDirectStreamEnabled()) {
+        SettingsManager.AUTO
+    } else {
+        settings.getDefaultProvider()
+    }
+
+    val directUrl = if (defaultProvider != SettingsManager.AUTO) {
+        StreamLinksViewModel.resolveProviderUrl(
+            providerName = defaultProvider,
+            tmdbId = show.id,
+            isTv = true,
+            season = season,
+            episode = episode,
+            timestamp = timestamp,
+            isTvDevice = false
+        )
+    } else {
+        null
+    }
+
+    if (directUrl == null) {
+        onNeedsProvider()
+        return
+    }
+
+    val intent = Intent(context, PlayerActivity::class.java).apply {
+        putExtra(
+            "IFRAME_HTML",
+            StreamProviderManager.generateIframeHtml(
+                providerName = defaultProvider,
+                tmdbId = show.id,
+                isTv = true,
+                season = season,
+                episode = episode,
+                timestamp = timestamp,
+                isTvDevice = false
+            )
+        )
+        putExtra("STREAM_URL", directUrl)
+        putExtra("TMDB_ID", show.id)
+        putExtra("IS_TV", true)
+        putExtra("TITLE", show.name ?: "")
+        putExtra("OVERVIEW", show.overview)
+        putExtra("POSTER_PATH", show.posterPath)
+        putExtra("BACKDROP_PATH", show.backdropPath)
+        putExtra("VOTE_AVERAGE", show.voteAverage)
+        putExtra("RELEASE_DATE", show.firstAirDate)
+        putExtra("SEASON_NUMBER", season)
+        putExtra("EPISODE_NUMBER", episode)
+    }
+    context.startActivity(intent)
+}

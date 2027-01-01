@@ -6,6 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -647,7 +650,8 @@ internal fun MobilePrimaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    height: Dp = 50.dp
+    height: Dp = 50.dp,
+    leading: String? = null
 ) {
     Box(
         modifier = modifier
@@ -657,7 +661,7 @@ internal fun MobilePrimaryButton(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, color = MobileColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        ButtonLabel(text = text, leading = leading, bold = true)
     }
 }
 
@@ -665,7 +669,8 @@ internal fun MobilePrimaryButton(
 internal fun MobileTonalButton(
     text: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    leading: String? = null
 ) {
     Box(
         modifier = modifier
@@ -676,7 +681,26 @@ internal fun MobileTonalButton(
             .padding(horizontal = 28.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, color = MobileColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        ButtonLabel(text = text, leading = leading, bold = false)
+    }
+}
+
+/** Optional glyph in front of a button caption, as the mock-up draws it. */
+@Composable
+private fun ButtonLabel(text: String, leading: String?, bold: Boolean) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (!leading.isNullOrBlank()) {
+            Text(leading, color = MobileColors.Text, fontSize = 14.sp)
+        }
+        Text(
+            text = text,
+            color = MobileColors.Text,
+            fontSize = 16.sp,
+            fontWeight = if (bold) FontWeight.Bold else FontWeight.SemiBold
+        )
     }
 }
 
@@ -811,3 +835,27 @@ internal fun backdropScrim(): Brush = Brush.verticalGradient(
     0.4f to Color.Transparent,
     1.0f to MobileColors.Background
 )
+
+/** Horizontal row of circular people bubbles, shared by cast and crew rows. */
+@Composable
+internal fun <T> MobilePeopleStrip(
+    people: List<T>,
+    nameOf: (T) -> String,
+    photoOf: (T) -> String?,
+    roleOf: (T) -> String?,
+    onClick: (T) -> Unit
+) {
+    LazyRow(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(people) { person ->
+            MobilePersonBubble(
+                name = nameOf(person),
+                photoUrl = photoOf(person)?.let { "${TmdbApiService.IMAGE_BASE_URL}h632$it" },
+                role = roleOf(person),
+                onClick = { onClick(person) }
+            )
+        }
+    }
+}

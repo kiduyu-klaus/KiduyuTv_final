@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -32,7 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,19 +38,17 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.R
-import com.kiduyuk.klausk.kiduyutv.data.api.TmdbApiService
 import com.kiduyuk.klausk.kiduyutv.data.model.StreamProviderManager
 import com.kiduyuk.klausk.kiduyutv.ui.components.LottieLoadingView
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileActionTile
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileColors
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobilePeopleStrip
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileGlyph
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobilePersonBubble
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobilePrimaryButton
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileRailHeader
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileRailPoster
@@ -320,7 +316,7 @@ fun MobileMovieDetailScreen(
                             title = stringResource(R.string.episodeoverview_screen_cast),
                             seeAllText = ""
                         )
-                        PeopleStrip(
+                        MobilePeopleStrip(
                             people = uiState.cast.take(14),
                             nameOf = { it.name },
                             photoOf = { it.profilePath },
@@ -344,7 +340,7 @@ fun MobileMovieDetailScreen(
                             title = stringResource(R.string.episodeoverview_screen_writing_production),
                             seeAllText = ""
                         )
-                        PeopleStrip(
+                        MobilePeopleStrip(
                             people = uiState.writingAndProductionCrew.take(14),
                             nameOf = { it.name },
                             photoOf = { it.profilePath },
@@ -417,30 +413,6 @@ fun MobileMovieDetailScreen(
                     tint = Color.White
                 )
             }
-        }
-    }
-}
-
-/** Horizontal row of circular people bubbles, shared by cast and crew. */
-@Composable
-private fun <T> PeopleStrip(
-    people: List<T>,
-    nameOf: (T) -> String,
-    photoOf: (T) -> String?,
-    roleOf: (T) -> String?,
-    onClick: (T) -> Unit
-) {
-    LazyRow(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        items(people) { person ->
-            MobilePersonBubble(
-                name = nameOf(person),
-                photoUrl = photoOf(person)?.let { "${TmdbApiService.IMAGE_BASE_URL}h632$it" },
-                role = roleOf(person),
-                onClick = { onClick(person) }
-            )
         }
     }
 }
