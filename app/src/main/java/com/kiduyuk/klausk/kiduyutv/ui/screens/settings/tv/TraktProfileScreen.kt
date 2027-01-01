@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -837,14 +838,18 @@ private fun TraktListsTabContent(
                             }
                         }
                         if (item.posterPath == null || item.voteAverage == 0.0) {
+                            // Both detail types are mapped to a pair here: the movie
+                            // and show models share the fields but not a supertype.
                             runCatching {
                                 if (item.type == "movie") {
                                     tmdbApiService.getMovieDetail(item.id)
+                                        .let { it.posterPath to it.voteAverage }
                                 } else {
                                     tmdbApiService.getTvShowDetail(item.id)
+                                        .let { it.posterPath to it.voteAverage }
                                 }
-                            }.onSuccess { detail ->
-                                if (detail.posterPath != null) posterCache[key] = detail.posterPath
+                            }.onSuccess { (path, rating) ->
+                                if (path != null) posterCache[key] = path
                                 withContext(Dispatchers.Main) {
                                     // Read the live row: the cached-poster pass above
                                     // may already have filled it for this item.
@@ -855,11 +860,11 @@ private fun TraktListsTabContent(
                                         sectionIndex,
                                         itemIndex,
                                         latest.copy(
-                                            posterPath = latest.posterPath ?: detail.posterPath,
+                                            posterPath = latest.posterPath ?: path,
                                             voteAverage = if (latest.voteAverage > 0.0) {
                                                 latest.voteAverage
                                             } else {
-                                                detail.voteAverage
+                                                rating
                                             }
                                         )
                                     )
