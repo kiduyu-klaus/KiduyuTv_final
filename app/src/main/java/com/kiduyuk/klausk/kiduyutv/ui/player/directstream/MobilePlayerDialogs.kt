@@ -134,8 +134,25 @@ internal fun PlayerDialogHost(
             onDismiss = actions.onDismissDialog
         )
     }
-    if (state.isCastDialogVisible) {
-        CastDialog(onDismiss = actions.onDismissDialog)
+    if (state.isEpisodesDialogVisible) {
+        SeasonEpisodesSheet(
+            seasons = state.showSeasons,
+            selectedSeason = state.episodesSeason,
+            episodes = state.episodes,
+            currentSeason = state.seasonNumber,
+            currentEpisode = state.episodeNumber,
+            isLoading = state.isEpisodesLoading,
+            hasError = state.episodesError,
+            onSelectSeason = actions.onSelectSeason,
+            onSelectEpisode = actions.onSelectEpisode,
+            onPlayFromStart = actions.onPlayFromStart,
+            onTryAnotherServer = {
+                actions.onDismissDialog()
+                actions.onRetryServer()
+            },
+            onRetry = actions.onRetryEpisodes,
+            onDismiss = actions.onDismissDialog
+        )
     }
     if (state.isServerDialogVisible) {
         ServerDialog(
@@ -204,18 +221,6 @@ private fun DialogSupportingText(text: String) {
         fontSize = 13.sp,
         lineHeight = 17.sp,
         modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp)
-    )
-}
-
-@Composable
-private fun DialogSectionLabel(text: String) {
-    Text(
-        text = text,
-        color = DialogSupporting,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.sp,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp)
     )
 }
 
@@ -596,28 +601,6 @@ internal fun BrightnessDialog(
         Spacer(Modifier.height(12.dp))
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             DialogPill(text = stringResource(R.string.mobileplayerdialogs_use_system_brightness), onClick = onUseSystemBrightness)
-        }
-    }
-}
-
-@Composable
-internal fun CastDialog(onDismiss: () -> Unit) {
-    PlayerDialogCard(onDismiss = onDismiss) {
-        DialogTitle("Cast to…")
-        DialogSectionLabel("OTHER TVs & DEVICES")
-        DialogSupportingText(
-            "Casting needs the Google Cast SDK, which this build does not ship. " +
-                "Use your TV's own casting app to mirror the screen instead."
-        )
-        DialogSupportingText(
-            "Heads-up: Casting might be unstable at times. A VPN can also block " +
-                "casting, turn it off if casting fails."
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.End
-        ) {
-            DialogPill(text = stringResource(R.string.track_close), onClick = onDismiss)
         }
     }
 }

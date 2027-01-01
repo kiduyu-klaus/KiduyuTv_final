@@ -18,6 +18,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,7 +34,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Brightness6
-import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.FormatListBulleted
@@ -41,7 +41,6 @@ import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Monitor
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.ScreenRotation
@@ -75,8 +74,8 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -84,6 +83,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
 import androidx.media3.ui.PlayerView
 import com.kiduyuk.klausk.kiduyutv.R
+import com.kiduyuk.klausk.kiduyutv.data.model.Episode
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.StreamItem
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.PlayerEngine
 import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
@@ -94,6 +94,8 @@ private val PlayerSurfaceDark = Color(0xFF161618)
 private val PlayerMutedText = Color(0xFFD5D5D8)
 private val PlayerTrackGrey = Color(0xFF444444)
 private val PlayerTimeGrey = Color(0xFFAAAAAA)
+private val PlayerChipSurface = Color(0xFF333333)
+private val PlayerPillOutline = Color(0xFF666666)
 
 /** One row of the server sheet. */
 internal data class PlayerServerOption(
@@ -121,8 +123,11 @@ internal data class MobilePlayerActions(
     val onShowStreams: () -> Unit,
     val onRotate: () -> Unit,
     val onResize: () -> Unit,
-    val onPictureInPicture: () -> Unit,
-    val onCast: () -> Unit,
+    val onShowEpisodes: () -> Unit,
+    val onSelectSeason: (Int) -> Unit,
+    val onSelectEpisode: (Episode) -> Unit,
+    val onPlayFromStart: (Episode) -> Unit,
+    val onRetryEpisodes: () -> Unit,
     val onAudio: () -> Unit,
     val onSubtitles: () -> Unit,
     val onQuality: () -> Unit,
@@ -142,12 +147,10 @@ internal data class MobilePlayerActions(
 internal fun MobilePlayerScreen(
     state: MobileDirectStreamActivity.MobilePlayerState,
     engine: PlayerEngine,
-    title: String,
     resizeMode: Int,
     streams: List<StreamItem>,
     activeStream: StreamItem?,
     serverOptions: List<PlayerServerOption>,
-    isPictureInPictureMode: Boolean,
     lockHoldProgress: () -> Float,
     actions: MobilePlayerActions
 ) {
@@ -159,70 +162,67 @@ internal fun MobilePlayerScreen(
             hideSubtitles = state.isLocked
         )
 
-        if (!isPictureInPictureMode) {
-            if (state.isLoading && !state.isLocked) {
-                LoadingScreen(
-                    message = state.loadingMessage,
-                    onBack = actions.onBack,
-                    onTryDifferentServer = actions.onRetryServer
-                )
-            } else {
-                if (!state.isLocked) {
-                    // Tapping the picture toggles the chrome, like the mock's
-                    // video button. It stays in place while the chrome is
-                    // hidden, otherwise a hidden chrome could never come back.
-                    // The chrome is drawn after this layer, so its own controls
-                    // still receive their taps first.
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = actions.onToggleChrome
-                            )
-                    )
-                }
-                if (state.isChromeVisible && !state.isLocked) {
-                    PlayerChrome(
-                        state = state,
-                        engine = engine,
-                        title = title,
-                        qualityLabel = qualityLabel(activeStream),
-                        streamCount = streams.size,
-                        actions = actions
-                    )
-                }
-                // One buffering indicator at a time: the transport row owns it
-                // while the chrome is up, this one covers a bare picture.
-                if (state.isBuffering && !state.isLocked && !state.isChromeVisible) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        PlayerSpinner(
-                            modifier = Modifier.size(38.dp),
-                            color = PrimaryRed,
-                            strokeWidth = 4.dp
-                        )
-                    }
-                }
-                if (state.isLocked) {
-                    LockedOverlay(
-                        progress = lockHoldProgress,
-                        onHoldStart = actions.onLockHoldStart,
-                        onHoldCancel = actions.onLockHoldCancel,
-                        onUnlock = actions.onUnlock
-                    )
-                }
-            }
+        if (state.isLoading && !state.isLocked) {
+            LoadingScreen(
+                message = state.loadingMessage,
+                onBack = actions.onBack,
+                onTryDifferentServer = actions.onRetryServer
+            )
+        } else {
             if (!state.isLocked) {
-                PlayerDialogHost(
+                // Tapping the picture toggles the chrome, like the mock's
+                // video button. It stays in place while the chrome is
+                // hidden, otherwise a hidden chrome could never come back.
+                // The chrome is drawn after this layer, so its own controls
+                // still receive their taps first.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = actions.onToggleChrome
+                        )
+                )
+            }
+            if (state.isChromeVisible && !state.isLocked) {
+                PlayerChrome(
                     state = state,
                     engine = engine,
-                    streams = streams,
-                    activeStream = activeStream,
-                    serverOptions = serverOptions,
+                    qualityLabel = qualityLabel(activeStream),
+                    streamCount = streams.size,
                     actions = actions
                 )
             }
+            // One buffering indicator at a time: the transport row owns it
+            // while the chrome is up, this one covers a bare picture.
+            if (state.isBuffering && !state.isLocked && !state.isChromeVisible) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    PlayerSpinner(
+                        modifier = Modifier.size(38.dp),
+                        color = PrimaryRed,
+                        strokeWidth = 4.dp
+                    )
+                }
+            }
+            if (state.isLocked) {
+                LockedOverlay(
+                    progress = lockHoldProgress,
+                    onHoldStart = actions.onLockHoldStart,
+                    onHoldCancel = actions.onLockHoldCancel,
+                    onUnlock = actions.onUnlock
+                )
+            }
+        }
+        if (!state.isLocked) {
+            PlayerDialogHost(
+                state = state,
+                engine = engine,
+                streams = streams,
+                activeStream = activeStream,
+                serverOptions = serverOptions,
+                actions = actions
+            )
         }
     }
 }
@@ -257,7 +257,6 @@ private fun PlayerSurface(engine: PlayerEngine, resizeMode: Int, hideSubtitles: 
 private fun PlayerChrome(
     state: MobileDirectStreamActivity.MobilePlayerState,
     engine: PlayerEngine,
-    title: String,
     qualityLabel: String,
     streamCount: Int,
     actions: MobilePlayerActions
@@ -266,10 +265,10 @@ private fun PlayerChrome(
         LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Column(modifier = Modifier.fillMaxSize()) {
         PlayerTopBar(
-            title = title,
             serverName = state.serverName,
             streamCount = streamCount,
-            isLandscape = isLandscape,
+            season = state.seasonNumber,
+            episode = state.episodeNumber,
             actions = actions
         )
         Spacer(Modifier.weight(1f))
@@ -289,100 +288,90 @@ private fun PlayerChrome(
     }
 }
 
+/**
+ * Top bar from the mock: back, server, streams with its count, the season and
+ * episode the player is on, then rotate, lock and resize. The episodes pill is
+ * only there for episodic media, so films keep the shorter row.
+ *
+ * The mock's numbers add up to 357 of its 360dp width, so the server pill takes
+ * whatever the fixed pills and icons leave instead of a hard width. Long
+ * provider names ellipsize rather than pushing the icons off the edge.
+ */
 @Composable
 private fun PlayerTopBar(
-    title: String,
     serverName: String,
     streamCount: Int,
-    isLandscape: Boolean,
+    season: Int?,
+    episode: Int?,
     actions: MobilePlayerActions
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ChromeIcon(Icons.AutoMirrored.Filled.ArrowBack, "Back", actions.onBack)
-        Spacer(Modifier.width(18.dp))
-        if (isLandscape) {
-            // Landscape has room for the media title beside the back button;
-            // the server pill moves to the right, in front of the icon cluster.
-            Text(
-                text = title.ifBlank { serverName },
-                color = Color.White,
-                fontSize = 20.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+    val backSize = 32.dp
+    val iconSize = 30.dp
+    val showStreams = streamCount > 0
+    val showEpisodes = season != null && episode != null
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val reserved = HorizontalPadding * 2 +
+            backSize + 10.dp +
+            (if (showStreams) StreamsPillWidth + 6.dp else 0.dp) +
+            (if (showEpisodes) EpisodesPillMinWidth + 4.dp else 0.dp) +
+            6.dp + iconSize * 3
+        val serverMax = (maxWidth - reserved).coerceAtLeast(48.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = HorizontalPadding, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ChromeIcon(Icons.AutoMirrored.Filled.ArrowBack, "Back", actions.onBack, boxSize = backSize)
+            Spacer(Modifier.width(10.dp))
+            ServerPill(
+                name = serverName,
+                onClick = actions.onChooseServer,
+                modifier = Modifier.widthIn(min = 48.dp, max = serverMax)
             )
-            Spacer(Modifier.width(12.dp))
-            SourcePills(
-                serverName = serverName,
-                streamCount = streamCount,
-                compact = false,
-                actions = actions
-            )
-        } else {
-            // Portrait has no room for the pill's word, so it shows the count
-            // beside the icon instead of pushing the icon cluster off-screen.
-            SourcePills(
-                serverName = serverName,
-                streamCount = streamCount,
-                compact = true,
-                actions = actions
-            )
+            if (showStreams) {
+                Spacer(Modifier.width(6.dp))
+                StreamsPill(count = streamCount, onClick = actions.onShowStreams)
+            }
+            if (showEpisodes && season != null && episode != null) {
+                Spacer(Modifier.width(4.dp))
+                EpisodesPill(season = season, episode = episode, onClick = actions.onShowEpisodes)
+            }
             Spacer(Modifier.weight(1f))
-        }
-        ChromeIcon(Icons.Default.ScreenRotation, "Rotate", actions.onRotate)
-        ChromeIcon(Icons.Default.Lock, "Lock controls", actions.onLock)
-        ChromeIcon(Icons.Default.Fullscreen, "Change resize mode", actions.onResize)
-        ChromeIcon(Icons.Default.PictureInPictureAlt, "Picture in picture", actions.onPictureInPicture)
-        ChromeIcon(Icons.Default.Cast, "Cast", actions.onCast)
-    }
-}
-
-/** The two source-level chips: which provider, and how many files it returned. */
-@Composable
-private fun SourcePills(
-    serverName: String,
-    streamCount: Int,
-    compact: Boolean,
-    actions: MobilePlayerActions
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        ServerPill(name = serverName, onClick = actions.onChooseServer)
-        if (streamCount > 0) {
-            Spacer(Modifier.width(8.dp))
-            StreamsPill(
-                count = streamCount,
-                compact = compact,
-                onClick = actions.onShowStreams
-            )
+            ChromeIcon(Icons.Default.ScreenRotation, "Rotate", actions.onRotate, boxSize = iconSize, iconSize = 17.dp)
+            ChromeIcon(Icons.Default.Lock, "Lock controls", actions.onLock, boxSize = iconSize, iconSize = 17.dp)
+            ChromeIcon(Icons.Default.Fullscreen, "Change resize mode", actions.onResize, boxSize = iconSize, iconSize = 17.dp)
         }
     }
 }
 
+private val HorizontalPadding = 8.dp
+private val StreamsPillWidth = 50.dp
+private val EpisodesPillMinWidth = 62.dp
+
+/** The file list behind the playing source, with the count the mock shows. */
 @Composable
-private fun StreamsPill(count: Int, compact: Boolean, onClick: () -> Unit) {
+private fun StreamsPill(count: Int, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .height(36.dp)
+            .widthIn(min = StreamsPillWidth)
             .clip(RoundedCornerShape(18.dp))
-            .background(Color(0x33FFFFFF))
+            .background(PlayerChipSurface)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
     ) {
         Icon(
             imageVector = Icons.Default.FormatListBulleted,
             contentDescription = stringResource(R.string.mobileplayer_screen_show_all_streams),
             tint = Color.White,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(15.dp)
         )
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(5.dp))
         Text(
-            text = if (compact) count.toString() else "Streams $count",
+            text = count.toString(),
             color = Color.White,
             fontSize = 13.sp,
             maxLines = 1
@@ -391,19 +380,45 @@ private fun StreamsPill(count: Int, compact: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ServerPill(name: String, onClick: () -> Unit) {
+private fun ServerPill(name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .height(36.dp)
-            .widthIn(min = 72.dp)
             .clip(RoundedCornerShape(18.dp))
-            .border(1.dp, Color(0xFF666666), RoundedCornerShape(18.dp))
+            .border(1.dp, PlayerPillOutline, RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = name.ifBlank { "Server" },
+            color = Color.White,
+            fontSize = 13.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/** "S1 • E2": where the player is, and the way into the season sheet. */
+@Composable
+private fun EpisodesPill(season: Int, episode: Int, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .height(36.dp)
+            .widthIn(min = EpisodesPillMinWidth)
+            .clip(RoundedCornerShape(18.dp))
+            .border(1.dp, PlayerPillOutline, RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = stringResource(
+                R.string.mobileplayer_screen_season_episode_pill,
+                season,
+                episode
+            ),
             color = Color.White,
             fontSize = 13.sp,
             maxLines = 1

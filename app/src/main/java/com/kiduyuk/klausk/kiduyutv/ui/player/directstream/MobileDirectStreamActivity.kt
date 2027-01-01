@@ -4,23 +4,16 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.Activity
-import android.app.AppOpsManager
-import android.app.PictureInPictureParams
 import android.content.pm.ActivityInfo
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.Process
 import android.os.SystemClock
-import android.provider.Settings
 import android.util.Log
-import android.util.Rational
 import android.view.WindowManager
 import android.view.animation.LinearInterpolator
 import android.widget.Toast
@@ -41,6 +34,8 @@ import androidx.media3.common.Player
 import androidx.media3.ui.AspectRatioFrameLayout
 import com.kiduyuk.klausk.kiduyutv.util.AppLocale
 import com.kiduyuk.klausk.kiduyutv.R
+import com.kiduyuk.klausk.kiduyutv.data.model.Episode
+import com.kiduyuk.klausk.kiduyutv.data.repository.TmdbRepository
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.kiduyuk.klausk.kiduyutv.ui.player.cloudflareBypass.CloudflareBypassActivity
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.api.HttpCookieStore
@@ -123,7 +118,6 @@ class MobileDirectStreamActivity : ComponentActivity() {
     private var tmdbId = 0
     private var season: Int? = null
     private var episode: Int? = null
-    private var title = ""
     private var streams: List<StreamItem> = emptyList()
     private var activeStream: StreamItem? = null
     private var videoDecoderRecoveryAttempted = false
@@ -144,7 +138,6 @@ class MobileDirectStreamActivity : ComponentActivity() {
     private var noStreamsDialog: AppCompatAlertDialog? = null
     private var playbackErrorDialog: AppCompatAlertDialog? = null
     private var cloudflareDialog: AppCompatAlertDialog? = null
-    private var pipBlockedDialog: AppCompatAlertDialog? = null
     private var subtitleJob: Job? = null
     private var supplementalSubtitles: List<SubtitleItem> = emptyList()
     private var providersWithoutStreams: List<String> = emptyList()
@@ -154,6 +147,15 @@ class MobileDirectStreamActivity : ComponentActivity() {
     private var providerNames: List<String> = emptyList()
     private var providerRoute: ProvidersApi.ProviderRoute? = null
     private var providerIndex = 0
+    private val repository = TmdbRepository()
+    private var seasonsJob: Job? = null
+    private var episodesJob: Job? = null
+
+    /** Where the viewer stopped in an episode this session, keyed "season:episode". */
+    private val resumePositions = mutableMapOf<String, Long>()
+
+    /** Start offset for the next stream played; set when the episode changes. */
+    private var nextPlaybackStartMs: Long? = null
     private var playbackSpeedIndex = 0
     private var lockHoldProgress by mutableStateOf(0f)
     private var lockHoldAnimator: ValueAnimator? = null
@@ -161,9 +163,6 @@ class MobileDirectStreamActivity : ComponentActivity() {
     private var screenState by mutableStateOf(MobilePlayerState())
     private var streamLoadJob: Job? = null
     private var fastloadJob: Job? = null
-    private var pictureInPictureEnabled = true
-    private var isPictureInPicture by mutableStateOf(false)
-    private var isEnteringPictureInPicture = false
     private var isLaunchingInternalActivity = false
     private var resizeModeIndex by mutableStateOf(0)
     private val uiHandler = Handler(Looper.getMainLooper())
@@ -241,7 +240,6 @@ class MobileDirectStreamActivity : ComponentActivity() {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
         enterImmersiveFullscreen()
         settingsManager = SettingsManager(this)
-        pictureInPictureEnabled = settingsManager.isPictureInPictureEnabled()
         endpoint = settingsManager.getDirectStreamEndpoint()
         mediaType = intent.getStringExtra(DirectStreamActivity.EXTRA_TYPE)
             ?: if (intent.getBooleanExtra(DirectStreamActivity.EXTRA_IS_TV, false)) {
@@ -252,7 +250,10 @@ class MobileDirectStreamActivity : ComponentActivity() {
         tmdbId = intent.getIntExtra(DirectStreamActivity.EXTRA_TMDB_ID, 0)
         season = intent.getIntExtra(DirectStreamActivity.EXTRA_SEASON, 0).takeIf { it > 0 }
         episode = intent.getIntExtra(DirectStreamActivity.EXTRA_EPISODE, 0).takeIf { it > 0 }
-        title = intent.getStringExtra(DirectStreamActivity.EXTRA_TITLE).orEmpty()
+        if (isEpisodic()) {
+            season = season ?: 1
+            episode = episode ?: 1
+        }
         val requestedProvider = intent.getStringExtra(DirectStreamActivity.EXTRA_PROVIDER)
         val configuredProvider = settingsManager.getDefaultDirectStreamProvider()
         val providerSelection = if (!DirectStreamProviderWarning.isAllProviders(configuredProvider)) {
@@ -301,18 +302,17 @@ class MobileDirectStreamActivity : ComponentActivity() {
         if (savedInstanceState?.getBoolean(STATE_LOCKED) == true) {
             screenState = screenState.copy(isLocked = true, isChromeVisible = false)
         }
+        screenState = screenState.copy(seasonNumber = season, episodeNumber = episode)
 
         setContent {
             KiduyuTvTheme {
                 MobilePlayerScreen(
                     state = screenState,
                     engine = engine,
-                    title = title,
                     resizeMode = resizeModes[resizeModeIndex].resizeMode,
                     streams = streams,
                     activeStream = activeStream,
                     serverOptions = serverOptions(),
-                    isPictureInPictureMode = isPictureInPicture,
                     lockHoldProgress = { lockHoldProgress },
                     actions = MobilePlayerActions(
                         onBack = ::handleBackPressed,
@@ -339,13 +339,13 @@ class MobileDirectStreamActivity : ComponentActivity() {
                         onShowStreams = ::openStreamsDialog,
                         onRotate = ::rotatePlayer,
                         onResize = ::cycleResizeMode,
-                        onPictureInPicture = {
-                            enterPictureInPictureIfPossible(showFallbackDialog = false)
+                        onShowEpisodes = ::openEpisodesDialog,
+                        onSelectSeason = ::selectEpisodesSeason,
+                        onSelectEpisode = { selected -> playEpisode(selected.episodeNumber) },
+                        onPlayFromStart = { selected ->
+                            playEpisode(selected.episodeNumber, fromStart = true)
                         },
-                        onCast = {
-                            restartChromeHideTimer()
-                            screenState = screenState.copy(isCastDialogVisible = true)
-                        },
+                        onRetryEpisodes = { loadEpisodeList(screenState.episodesSeason) },
                         onAudio = {
                             restartChromeHideTimer()
                             screenState = screenState.copy(isAudioDialogVisible = true)
@@ -568,146 +568,12 @@ class MobileDirectStreamActivity : ComponentActivity() {
         if (hasFocus) enterImmersiveFullscreen()
     }
 
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        if (!isLaunchingInternalActivity) {
-            enterPictureInPictureIfPossible(showFallbackDialog = false)
-        }
-    }
-
-    override fun onPictureInPictureModeChanged(
-        isInPictureInPictureMode: Boolean,
-        newConfig: Configuration
-    ) {
-        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
-        isPictureInPicture = isInPictureInPictureMode
-        isEnteringPictureInPicture = false
-        if (!isInPictureInPictureMode) enterImmersiveFullscreen()
-    }
-
-    /**
-     * Back closes the sheet on top of the picture, then asks before leaving.
-     * Picture-in-picture keeps its own chrome button and the home gesture, so
-     * back is reserved for the quit prompt.
-     */
     private fun handleBackPressed() {
         when {
             anyPlayerDialogVisible() -> dismissPlayerDialogs()
             screenState.isLocked -> Unit
-            isPictureInPicture -> finish()
             else -> showExitConfirmation()
         }
-    }
-
-    private fun enterPictureInPictureIfPossible(showFallbackDialog: Boolean) {
-        if (isFinishing || isDestroyed || !::engine.isInitialized || !engine.player.isPlaying) {
-            if (showFallbackDialog && !isPictureInPicture && ::engine.isInitialized && !engine.player.isPlaying) {
-                showExitConfirmation()
-            }
-            return
-        }
-        if (!pictureInPictureEnabled) {
-            if (showFallbackDialog) showExitConfirmation()
-            return
-        }
-        if (!isPictureInPictureSupported()) {
-            if (showFallbackDialog) showExitConfirmation()
-            return
-        }
-        // Picture-in-picture is a special app access, so a blocked system switch
-        // can only be changed in settings; there is nothing to prompt for here.
-        if (isPictureInPictureBlockedBySystem()) {
-            if (showFallbackDialog) showPictureInPictureBlockedDialog()
-            return
-        }
-        isEnteringPictureInPicture = true
-        val entering = runCatching {
-            enterPictureInPictureMode(
-                PictureInPictureParams.Builder()
-                    .setAspectRatio(Rational(16, 9))
-                    .build()
-            )
-        }.getOrElse { error ->
-            Log.w("MobileDirectStream", "Could not enter picture-in-picture", error)
-            false
-        }
-        if (!entering) {
-            // Only the mode-changed callback clears this flag, and it never runs
-            // when the request is rejected, which would otherwise leave playback
-            // running with no window to control it.
-            isEnteringPictureInPicture = false
-            if (showFallbackDialog) showExitConfirmation()
-        }
-    }
-
-    private fun isPictureInPictureSupported(): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
-
-    /**
-     * Picture-in-picture is a special app access rather than a runtime permission,
-     * so the app-op behind the settings switch is the only signal available. Only
-     * an explicit ignore counts as blocked; the default mode means the user has
-     * never touched the switch.
-     */
-    private fun isPictureInPictureBlockedBySystem(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
-        val appOps = getSystemService(AppOpsManager::class.java) ?: return false
-        @Suppress("DEPRECATION")
-        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            appOps.unsafeCheckOpNoThrow(
-                AppOpsManager.OPSTR_PICTURE_IN_PICTURE,
-                Process.myUid(),
-                packageName
-            )
-        } else {
-            appOps.checkOpNoThrow(
-                AppOpsManager.OPSTR_PICTURE_IN_PICTURE,
-                Process.myUid(),
-                packageName
-            )
-        }
-        return mode == AppOpsManager.MODE_IGNORED
-    }
-
-    private fun openPictureInPictureSettings() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val packageUri = Uri.parse("package:$packageName")
-        // Settings#ACTION_PICTURE_IN_PICTURE_SETTINGS is @hide, so the action is
-        // written out; the package scheme lands on this app's own toggle.
-        val opened = runCatching {
-            startActivity(Intent("android.settings.PICTURE_IN_PICTURE_SETTINGS", packageUri))
-        }.isSuccess
-        if (opened) return
-        // Some OEM builds do not expose the per-app picture-in-picture screen.
-        runCatching {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri))
-        }.onFailure { error ->
-            Log.w("MobileDirectStream", "Could not open picture-in-picture settings", error)
-        }
-    }
-
-    private fun showPictureInPictureBlockedDialog() {
-        if (isFinishing || isDestroyed || pipBlockedDialog?.isShowing == true) return
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.pip_blocked_title)
-            .setMessage(R.string.pip_blocked_message)
-            .setPositiveButton(R.string.pip_blocked_open_settings) { currentDialog, _ ->
-                currentDialog.dismiss()
-                openPictureInPictureSettings()
-            }
-            .setNegativeButton(R.string.pip_blocked_not_now) { currentDialog, _ ->
-                currentDialog.dismiss()
-            }
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(AppCompatAlertDialog.BUTTON_POSITIVE)?.requestFocus()
-        }
-        dialog.setOnDismissListener {
-            if (pipBlockedDialog === dialog) pipBlockedDialog = null
-        }
-        pipBlockedDialog = dialog
-        dialog.show()
     }
 
     private fun rotatePlayer() {
@@ -731,9 +597,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
         cancelLockHold()
         if (::engine.isInitialized) {
             wasPlayingBeforePause = engine.player.isPlaying
-            if (wasPlayingBeforePause && !isPictureInPicture && !isEnteringPictureInPicture) {
-                engine.pause()
-            }
+            if (wasPlayingBeforePause) engine.pause()
         }
 
         super.onPause()
@@ -741,9 +605,6 @@ class MobileDirectStreamActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // A rejected transition never delivers the mode-changed callback, and a
-        // resumed player that is not in PiP cannot still be entering it.
-        if (!isPictureInPicture) isEnteringPictureInPicture = false
         if (::engine.isInitialized && wasPlayingBeforePause) {
             wasPlayingBeforePause = false
             engine.resume()
@@ -752,10 +613,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        // Entering PiP also moves the activity through a stopped state. Keep
-        // playback alive for that transition, but stop it when PiP is closed
-        // or the activity is otherwise no longer visible.
-        if (::engine.isInitialized && !isPictureInPicture && !isEnteringPictureInPicture) {
+        // Nothing plays once the player is off-screen.
+        if (::engine.isInitialized) {
             wasPlayingBeforePause = false
             engine.pause()
         }
@@ -1197,8 +1056,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
             isQualityDialogVisible ||
             isStreamsDialogVisible ||
             isBrightnessDialogVisible ||
-            isCastDialogVisible ||
-            isServerDialogVisible
+            isServerDialogVisible ||
+            isEpisodesDialogVisible
     }
 
     /**
@@ -1288,8 +1147,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
             isQualityDialogVisible = false,
             isStreamsDialogVisible = false,
             isBrightnessDialogVisible = false,
-            isCastDialogVisible = false,
-            isServerDialogVisible = false
+            isServerDialogVisible = false,
+            isEpisodesDialogVisible = false
         )
         restartChromeHideTimer()
     }
@@ -1311,8 +1170,133 @@ class MobileDirectStreamActivity : ComponentActivity() {
         screenState = screenState.copy(isStreamsDialogVisible = true)
     }
 
+    /** True for anything that carries seasons and episodes; films do not. */
+    private fun isEpisodic(): Boolean = mediaType == DirectStreamActivity.TYPE_SERIES
+
+    /**
+     * Opens the season and episode sheet on the season being watched and asks
+     * TMDB for its episode list. The current episode is already known, so the
+     * sheet can highlight it before the fetch returns.
+     */
+    private fun openEpisodesDialog() {
+        if (!isEpisodic() || tmdbId <= 0) return
+        restartChromeHideTimer()
+        val currentSeason = season ?: 1
+        screenState = screenState.copy(
+            isEpisodesDialogVisible = true,
+            episodesSeason = currentSeason,
+            episodes = emptyList(),
+            episodesError = false,
+            isEpisodesLoading = true
+        )
+        loadShowSeasons()
+        loadEpisodeList(currentSeason)
+    }
+
+    private fun selectEpisodesSeason(seasonNumber: Int) {
+        if (seasonNumber <= 0 || seasonNumber == screenState.episodesSeason) return
+        loadEpisodeList(seasonNumber)
+    }
+
+    private fun closeEpisodesDialog() {
+        screenState = screenState.copy(isEpisodesDialogVisible = false)
+        restartChromeHideTimer()
+    }
+
+    /** Season numbers the show has; fetched once per session and reused by the sheet. */
+    private fun loadShowSeasons() {
+        if (screenState.showSeasons.isNotEmpty() || seasonsJob?.isActive == true) return
+        seasonsJob = lifecycleScope.launch {
+            val seasons = withContext(Dispatchers.IO) {
+                repository.getTvShowDetail(tmdbId).getOrNull()
+                    ?.seasons
+                    ?.map { it.seasonNumber }
+                    ?.filter { it > 0 }
+                    ?.distinct()
+                    ?.sorted()
+                    .orEmpty()
+            }
+            if (isFinishing || isDestroyed || seasons.isEmpty()) return@launch
+            screenState = screenState.copy(showSeasons = seasons)
+        }
+    }
+
+    /** Replaces the sheet's episode list; a failed fetch keeps the error state visible. */
+    private fun loadEpisodeList(seasonNumber: Int) {
+        episodesJob?.cancel()
+        screenState = screenState.copy(
+            episodesSeason = seasonNumber,
+            isEpisodesLoading = true,
+            episodesError = false,
+            episodes = emptyList()
+        )
+        episodesJob = lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                repository.getSeasonDetail(tmdbId, seasonNumber)
+            }
+            if (isFinishing || isDestroyed) return@launch
+            val episodes = result.getOrNull()?.episodes.orEmpty()
+            screenState = screenState.copy(
+                isEpisodesLoading = false,
+                episodes = episodes,
+                episodesError = episodes.isEmpty() && result.isFailure
+            )
+        }
+    }
+
+    /**
+     * Moves playback to another episode through the same provider walk as a
+     * fresh load, so the server logic is untouched. The position the viewer
+     * reached in the current episode is remembered first, and the new episode
+     * starts where it was left if this session already visited it.
+     */
+    private fun playEpisode(episodeNumber: Int, fromStart: Boolean = false) {
+        if (!isEpisodic() || tmdbId <= 0) return
+        val targetSeason = screenState.episodesSeason.takeIf { it > 0 } ?: (season ?: 1)
+        if (targetSeason == season && episodeNumber == episode) {
+            // Already here: "from start" rewinds, a plain tap just closes.
+            if (fromStart) seekTo(0L)
+            closeEpisodesDialog()
+            return
+        }
+        rememberCurrentPosition()
+        season = targetSeason
+        episode = episodeNumber
+        nextPlaybackStartMs = if (fromStart) {
+            0L
+        } else {
+            resumePositions[resumeKey(targetSeason, episodeNumber)] ?: 0L
+        }
+        screenState = screenState.copy(
+            isEpisodesDialogVisible = false,
+            seasonNumber = targetSeason,
+            episodeNumber = episodeNumber
+        )
+        // A new episode gets a clean walk: what failed for the last one says
+        // nothing about this one.
+        failedProviders.clear()
+        providersWithoutStreams = emptyList()
+        failedStreamIds.clear()
+        loadStreams(0)
+        restartChromeHideTimer()
+    }
+
+    /** Keeps the position reached so far so the episode can resume this session. */
+    private fun rememberCurrentPosition() {
+        val currentSeason = season ?: return
+        val currentEpisode = episode ?: return
+        if (!::engine.isInitialized) return
+        val position = runCatching { engine.player.currentPosition }.getOrDefault(0L)
+        if (position > 0L) resumePositions[resumeKey(currentSeason, currentEpisode)] = position
+    }
+
+    private fun resumeKey(seasonNumber: Int, episodeNumber: Int) = "$seasonNumber:$episodeNumber"
+
     private fun startPlayback(stream: StreamItem, resumePositionMs: Long? = null) {
+        val pendingStart = nextPlaybackStartMs
+        nextPlaybackStartMs = null
         val resumePosition = resumePositionMs
+            ?: pendingStart
             ?: if (activeStream == null) 0L else engine.player.currentPosition.coerceAtLeast(0L)
         activeStream = stream
         lastPlaybackHttpError = null
@@ -2008,6 +1992,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
         chromeHideJob?.cancel()
         cancelLockHold()
         streamLoadJob?.cancel()
+        seasonsJob?.cancel()
+        episodesJob?.cancel()
         subtitleJob?.cancel()
         backendDownDialog?.dismiss()
         noStreamsDialog?.dismiss()
@@ -2042,9 +2028,19 @@ class MobileDirectStreamActivity : ComponentActivity() {
         val isQualityDialogVisible: Boolean = false,
         val isStreamsDialogVisible: Boolean = false,
         val isBrightnessDialogVisible: Boolean = false,
-        val isCastDialogVisible: Boolean = false,
         val isServerDialogVisible: Boolean = false,
         /** Fastload timing per lowercased provider name. */
-        val serverLoadTimes: Map<String, ProvidersApi.FastloadTiming> = emptyMap()
+        val serverLoadTimes: Map<String, ProvidersApi.FastloadTiming> = emptyMap(),
+        /** Season and episode the player is on; null for films. */
+        val seasonNumber: Int? = null,
+        val episodeNumber: Int? = null,
+        val isEpisodesDialogVisible: Boolean = false,
+        /** Season numbers the show has, empty until TMDB answers. */
+        val showSeasons: List<Int> = emptyList(),
+        /** Season the sheet's episode list belongs to. */
+        val episodesSeason: Int = 0,
+        val episodes: List<Episode> = emptyList(),
+        val isEpisodesLoading: Boolean = false,
+        val episodesError: Boolean = false
     )
 }

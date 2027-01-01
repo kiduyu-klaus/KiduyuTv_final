@@ -42,6 +42,15 @@
     <string name="server_sheet_state_no_streams">no streams last time</string>
     <string name="server_sheet_state_ready_in">ready in %1$s</string>
     <string name="server_sheet_state_ready">ready to load</string>
+    <string name="mobileplayer_screen_season_episode_pill">S%1$d • E%2$d</string>
+    <string name="season_episodes_episode_badge">E%1$d</string>
+    <string name="season_episodes_meta">%1$s • %2$s</string>
+    <string name="season_episodes_minutes">%1$d min</string>
+    <string name="season_episodes_empty">No episode data for Season %1$d yet.</string>
+    <string name="season_episodes_error">Could not load this season\'s episodes.</string>
+    <string name="season_episodes_actions">Episode actions</string>
+    <string name="season_episodes_play_from_start">Play from start</string>
+    <string name="season_episodes_try_other_server">Try another server</string>
     <string name="streams_failed">Could not load streams. Select to retry.</string>
     <string name="providers_backend_down_status">The providers backend is unavailable.</string>
     <string name="providers_backend_down_title">Backend site is down</string>
@@ -56,9 +65,6 @@
     <string name="cloudflare_blocked_message">This stream is protected by Cloudflare (HTTP 403). Open the verification page to solve the challenge and unlock the stream?</string>
     <string name="cloudflare_blocked_solve">Solve</string>
     <string name="cloudflare_blocked_skip">Skip</string>
-    <string name="pip_blocked_title">Picture-in-picture is turned off</string>
-    <string name="pip_blocked_message">KiduyuTV is not allowed to use picture-in-picture, so playback cannot continue in a floating window.\n\nAllow picture-in-picture for this app in system settings, then press back again to shrink the player.</string>
-    <string name="pip_blocked_open_settings">Allow in settings</string>
     <string name="pip_blocked_not_now">Not now</string>
     <string name="cloudflare_blocked_checking">Checking stream…</string>
     <string name="cloudflare_bypass_retried">Retrying stream with saved cookies…</string>
@@ -431,7 +437,6 @@
     <string name="mobilesettings_screen_default_direct_stream_provider">Default Direct Stream Provider</string>
     <string name="mobilesettings_screen_default_provider">Default Provider</string>
     <string name="mobilesettings_screen_auto_skip_segments">Auto-skip segments</string>
-    <string name="mobilesettings_screen_picture_in_picture_mode">Picture-in-picture mode</string>
     <string name="mobilesettings_screen_livetv">LiveTv</string>
     <string name="mobilesettings_screen_refresh_iptv_country_playlists">Refresh IPTV country playlists</string>
     <string name="mobilesettings_screen_hide_18_channels">Hide 18+ channels</string>
