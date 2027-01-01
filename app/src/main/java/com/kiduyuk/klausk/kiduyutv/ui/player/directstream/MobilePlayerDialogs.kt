@@ -918,7 +918,17 @@ private fun ServerRow(number: Int, option: PlayerServerOption, onClick: () -> Un
                 overflow = TextOverflow.Ellipsis
             )
         }
+        if (option.loadTime.isNotBlank()) {
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = option.loadTime,
+                color = ServerDetailColor,
+                fontSize = 11.5.sp,
+                maxLines = 1
+            )
+        }
         if (option.isCurrent) {
+            Spacer(Modifier.width(8.dp))
             Icon(
                 imageVector = Icons.Default.Check,
                 contentDescription = stringResource(R.string.streamselection_dialog_playing),

@@ -71,6 +71,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
 private val PLAYBACK_SPEEDS = floatArrayOf(1f, 1.25f, 1.5f, 2f)
@@ -159,6 +160,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
     private var chromeHideJob: Job? = null
     private var screenState by mutableStateOf(MobilePlayerState())
     private var streamLoadJob: Job? = null
+    private var fastloadJob: Job? = null
     private var pictureInPictureEnabled = true
     private var isPictureInPicture by mutableStateOf(false)
     private var isEnteringPictureInPicture = false
@@ -891,6 +893,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
     private fun openServerDialog() {
         restartChromeHideTimer()
         if (providerNames.isNotEmpty()) {
+            loadServerLoadTimes()
             screenState = screenState.copy(isServerDialogVisible = true)
             return
         }
@@ -913,30 +916,73 @@ class MobileDirectStreamActivity : ComponentActivity() {
             }
             if (isFinishing || isDestroyed) return@launch
             providerNames = prioritizeFirstProvider(route.providerNames)
+            loadServerLoadTimes()
             screenState = screenState.copy(isServerDialogVisible = providerNames.isNotEmpty())
         }
     }
 
-    /** Rows for the server sheet: position, name, and what this session saw. */
+    /**
+     * Fetches the backend's fastload averages once per session so the server
+     * sheet can rank providers and show how long each one takes to answer.
+     * Runs beside the sheet, never before it: an empty or failed result just
+     * leaves the list in the order the catalog advertised.
+     */
+    private fun loadServerLoadTimes() {
+        if (screenState.serverLoadAverages.isNotEmpty() || fastloadJob?.isActive == true) return
+        val category = fastloadCategory()
+        fastloadJob = lifecycleScope.launch {
+            val averages = withContext(Dispatchers.IO) {
+                runCatching { ProvidersApi.fastloadAverages(category, endpoint) }
+                    .getOrDefault(emptyMap<String, Long>())
+            }
+            if (isFinishing || isDestroyed || averages.isEmpty()) return@launch
+            screenState = screenState.copy(serverLoadAverages = averages)
+        }
+    }
+
+    /** The fastload bucket for this title: anime wins, then series, then films. */
+    private fun fastloadCategory(): String = when {
+        providerRoute?.streamType == "anime" -> "anime"
+        mediaType == DirectStreamActivity.TYPE_SERIES -> "tv"
+        else -> "movies"
+    }
+
+    /** `"721 ms"`, `"1.9 s"`, `"16.2 s"`: fastload averages are milliseconds. */
+    private fun formatLoadTime(milliseconds: Long): String =
+        if (milliseconds < 1_000) {
+            "$milliseconds ms"
+        } else {
+            String.format(Locale.ROOT, "%.1f s", milliseconds / 1000.0)
+        }
+
+    /** Rows for the server sheet: name, what this session saw, and how fast it answers. */
     private fun serverOptions(): List<PlayerServerOption> {
         val currentName = providerNames.getOrNull(providerIndex)
-        return providerNames.map { name ->
-            val isCurrent = activeStream != null &&
-                currentName != null &&
-                name.equals(currentName, ignoreCase = true)
-            val hadNoStreams = providersWithoutStreams.any { it.equals(name, ignoreCase = true) }
-            PlayerServerOption(
-                name = name,
-                label = displayServerName(name),
-                detail = when {
-                    isCurrent -> "Playing now"
-                    failedProviders.any { it.equals(name, ignoreCase = true) } -> "Failed to play"
-                    hadNoStreams -> "No streams last time"
-                    else -> "Ready to load"
-                },
-                isCurrent = isCurrent
-            )
-        }
+        val loadTimes = screenState.serverLoadAverages
+        // Fastest first. Providers the backend has no timing for keep their
+        // catalog order behind the ranked ones instead of jumping to the top.
+        return providerNames
+            .sortedBy { loadTimes[it.lowercase(Locale.ROOT)] ?: Long.MAX_VALUE }
+            .map { name ->
+                val isCurrent = activeStream != null &&
+                    currentName != null &&
+                    name.equals(currentName, ignoreCase = true)
+                val hadNoStreams = providersWithoutStreams.any { it.equals(name, ignoreCase = true) }
+                PlayerServerOption(
+                    name = name,
+                    label = displayServerName(name),
+                    detail = when {
+                        isCurrent -> "Playing now"
+                        failedProviders.any { it.equals(name, ignoreCase = true) } -> "Failed to play"
+                        hadNoStreams -> "No streams last time"
+                        else -> "Ready to load"
+                    },
+                    loadTime = loadTimes[name.lowercase(Locale.ROOT)]
+                        ?.let { "loads in ${formatLoadTime(it)}" }
+                        .orEmpty(),
+                    isCurrent = isCurrent
+                )
+            }
     }
 
     /**
@@ -1941,6 +1987,8 @@ class MobileDirectStreamActivity : ComponentActivity() {
         val isStreamsDialogVisible: Boolean = false,
         val isBrightnessDialogVisible: Boolean = false,
         val isCastDialogVisible: Boolean = false,
-        val isServerDialogVisible: Boolean = false
+        val isServerDialogVisible: Boolean = false,
+        /** Fastload average per lowercased provider name, in milliseconds. */
+        val serverLoadAverages: Map<String, Long> = emptyMap()
     )
 }

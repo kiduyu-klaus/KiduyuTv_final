@@ -100,6 +100,8 @@ internal data class PlayerServerOption(
     val name: String,
     val label: String,
     val detail: String,
+    /** `"loads in 721 ms"` from the backend fastload average, empty when unknown. */
+    val loadTime: String = "",
     val isCurrent: Boolean
 )
 

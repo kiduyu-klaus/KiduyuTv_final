@@ -67,6 +67,19 @@ object ProvidersApi {
     // request bounded but do not fail while those providers are still working.
     private const val STREAMS_READ_TIMEOUT_MS = 180_000
 
+    // Fastload timings only decorate the server sheet, so they must never hold
+    // it up: a slow or dead endpoint just leaves the list in its own order.
+    private const val FASTLOAD_TIMEOUT_SECONDS = 6L
+    private const val FASTLOAD_PATH = "api/fastload/results"
+
+    /**
+     * The sampler only runs on the secondbank host: the other endpoints in the
+     * catalog answer 404 for this route, so this absolute URL is asked first
+     * and the selected endpoint is only a fallback.
+     */
+    private const val FASTLOAD_RESULTS_URL =
+        "https://secondbanklabs.com/kiduyuTv_providers/api/fastload/results"
+
     private const val streamApiToken = BuildConfig.STREAM_API_TOKEN
 
     /** Resolve the selected endpoint on every request so Settings changes apply immediately. */
@@ -272,6 +285,71 @@ object ProvidersApi {
 
     private fun normalizeCategory(value: String): String =
         value.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() }
+
+    private val fastloadClient by lazy {
+        OkHttpClient.Builder()
+            .callTimeout(FASTLOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .connectTimeout(FASTLOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(FASTLOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .build()
+    }
+
+    /**
+     * Average provider load time in milliseconds for one fastload category
+     * (`movies`, `tv` or `anime`), keyed by lowercased provider name.
+     *
+     * The backend returns every category in a single payload and ignores a
+     * category filter, so the rows are filtered here. Any failure returns an
+     * empty map, which leaves callers with their own provider order.
+     *
+     * Call from Dispatchers.IO.
+     */
+    fun fastloadAverages(category: String, endpoint: String? = null): Map<String, Long> {
+        val baseUrl = resolveBaseUrl(endpoint)
+        val fallbackPath = if (isCloudflareStreamWorker(baseUrl)) "fastload/results" else FASTLOAD_PATH
+        val candidates = listOf(FASTLOAD_RESULTS_URL, "$baseUrl/$fallbackPath").distinct()
+        for (url in candidates) {
+            val averages = readFastload(url, category)
+            if (averages.isNotEmpty()) {
+                Log.i(TAG, "Fastload category=$category timedProviders=${averages.size} from $url")
+                return averages
+            }
+        }
+        Log.w(TAG, "Fastload timings unavailable for category=$category")
+        return emptyMap()
+    }
+
+    /** One fastload GET. An empty result tells the caller to try the next host. */
+    private fun readFastload(url: String, category: String): Map<String, Long> {
+        val request = Request.Builder()
+            .url(url)
+            .get()
+            .header("Accept", "application/json")
+            .header("User-Agent", "KiduyuTVLite/1.0 (Android)")
+            .build()
+        val averages = mutableMapOf<String, Long>()
+        runCatching {
+            fastloadClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    Log.i(TAG, "Fastload answered HTTP ${response.code} at $url")
+                    return@use
+                }
+                val body = response.body?.string().orEmpty()
+                val rows = JSONObject(body).optJSONArray("rows") ?: return@use
+                for (index in 0 until rows.length()) {
+                    val row = rows.optJSONObject(index) ?: continue
+                    if (!row.optString("category").equals(category, ignoreCase = true)) continue
+                    val name = row.optString("provider").trim()
+                    val average = row.optDouble("average", -1.0)
+                    if (name.isEmpty() || average <= 0.0) continue
+                    averages[name.lowercase(Locale.ROOT)] = average.toLong()
+                }
+            }
+        }.onFailure { error ->
+            Log.w(TAG, "Fastload request failed at $url", error)
+        }
+        return averages
+    }
 
     fun streams(
         type: String,
