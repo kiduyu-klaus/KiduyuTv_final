@@ -41,7 +41,7 @@ import com.kiduyuk.klausk.kiduyutv.data.local.entity.WatchHistoryEntity
         CachedTvShowDetailEntity::class,
         GenreEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

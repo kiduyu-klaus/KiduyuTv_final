@@ -111,79 +111,85 @@ fun SeeAllScreen(
         else -> null
     }
 
-    // ── TMDB-backed categories, fetched once with uiState as a warm cache ────
-    var asyncItems by remember { mutableStateOf<List<Any>>(emptyList()) }
-    var isAsyncLoading by remember { mutableStateOf(false) }
-
-    LaunchedEffect(category) {
-        if (jsonItems != null) return@LaunchedEffect
-        isAsyncLoading = true
-        asyncItems = when (category) {
-            "trending_movies" -> uiState.trendingMovies.ifEmpty {
-                repository.getTrendingMoviesToday().getOrNull() ?: emptyList()
-            }
-            "latest_movies" -> (uiState.trendingMoviesThisWeek.ifEmpty { uiState.latestMovies }).ifEmpty {
-                repository.getTrendingMoviesThisWeek().getOrNull() ?: emptyList()
-            }
-            "box_office" -> uiState.latestMovies.ifEmpty {
-                repository.getTopRatedMovies().getOrNull() ?: emptyList()
-            }
-            "trending_tv" -> uiState.trendingTvShows.ifEmpty {
-                repository.getTrendingTvToday().getOrNull() ?: emptyList()
-            }
-            "watched_tv" -> uiState.continueWatching.filter { it.isTv }.map {
+    // ── TMDB-backed categories, read from the home state the rail came from ──
+    // Reading the state keeps the grid identical to the rail instead of
+    // refetching the whole home feed on every See All tap.
+    val stateItems: List<Any>? = when (category) {
+        "trending_movies" -> uiState.trendingMovies.ifEmpty { null }
+        "latest_movies" -> (uiState.trendingMoviesThisWeek.ifEmpty { uiState.latestMovies })
+            .ifEmpty { null }
+        "box_office" -> uiState.latestMovies.ifEmpty { null }
+        "trending_tv" -> uiState.trendingTvShows.ifEmpty { null }
+        "popular_tv" -> uiState.topTvShows.ifEmpty { null }
+        "now_playing" -> uiState.nowPlayingMovies.ifEmpty { null }
+        "watched_tv" -> uiState.continueWatching.filter { it.isTv }.map { history ->
+            TvShow(
+                id = history.id,
+                name = history.title,
+                overview = history.overview ?: "",
+                posterPath = history.posterPath,
+                backdropPath = history.backdropPath,
+                voteAverage = history.voteAverage,
+                firstAirDate = history.releaseDate ?: "",
+                genreIds = emptyList(),
+                popularity = 0.0
+            )
+        }
+        "continue_watching" -> uiState.continueWatching.map { history ->
+            if (history.isTv) {
                 TvShow(
-                    id = it.id,
-                    name = it.title,
-                    overview = it.overview ?: "",
-                    posterPath = it.posterPath,
-                    backdropPath = it.backdropPath,
-                    voteAverage = it.voteAverage,
-                    firstAirDate = it.releaseDate ?: "",
+                    id = history.id,
+                    name = history.title,
+                    overview = history.overview ?: "",
+                    posterPath = history.posterPath,
+                    backdropPath = history.backdropPath,
+                    voteAverage = history.voteAverage,
+                    firstAirDate = history.releaseDate ?: "",
+                    genreIds = emptyList(),
+                    popularity = 0.0
+                )
+            } else {
+                Movie(
+                    id = history.id,
+                    title = history.title,
+                    overview = history.overview ?: "",
+                    posterPath = history.posterPath,
+                    backdropPath = history.backdropPath,
+                    voteAverage = history.voteAverage,
+                    releaseDate = history.releaseDate ?: "",
                     genreIds = emptyList(),
                     popularity = 0.0
                 )
             }
-            "popular_tv" -> uiState.topTvShows.ifEmpty {
-                repository.getPopularTvShows().getOrNull() ?: emptyList()
-            }
-            "continue_watching" -> uiState.continueWatching.map { history ->
-                if (history.isTv) {
-                    TvShow(
-                        id = history.id,
-                        name = history.title,
-                        overview = history.overview ?: "",
-                        posterPath = history.posterPath,
-                        backdropPath = history.backdropPath,
-                        voteAverage = history.voteAverage,
-                        firstAirDate = history.releaseDate ?: "",
-                        genreIds = emptyList(),
-                        popularity = 0.0
-                    )
-                } else {
-                    Movie(
-                        id = history.id,
-                        title = history.title,
-                        overview = history.overview ?: "",
-                        posterPath = history.posterPath,
-                        backdropPath = history.backdropPath,
-                        voteAverage = history.voteAverage,
-                        releaseDate = history.releaseDate ?: "",
-                        genreIds = emptyList(),
-                        popularity = 0.0
-                    )
-                }
-            }
-            "now_playing" -> uiState.nowPlayingMovies.ifEmpty {
-                repository.getNowPlayingMovies().getOrNull() ?: emptyList()
-            }
+        }
+        else -> null
+    }
+
+    // Network fallback for a cold state: deep links, or a failed home load.
+    var asyncItems by remember { mutableStateOf<List<Any>>(emptyList()) }
+    var isAsyncLoading by remember { mutableStateOf(false) }
+
+    LaunchedEffect(category, stateItems) {
+        if (jsonItems != null || stateItems != null) {
+            isAsyncLoading = false
+            return@LaunchedEffect
+        }
+        isAsyncLoading = true
+        asyncItems = when (category) {
+            "trending_movies" -> repository.getTrendingMoviesToday().getOrNull() ?: emptyList()
+            "latest_movies" -> repository.getTrendingMoviesThisWeek().getOrNull() ?: emptyList()
+            "box_office" -> repository.getTopRatedMovies().getOrNull() ?: emptyList()
+            "trending_tv" -> repository.getTrendingTvToday().getOrNull() ?: emptyList()
+            "popular_tv" -> repository.getPopularTvShows().getOrNull() ?: emptyList()
+            "now_playing" -> repository.getNowPlayingMovies().getOrNull() ?: emptyList()
             else -> emptyList()
         }
         isAsyncLoading = false
     }
 
-    val items: List<Any> = jsonItems ?: asyncItems
-    val isLoading = uiState.isLoading || isAsyncLoading
+    val items: List<Any> = jsonItems ?: stateItems ?: asyncItems
+    // Only gate on loading while there is nothing to show yet.
+    val isLoading = items.isEmpty() && (uiState.isLoading || isAsyncLoading)
 
     val sortOptions = listOf(
         stringResource(R.string.movies2_sort_default),

@@ -2,7 +2,6 @@ package com.kiduyuk.klausk.kiduyutv.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.Index
-import androidx.room.PrimaryKey
 
 /**
  * Entity class for caching TV show data from the TMDB API.
@@ -24,14 +23,14 @@ import androidx.room.PrimaryKey
  */
 @Entity(
     tableName = "cached_tv_shows",
+    primaryKeys = ["cacheType", "id"],
     indices = [
-        Index(value = ["id"], unique = true),
+        Index(value = ["id"]),
         Index(value = ["fetchedTimestamp"]),
         Index(value = ["cacheType"])
     ]
 )
 data class CachedTvShowEntity(
-    @PrimaryKey
     val id: Int,
     val name: String?,
     val overview: String?,
