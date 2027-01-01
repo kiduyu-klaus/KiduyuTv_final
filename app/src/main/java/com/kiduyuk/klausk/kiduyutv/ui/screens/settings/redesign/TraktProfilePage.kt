@@ -110,11 +110,14 @@ fun TraktProfilePage(
 
     LaunchedEffect(profileRetry) {
         profileState = ProfileState.Loading
+        val token = TraktAuthManager.getValidAccessToken()
+        if (token == null) {
+            profileState = ProfileState.Failed(
+                context.getString(R.string.settings2_trakt_not_authenticated)
+            )
+            return@LaunchedEffect
+        }
         profileState = try {
-            val token = TraktAuthManager.getValidAccessToken()
-                ?: return@LaunchedEffect ProfileState.Failed(
-                    context.getString(R.string.settings2_trakt_not_authenticated)
-                )
             val response = TraktApiClient.apiService.getUserProfile(token = "Bearer $token")
             val body = response.body()
             if (response.isSuccessful && body != null) {
