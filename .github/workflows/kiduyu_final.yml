@@ -416,7 +416,11 @@ jobs:
   update_changelog:
     name: Update Changelog & Deploy to GitHub Pages
     runs-on: ubuntu-latest
-    needs: [create_release]
+    needs: [prepare_release, create_release]
+    # The github-pages environment only allows deployments from main, and a beta
+    # does not belong in the public changelog, so the site updates on stable
+    # releases only.
+    if: needs.prepare_release.outputs.channel == 'stable'
 
     permissions:
       pages: write
