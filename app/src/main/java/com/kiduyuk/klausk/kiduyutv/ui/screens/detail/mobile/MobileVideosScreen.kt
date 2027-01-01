@@ -3,6 +3,8 @@ package com.kiduyuk.klausk.kiduyutv.ui.screens.detail.mobile
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,18 +19,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,12 +48,12 @@ import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.data.model.Video
 import com.kiduyuk.klausk.kiduyutv.data.repository.TmdbRepository
 import com.kiduyuk.klausk.kiduyutv.ui.components.LottieLoadingView
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileChip
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileColors
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileHeaderDivider
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileNote
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileSubHeader
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.rememberPhoneInterstitialBackClick
-import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
-import com.kiduyuk.klausk.kiduyutv.ui.theme.CardDark
-import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
-import com.kiduyuk.klausk.kiduyutv.ui.theme.TextPrimary
-import com.kiduyuk.klausk.kiduyutv.ui.theme.TextSecondary
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -134,99 +127,112 @@ fun MobileVideosScreen(
         viewModel.loadVideos(mediaId, isTv)
     }
 
+    val videosByType = remember(uiState.videos) {
+        uiState.videos.groupBy { video -> video.type.ifBlank { "Other" } }
+    }
+    val availableTypes = remember(videosByType) {
+        val knownTypes = mobilePreferredVideoTypes.filter { type ->
+            videosByType.keys.any { it.equals(type, ignoreCase = true) }
+        }
+        val extraTypes = videosByType.keys
+            .filterNot { type ->
+                mobilePreferredVideoTypes.any { it.equals(type, ignoreCase = true) }
+            }
+            .sorted()
+        knownTypes + extraTypes
+    }
+    var selectedType by remember(availableTypes) {
+        mutableStateOf(availableTypes.firstOrNull().orEmpty())
+    }
+    val selectedVideos = videosByType.entries
+        .firstOrNull { it.key.equals(selectedType, ignoreCase = true) }
+        ?.value
+        .orEmpty()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BackgroundDark)
+            .background(MobileColors.Background)
     ) {
-        MobileMediaHeader(
-            title = stringResource(R.string.videos_for_title, title),
-            onBackClick = handleBackClick
-        )
-
-        when {
-            uiState.isLoading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    LottieLoadingView(size = 180.dp)
-                }
-            }
-
-            uiState.error != null -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = uiState.error ?: "An error occurred",
-                        color = TextPrimary,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-
-            uiState.videos.isEmpty() -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(R.string.mobilevideos_screen_no_videos_found),
-                        color = TextSecondary,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-
-            else -> {
-                val videosByType = remember(uiState.videos) {
-                    uiState.videos.groupBy { video -> video.type.ifBlank { "Other" } }
-                }
-                val availableTypes = remember(videosByType) {
-                    val knownTypes = mobilePreferredVideoTypes.filter { type ->
-                        videosByType.keys.any { it.equals(type, ignoreCase = true) }
-                    }
-                    val extraTypes = videosByType.keys
-                        .filterNot { type ->
-                            mobilePreferredVideoTypes.any { it.equals(type, ignoreCase = true) }
-                        }
-                        .sorted()
-                    knownTypes + extraTypes
-                }
-                var selectedType by remember(availableTypes) {
-                    mutableStateOf(availableTypes.firstOrNull().orEmpty())
-                }
-                val selectedIndex = availableTypes.indexOf(selectedType).coerceAtLeast(0)
-                val selectedVideos = videosByType.entries
-                    .firstOrNull { it.key.equals(selectedType, ignoreCase = true) }
-                    ?.value
-                    .orEmpty()
-
-                ScrollableTabRow(
-                    selectedTabIndex = selectedIndex,
-                    containerColor = BackgroundDark,
-                    contentColor = TextPrimary,
-                    edgePadding = 12.dp
+        Column(modifier = Modifier.fillMaxWidth()) {
+            MobileSubHeader(
+                title = stringResource(R.string.moviedetail_screen_videos),
+                subtitle = title,
+                onBack = handleBackClick
+            )
+            val chipsScrollState = rememberScrollState()
+            if (availableTypes.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(chipsScrollState)
+                        .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     availableTypes.forEach { type ->
-                        Tab(
+                        val count = videosByType.entries
+                            .firstOrNull { it.key.equals(type, ignoreCase = true) }
+                            ?.value
+                            ?.size
+                            ?: 0
+                        MobileChip(
+                            text = if (count > 0) "$type · $count" else type,
                             selected = type == selectedType,
-                            onClick = { selectedType = type },
-                            text = {
-                                Text(
-                                    text = type,
-                                    color = if (type == selectedType) TextPrimary else TextSecondary,
-                                    fontWeight = if (type == selectedType) FontWeight.Bold else FontWeight.Normal,
-                                    maxLines = 1
-                                )
-                            }
+                            onClick = { selectedType = type }
+                        )
+                    }
+                }
+            }
+            MobileHeaderDivider()
+            Spacer(modifier = Modifier.height(14.dp))
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+        ) {
+            when {
+                uiState.isLoading -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        LottieLoadingView(size = 180.dp)
+                    }
+                }
+
+                uiState.error != null -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = uiState.error.orEmpty(),
+                            color = MobileColors.Text,
+                            fontSize = 14.sp
                         )
                     }
                 }
 
-                LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    items(selectedVideos) { video ->
-                        MobileVideoItem(
-                            video = video,
-                            onClick = { onVideoClick(video) }
-                        )
+                uiState.videos.isEmpty() -> {
+                    MobileNote(text = stringResource(R.string.mobilevideos_screen_no_videos_found))
+                }
+
+                selectedVideos.isEmpty() -> {
+                    MobileNote(
+                        text = stringResource(R.string.movies2_no_videos_in_tab, selectedType.lowercase())
+                    )
+                }
+
+                else -> {
+                    LazyColumn(
+                        contentPadding = PaddingValues(bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        itemsIndexed(selectedVideos) { index, video ->
+                            VideoRow(
+                                video = video,
+                                featured = index == 0,
+                                type = selectedType,
+                                onClick = { onVideoClick(video) }
+                            )
+                        }
                     }
                 }
             }
@@ -234,106 +240,106 @@ fun MobileVideosScreen(
     }
 }
 
+/** Featured first video is a full-width card, the rest keep the 132dp thumbnail. */
 @Composable
-private fun MobileVideoItem(
+private fun VideoRow(
     video: Video,
+    featured: Boolean,
+    type: String,
     onClick: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(containerColor = CardDark)
-    ) {
-        Column {
+    val thumbnail = "https://img.youtube.com/vi/${video.key}/hqdefault.jpg"
+    val container = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 16.dp)
+
+    if (featured) {
+        Column(
+            modifier = container
+                .clip(RoundedCornerShape(18.dp))
+                .background(MobileColors.Surface1)
+                .clickable(onClick = onClick)
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
-                    .background(Color.Black)
+                    .background(Brush.linearGradient(listOf(Color(0xFF5A1018), Color(0xFF16213C))))
             ) {
                 AsyncImage(
-                    model = "https://img.youtube.com/vi/${video.key}/hqdefault.jpg",
+                    model = thumbnail,
                     contentDescription = video.name,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    Color.Black.copy(alpha = 0.75f)
-                                )
-                            )
-                        )
-                )
-                Box(
-                    modifier = Modifier
                         .align(Alignment.Center)
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(PrimaryRed.copy(alpha = 0.9f)),
+                        .size(58.dp)
+                        .clip(CircleShape)
+                        .background(MobileColors.Red),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        tint = Color.White
-                    )
+                    Text(text = "▶", color = Color.White, fontSize = 20.sp)
                 }
             }
-
-            Column(modifier = Modifier.padding(12.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                 Text(
                     text = video.name,
-                    color = TextPrimary,
-                    fontSize = 15.sp,
+                    color = MobileColors.Text,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = video.type,
-                    color = TextSecondary,
-                    fontSize = 12.sp,
-                    maxLines = 1
-                )
+                Text(text = type, color = MobileColors.Muted, fontSize = 12.sp)
             }
         }
-    }
-}
-
-@Composable
-internal fun MobileMediaHeader(
-    title: String,
-    onBackClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onBackClick) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.medialist_screen_back),
-                tint = TextPrimary
-            )
+    } else {
+        Row(
+            modifier = container
+                .clip(RoundedCornerShape(18.dp))
+                .background(MobileColors.Surface1)
+                .clickable(onClick = onClick)
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(132.dp)
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF5A1018), Color(0xFF16213C)))),
+                contentAlignment = Alignment.Center
+            ) {
+                AsyncImage(
+                    model = thumbnail,
+                    contentDescription = video.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(MobileColors.Red),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = "▶", color = Color.White, fontSize = 13.sp)
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = video.name,
+                    color = MobileColors.Text,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(text = type, color = MobileColors.Muted, fontSize = 12.sp)
+            }
         }
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = TextPrimary,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }

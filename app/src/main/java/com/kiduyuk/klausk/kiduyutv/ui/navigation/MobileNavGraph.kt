@@ -32,8 +32,8 @@ import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.MobileDirectStreamActi
 import com.kiduyuk.klausk.kiduyutv.ui.player.youtube.YouTubePlayerActivity
 import com.kiduyuk.klausk.kiduyutv.ui.screens.cast.mobile.MobileCastDetailScreen
 import com.kiduyuk.klausk.kiduyutv.ui.screens.cast.tv.CastDetailScreen
-import com.kiduyuk.klausk.kiduyutv.ui.screens.cast.tv.CastImagesScreen
-import com.kiduyuk.klausk.kiduyutv.ui.screens.cast.tv.ImageSliderScreen
+import com.kiduyuk.klausk.kiduyutv.ui.screens.cast.mobile.MobileCastImagesScreen
+import com.kiduyuk.klausk.kiduyutv.ui.screens.cast.mobile.MobileImageSliderScreen
 import com.kiduyuk.klausk.kiduyutv.ui.screens.company_network_list.mobile.MobileMediaListScreen
 import com.kiduyuk.klausk.kiduyutv.ui.screens.detail.mobile.MobileImagesScreen
 import com.kiduyuk.klausk.kiduyutv.ui.screens.detail.mobile.MobileMovieDetailScreen
@@ -63,7 +63,8 @@ private val MOBILE_TAB_ROUTES = setOf(
     Screen.Home.route,
     Screen.Movies.route,
     Screen.LiveTv.route,
-    Screen.TvShows.route
+    Screen.TvShows.route,
+    Screen.MyList.route
 )
 
 @androidx.media3.common.util.UnstableApi
@@ -145,6 +146,20 @@ fun MobileNavGraph(
 
         composable(Screen.Search.route) {
             MobileSearchScreen(
+                onBackClick = { navController.popBackStack() },
+                onMovieClick = { movieId -> navController.navigate(Screen.MovieDetail.createRoute(movieId)) },
+                onTvShowClick = { tvShowId -> navController.navigate(Screen.TvShowDetail.createRoute(tvShowId)) }
+            )
+        }
+
+        composable(
+            route = Screen.MobileSearch.route,
+            arguments = listOf(
+                navArgument("query") { type = NavType.StringType; defaultValue = "" }
+            )
+        ) { backStackEntry ->
+            MobileSearchScreen(
+                initialQuery = backStackEntry.arguments?.getString("query").orEmpty(),
                 onBackClick = { navController.popBackStack() },
                 onMovieClick = { movieId -> navController.navigate(Screen.MovieDetail.createRoute(movieId)) },
                 onTvShowClick = { tvShowId -> navController.navigate(Screen.TvShowDetail.createRoute(tvShowId)) }
@@ -252,7 +267,8 @@ fun MobileNavGraph(
                             tvShowId
                         )
                     )
-                }
+                },
+                onNavigate = { route -> navController.navigate(route) }
             )
         }
 
@@ -663,7 +679,7 @@ fun MobileNavGraph(
         ) { backStackEntry ->
             val castId = backStackEntry.arguments?.getInt("castId") ?: 0
             val castName = backStackEntry.arguments?.getString("castName") ?: ""
-            CastImagesScreen(
+            MobileCastImagesScreen(
                 castId = castId,
                 castName = android.net.Uri.decode(castName),
                 onBackClick = { navController.popBackStack() },
@@ -765,7 +781,7 @@ fun MobileNavGraph(
             val imageUrlsString = backStackEntry.arguments?.getString("imageUrls") ?: ""
             val imageUrls = android.net.Uri.decode(imageUrlsString).split(",")
 
-            ImageSliderScreen(
+            MobileImageSliderScreen(
                 initialIndex = initialIndex,
                 imageUrls = imageUrls,
                 onBackClick = { navController.popBackStack() }

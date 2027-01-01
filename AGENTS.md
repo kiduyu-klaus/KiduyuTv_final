@@ -130,3 +130,21 @@ tag, updates the changelog and deploys Pages. Version comes from `VERSION`.
   `ar`, `zu`, `id`.
 - Verify without Gradle: parse every `values-*/strings.xml`, and check that each
   translated key exists in the default file and keeps the same `%n$` specifiers.
+
+## Mobile redesign (`moviesscreen_final1.html`)
+
+- Design tokens, glyphs and shared chrome live in
+  `ui/components/mobile/redesign/MobileDesign.kt` (colors, `MobileGlyph`,
+  `MobileScreenHeader`, `MobileSearchBar`, `MobileChip`, `MobileRailHeader`,
+  `MobilePosterCard`, `MobileShotTile` helpers). `MobilePlayback.kt` holds the
+  play helpers used by the hero and the detail page.
+- Poster placeholder stays a tinted gradient carrying the title and the rating
+  pill (`posterGradient` / `shotGradient`), never a flat grey box.
+- Grids are three columns everywhere, tablets included: `mobileGridColumns`
+  is intentionally constant.
+- Search: the bar is part of the Movies / See all / Genres headers and submits
+  to `Screen.MobileSearch.createRoute(query)`. The existing search screen does
+  the work; only the entry point moved out of the header icon.
+- Genres come from `genre/movie/list` and `genre/tv/list`; no hardcoded lists.
+- Videos and poster sheets page locally (24 posters at a time) because TMDB
+  returns the whole set in one response.

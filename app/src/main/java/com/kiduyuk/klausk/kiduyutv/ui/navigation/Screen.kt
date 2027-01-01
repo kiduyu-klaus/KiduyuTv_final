@@ -8,6 +8,9 @@ sealed class Screen(val route: String) {
     object LiveTv : Screen("live_tv")
     object Schedule : Screen("schedule")
     object Search : Screen("search")
+    object MobileSearch : Screen("mobile_search?query={query}") {
+        fun createRoute(query: String) = "mobile_search?query=${android.net.Uri.encode(query)}"
+    }
     object MovieDetail : Screen("movie/{movieId}") {
         fun createRoute(movieId: Int) = "movie/$movieId"
     }

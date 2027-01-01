@@ -40,6 +40,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -76,6 +77,7 @@ fun MobileSearchScreen(
     onBackClick: () -> Unit,
     onMovieClick: (Int) -> Unit,
     onTvShowClick: (Int) -> Unit,
+    initialQuery: String? = null,
     viewModel: SearchViewModel = viewModel(
         factory = SearchViewModelFactory(
             LocalContext.current.applicationContext as Application
@@ -84,6 +86,13 @@ fun MobileSearchScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(initialQuery) {
+        val query = initialQuery?.trim()
+        if (!query.isNullOrEmpty() && query != uiState.query) {
+            viewModel.setSearchQuery(query)
+        }
+    }
     val handleBackClick = rememberPhoneInterstitialBackClick(onBackClick)
 
     BackHandler(onBack = handleBackClick)

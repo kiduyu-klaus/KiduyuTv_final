@@ -3,59 +3,48 @@ package com.kiduyuk.klausk.kiduyutv.ui.screens.cast.mobile
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
@@ -69,14 +58,15 @@ import com.kiduyuk.klausk.kiduyutv.data.model.ProfileImage
 import com.kiduyuk.klausk.kiduyutv.data.repository.MyListManager
 import com.kiduyuk.klausk.kiduyutv.data.repository.TmdbRepository
 import com.kiduyuk.klausk.kiduyutv.ui.components.LottieLoadingView
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileColors
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileGlyph
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileNote
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileRailHeader
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileRoundButton
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileTonalButton
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.initialsOf
+import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.posterGradient
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.rememberPhoneInterstitialBackClick
-import com.kiduyuk.klausk.kiduyutv.ui.theme.BackgroundDark
-import com.kiduyuk.klausk.kiduyutv.ui.theme.CardDark
-import com.kiduyuk.klausk.kiduyutv.ui.theme.PrimaryRed
-import com.kiduyuk.klausk.kiduyutv.ui.theme.Purple40
-import com.kiduyuk.klausk.kiduyutv.ui.theme.SurfaceDark
-import com.kiduyuk.klausk.kiduyutv.ui.theme.TextPrimary
-import com.kiduyuk.klausk.kiduyutv.ui.theme.TextSecondary
 import com.kiduyuk.klausk.kiduyutv.viewmodel.MyListItem
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -84,9 +74,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/**
- * UI State for the Mobile Cast Detail screen.
- */
 data class MobileCastDetailUiState(
     val isLoading: Boolean = true,
     val castMember: CastMember? = null,
@@ -207,9 +194,9 @@ class MobileCastDetailViewModel : ViewModel() {
 }
 
 /**
- * Mobile-optimized Cast Detail Screen with touch-friendly interactions.
+ * Phone version of the person page: circular portrait, meta chips, a saved
+ * toggle, the biography card with read more, and the filmography grid.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MobileCastDetailScreen(
     castMember: CastMember,
@@ -229,24 +216,24 @@ fun MobileCastDetailScreen(
         viewModel.loadCastDetails(castMember)
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(castMember.name, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    IconButton(onClick = handleBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = context.getString(R.string.medialist_screen_back), tint = TextPrimary)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = BackgroundDark)
-            )
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MobileColors.Background)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(start = 12.dp, top = 10.dp, bottom = 8.dp)
+        ) {
+            MobileRoundButton(MobileGlyph.Back, handleBackClick)
         }
-    ) { innerPadding ->
+
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .background(BackgroundDark)
-                .padding(innerPadding)
+                .fillMaxWidth()
+                .weight(1f)
         ) {
             when {
                 uiState.isLoading -> {
@@ -254,33 +241,35 @@ fun MobileCastDetailScreen(
                         LottieLoadingView(size = 200.dp)
                     }
                 }
+
                 uiState.error != null -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(text = uiState.error ?: "An error occurred", color = TextPrimary)
+                        Text(
+                            text = uiState.error.orEmpty(),
+                            color = MobileColors.Text,
+                            fontSize = 14.sp
+                        )
                     }
                 }
-                else -> {
-                    MobileCastDetailContent(
-                        castMember = uiState.castMember ?: castMember,
-                        mediaItems = uiState.mediaItems,
-                        profileImages = uiState.profileImages,
-                        isSaved = uiState.isSaved,
-                        onSaveClick = { viewModel.toggleSave(context, uiState.castMember ?: castMember) },
-                        onMovieClick = onMovieClick,
-                        onTvShowClick = onTvShowClick,
-                        onShowImagesClick = onShowImagesClick
-                    )
-                }
+
+                else -> CastProfile(
+                    castMember = uiState.castMember ?: castMember,
+                    mediaItems = uiState.mediaItems,
+                    profileImages = uiState.profileImages,
+                    isSaved = uiState.isSaved,
+                    onSaveClick = { viewModel.toggleSave(context, uiState.castMember ?: castMember) },
+                    onMovieClick = onMovieClick,
+                    onTvShowClick = onTvShowClick,
+                    onShowImagesClick = onShowImagesClick
+                )
             }
         }
     }
 }
 
-/**
- * Mobile-optimized content for cast detail screen.
- */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MobileCastDetailContent(
+private fun CastProfile(
     castMember: CastMember,
     mediaItems: List<MediaItem>,
     profileImages: List<ProfileImage>,
@@ -292,43 +281,37 @@ private fun MobileCastDetailContent(
 ) {
     val configuration = LocalConfiguration.current
     val screenWidth = configuration.screenWidthDp.dp
-    val context = LocalContext.current
-
-    // Responsive grid: 3 columns on phones, more on tablets
-    val columns = when {
-        screenWidth >= 600.dp -> 5
-        screenWidth >= 400.dp -> 4
-        else -> 3
-    }
-
-    val cardSpacing = 12.dp
-val horizontalPadding = 16.dp
+    val horizontalPadding = 16.dp
+    val cardSpacing = 10.dp
+    val columns = 3
     val availableWidth = screenWidth - (horizontalPadding * 2)
     val cardWidth = (availableWidth - (cardSpacing * (columns - 1))) / columns
     val cardHeight = cardWidth * 1.5f
+    val visualRowCount = (mediaItems.size + columns - 1) / columns
+
+    var bioOpen by remember(castMember.id) { mutableStateOf(false) }
 
     val profileUrl = castMember.profilePath?.let { path ->
         "${TmdbApiService.IMAGE_BASE_URL}h632$path"
     }
+    val biography = castMember.overview.orEmpty()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
     ) {
-        // Profile Header
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontalPadding, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = horizontalPadding),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Profile Image
             Box(
                 modifier = Modifier
-                    .size(100.dp)
-                    .clip(RoundedCornerShape(50.dp))
-                    .background(CardDark),
+                    .size(144.dp)
+                    .clip(CircleShape)
+                    .background(MobileColors.Surface2),
                 contentAlignment = Alignment.Center
             ) {
                 if (profileUrl != null) {
@@ -340,150 +323,135 @@ val horizontalPadding = 16.dp
                     )
                 } else {
                     Text(
-                        text = castMember.name.take(1).uppercase(),
-                        style = MaterialTheme.typography.displayMedium,
-                        color = TextPrimary
-                    )
-                }
-            }
-
-            // Info Column
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = castMember.name,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                if (!castMember.knownForDepartment.isNullOrBlank()) {
-                    Text(
-                        text = stringResource(R.string.cast_detail_known_for, castMember.knownForDepartment),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
-                    )
-                }
-
-                Text(
-                    text = stringResource(R.string.cast_detail_credits, mediaItems.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = PrimaryRed,
-                    fontWeight = FontWeight.Medium
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Save Button
-                Button(
-                    onClick = onSaveClick,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isSaved) SurfaceDark else PrimaryRed
-                    ),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isSaved) Icons.Default.Check else Icons.Default.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = if (isSaved) "Saved" else "Save to List",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
-        }
-
-        // Biography Section
-        if (!castMember.overview.isNullOrBlank()) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontalPadding, vertical = 8.dp),
-                colors = CardDefaults.cardColors(containerColor = CardDark),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = stringResource(R.string.mobilecastdetail_screen_biography),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary,
+                        text = initialsOf(castMember.name),
+                        color = MobileColors.Text,
+                        fontSize = 40.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = castMember.overview!!,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary,
-                        maxLines = 6,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                }
+            }
 
-                    // Show Cast Images Button
-                    if (profileImages.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Button(
-                            onClick = { onShowImagesClick(castMember.id, castMember.name) },
-                            colors = ButtonDefaults.buttonColors(containerColor = SurfaceDark),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(stringResource(R.string.mobilecastdetail_screen_show_cast_images))
-                        }
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Text(
+                text = castMember.name,
+                color = MobileColors.Text,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 33.sp,
+                textAlign = TextAlign.Center
+            )
+
+            if (!castMember.knownForDepartment.isNullOrBlank() || mediaItems.isNotEmpty()) {
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (!castMember.knownForDepartment.isNullOrBlank()) {
+                        MetaChip(
+                            text = stringResource(
+                                R.string.cast_detail_known_for,
+                                castMember.knownForDepartment.orEmpty()
+                            )
+                        )
+                    }
+                    if (mediaItems.isNotEmpty()) {
+                        MetaChip(text = stringResource(R.string.cast_detail_credits, mediaItems.size))
+                    }
+                    if (!castMember.character.isNullOrBlank()) {
+                        MetaChip(text = castMember.character.orEmpty())
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            SavedButton(isSaved = isSaved, onClick = onSaveClick)
         }
 
-        // Filmography Section
-        Text(
-            text = stringResource(R.string.mobilecastdetail_screen_filmography),
-            style = MaterialTheme.typography.titleLarge,
-            color = TextPrimary,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontalPadding, vertical = 16.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 20.dp, start = horizontalPadding, end = horizontalPadding)
+                .clip(RoundedCornerShape(28.dp))
+                .background(MobileColors.Surface1)
+                .padding(20.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.mobilecastdetail_screen_biography),
+                color = MobileColors.Text,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = biography,
+                color = MobileColors.Body,
+                fontSize = 14.sp,
+                lineHeight = 22.sp,
+                maxLines = if (bioOpen) Int.MAX_VALUE else 4,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (biography.length > 180) {
+                Box(
+                    modifier = Modifier
+                        .height(40.dp)
+                        .clickable { bioOpen = !bioOpen },
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        text = if (bioOpen) {
+                            stringResource(R.string.movies2_show_less)
+                        } else {
+                            stringResource(R.string.movies2_read_more)
+                        },
+                        color = MobileColors.Soft,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+            if (profileImages.isNotEmpty()) {
+                MobileTonalButton(
+                    text = stringResource(R.string.mobilecastdetail_screen_show_cast_images),
+                    onClick = { onShowImagesClick(castMember.id, castMember.name) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                )
+            }
+        }
+
+        MobileRailHeader(
+            title = stringResource(R.string.mobilecastdetail_screen_filmography)
         )
 
         if (mediaItems.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(32.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.mobilecastdetail_screen_no_credits_found),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = TextSecondary
-                )
-            }
+            MobileNote(text = stringResource(R.string.mobilecastdetail_screen_no_credits_found))
         } else {
-            val visualRowCount = (mediaItems.size + columns - 1) / columns
-
-            // Grid layout using LazyVerticalGrid
             LazyVerticalGrid(
                 columns = GridCells.Fixed(columns),
-                contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(cardSpacing),
-                verticalArrangement = Arrangement.spacedBy(cardSpacing),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(
-                        (cardHeight + cardSpacing) * visualRowCount + 80.dp
-                    )
+                    .height((cardHeight + 40.dp) * visualRowCount + 16.dp)
             ) {
-                items(mediaItems) { mediaItem ->
-                    MobileCastMediaCard(
+                itemsIndexed(mediaItems) { index, mediaItem ->
+                    FilmographyTile(
                         mediaItem = mediaItem,
-                        cardWidth = cardWidth,
-                        cardHeight = cardHeight,
-                        onMovieClick = onMovieClick,
-                        onTvShowClick = onTvShowClick
+                        index = index,
+                        onClick = {
+                            if (mediaItem is MediaItem.MovieItem) {
+                                onMovieClick(mediaItem.id)
+                            } else {
+                                onTvShowClick(mediaItem.id)
+                            }
+                        }
                     )
                 }
             }
@@ -493,36 +461,56 @@ val horizontalPadding = 16.dp
     }
 }
 
-/**
- * Touch-friendly media card for mobile cast detail screen.
- */
 @Composable
-private fun MobileCastMediaCard(
-    mediaItem: MediaItem,
-    cardWidth: Dp,
-    cardHeight: Dp,
-    onMovieClick: (Int) -> Unit,
-    onTvShowClick: (Int) -> Unit
-) {
-    val posterUrl = mediaItem.posterPath?.let { path ->
-        "${TmdbApiService.IMAGE_BASE_URL}${TmdbApiService.POSTER_SIZE}$path"
-    }
-
-    val isMovie = mediaItem is MediaItem.MovieItem
-
-    Column(
+private fun MetaChip(text: String) {
+    Box(
         modifier = Modifier
-            .width(cardWidth)
-            .clickable {
-                if (isMovie) onMovieClick(mediaItem.id)
-                else onTvShowClick(mediaItem.id)
-            }
+            .clip(RoundedCornerShape(8.dp))
+            .border(1.dp, MobileColors.Line, RoundedCornerShape(8.dp))
+            .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
+        Text(text, color = MobileColors.Body, fontSize = 13.sp)
+    }
+}
+
+@Composable
+private fun SavedButton(isSaved: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .height(48.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(if (isSaved) MobileColors.Surface2 else MobileColors.Red)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 28.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = if (isSaved) {
+                "✓ " + stringResource(R.string.movies2_saved)
+            } else {
+                "＋ " + stringResource(R.string.movies2_save_to_list)
+            },
+            color = MobileColors.Text,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+private fun FilmographyTile(
+    mediaItem: MediaItem,
+    index: Int,
+    onClick: () -> Unit
+) {
+    val posterUrl = mediaItem.posterPath?.let { "${TmdbApiService.IMAGE_BASE_URL}${TmdbApiService.POSTER_SIZE}$it" }
+    Column(modifier = Modifier.clickable(onClick = onClick)) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(cardHeight)
-                .clip(RoundedCornerShape(8.dp))
+                .aspectRatio(2f / 3f)
+                .clip(RoundedCornerShape(14.dp))
+                .background(posterGradient(mediaItem.title, index))
         ) {
             if (posterUrl != null) {
                 AsyncImage(
@@ -531,76 +519,50 @@ private fun MobileCastMediaCard(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(CardDark),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (isMovie) Icons.Default.Movie else Icons.Default.Tv,
-                        contentDescription = null,
-                        tint = TextSecondary,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
             }
-
-            // Type Badge
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(4.dp)
-                    .background(
-                        if (isMovie) PrimaryRed.copy(alpha = 0.9f) else Purple40.copy(alpha = 0.9f),
-                        RoundedCornerShape(4.dp)
-                    )
-                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                    .padding(6.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MobileColors.Red)
+                    .padding(horizontal = 6.dp, vertical = 1.dp)
             ) {
                 Text(
-                    text = if (isMovie) "Movie" else "TV",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextPrimary,
-                    fontSize = 10.sp
+                    text = if (mediaItem is MediaItem.MovieItem) {
+                        stringResource(R.string.movies2_movie_badge)
+                    } else {
+                        stringResource(R.string.movies2_tv_badge)
+                    },
+                    color = MobileColors.Text,
+                    fontSize = 11.sp
                 )
             }
-
-            // Rating Badge
-            if ((mediaItem.voteAverage ?: 0.0) > 0) {
+            if (mediaItem.voteAverage > 0.0) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(4.dp)
-                        .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(4.dp))
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                        .padding(6.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MobileColors.RatingPill)
+                        .padding(horizontal = 6.dp, vertical = 1.dp)
                 ) {
                     Text(
                         text = String.format("%.1f", mediaItem.voteAverage),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TextPrimary,
-                        fontSize = 10.sp
+                        color = MobileColors.Text,
+                        fontSize = 12.sp
                     )
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(4.dp))
-
         Text(
             text = mediaItem.title,
-            style = MaterialTheme.typography.bodySmall,
-            color = TextPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            color = MobileColors.Text,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp)
         )
-
-        if (mediaItem.releaseDate != null && mediaItem.releaseDate!!.isNotBlank()) {
-            Text(
-                text = mediaItem.releaseDate!!.take(4),
-                style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary
-            )
-        }
     }
 }
