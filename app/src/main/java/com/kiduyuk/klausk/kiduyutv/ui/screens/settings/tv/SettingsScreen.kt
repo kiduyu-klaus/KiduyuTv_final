@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.PlaylistRemove
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -113,6 +114,7 @@ import com.kiduyuk.klausk.kiduyutv.BuildConfig
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.data.model.StreamProviderManager
 import com.kiduyuk.klausk.kiduyutv.ui.components.ReleaseDetailsDialog
+import com.kiduyuk.klausk.kiduyutv.ui.components.UpdateChannelDialog
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.StreamCatalog
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.StreamProviderChoice
 import com.kiduyuk.klausk.kiduyutv.ui.screens.trakt.TraktAuthActivity
@@ -202,6 +204,7 @@ fun SettingsScreen(
 
     var showPhoneLoginDialog by remember { mutableStateOf(false) }
     var showReleaseDetails by remember { mutableStateOf(false) }
+    var showUpdateChannelDialog by remember { mutableStateOf(false) }
 
     if (showReleaseDetails) {
         ReleaseDetailsDialog(
@@ -214,6 +217,18 @@ fun SettingsScreen(
             onOpenCommit = { url ->
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
             }
+        )
+    }
+
+    if (showUpdateChannelDialog) {
+        UpdateChannelDialog(
+            selectedChannel = uiState.updateChannel,
+            isTv = true,
+            onChannelSelected = { channel ->
+                viewModel.setUpdateChannel(context, channel)
+                showUpdateChannelDialog = false
+            },
+            onDismiss = { showUpdateChannelDialog = false }
         )
     }
 
@@ -525,6 +540,8 @@ fun SettingsScreen(
                         onShowReleaseDetails = { showReleaseDetails = true },
                         onCheckForUpdatesClick = { viewModel.checkForUpdates(context) },
                         onDownloadUpdateClick = { viewModel.downloadAndInstallUpdate(context) },
+                        updateChannel = uiState.updateChannel,
+                        onUpdateChannelClick = { showUpdateChannelDialog = true },
                         onLicensesClick = onNavigateToLicenses
                     )
                 }
@@ -1176,6 +1193,8 @@ private fun AppVersionContent(
     onShowReleaseDetails: () -> Unit,
     onCheckForUpdatesClick: () -> Unit,
     onDownloadUpdateClick: () -> Unit,
+    updateChannel: String,
+    onUpdateChannelClick: () -> Unit,
     onLicensesClick: () -> Unit = {}
 ) {
     Column(
@@ -1502,6 +1521,68 @@ private fun AppVersionContent(
                         )
                     }
                 }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Update channel, with the current choice shown so it is visible
+        // without opening the picker.
+        val channelInteractionSource = remember { MutableInteractionSource() }
+        val channelFocused by channelInteractionSource.collectIsFocusedAsState()
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(if (channelFocused) PrimaryRed.copy(alpha = 0.18f) else CardDark)
+                .border(
+                    width = if (channelFocused) 2.dp else 0.dp,
+                    color = if (channelFocused) PrimaryRed else Color.Transparent,
+                    shape = RoundedCornerShape(16.dp)
+                )
+                .clickable(
+                    interactionSource = channelInteractionSource,
+                    indication = null,
+                    onClick = onUpdateChannelClick
+                )
+                .focusable(interactionSource = channelInteractionSource)
+                .padding(24.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.SystemUpdate,
+                    contentDescription = null,
+                    tint = if (channelFocused) Color.White else PrimaryRed,
+                    modifier = Modifier.size(24.dp)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.update_channel),
+                        color = TextPrimary,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = stringResource(R.string.update_channel_description),
+                        color = TextSecondary,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp
+                    )
+                }
+                Text(
+                    text = if (updateChannel == SettingsManager.CHANNEL_BETA) {
+                        stringResource(R.string.update_channel_beta)
+                    } else {
+                        stringResource(R.string.update_channel_stable)
+                    },
+                    color = TextSecondary,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
 

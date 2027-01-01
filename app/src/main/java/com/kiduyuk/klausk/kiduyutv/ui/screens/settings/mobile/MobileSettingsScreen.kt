@@ -56,6 +56,7 @@ import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.AlertDialog
@@ -114,6 +115,7 @@ import com.kiduyuk.klausk.kiduyutv.data.model.StreamProviderManager
 import com.kiduyuk.klausk.kiduyutv.data.repository.MyListManager
 import com.kiduyuk.klausk.kiduyutv.ui.components.ReleaseDetailsDialog
 import com.kiduyuk.klausk.kiduyutv.ui.components.StartAppNativeAdView
+import com.kiduyuk.klausk.kiduyutv.ui.components.UpdateChannelDialog
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.findActivity
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.rememberPhoneInterstitialBackClick
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.StreamCatalog
@@ -234,6 +236,7 @@ fun MobileSettingsScreen(
         mutableStateOf(settingsManager.isWebSnifferEnabled())
     }
     var showWhatsNewDialog by remember { mutableStateOf(false) }
+    var showUpdateChannelDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     var showSignInError by remember { mutableStateOf<String?>(null) }
     var showAdLoadingDialog by remember { mutableStateOf(false) }
@@ -1074,6 +1077,24 @@ fun MobileSettingsScreen(
                     onClick = { viewModel.checkForUpdates(context) },
                     isLoading = uiState.isCheckingForUpdates
                 )
+                SettingsItem(
+                    icon = Icons.Default.SystemUpdate,
+                    title = context.getString(R.string.update_channel),
+                    subtitle = context.getString(R.string.update_channel_description),
+                    onClick = { showUpdateChannelDialog = true },
+                    trailingContent = {
+                        Text(
+                            text = if (uiState.updateChannel == SettingsManager.CHANNEL_BETA) {
+                                context.getString(R.string.update_channel_beta)
+                            } else {
+                                context.getString(R.string.update_channel_stable)
+                            },
+                            color = TextSecondary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                )
                 if (uiState.updateAvailable) {
                     SettingsItem(
                         icon = Icons.Default.Download,
@@ -1509,6 +1530,19 @@ fun MobileSettingsScreen(
             onOpenCommit = { url ->
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
             }
+        )
+    }
+
+    // ── Update Channel Dialog ──────────────────────────────────────────────────
+    if (showUpdateChannelDialog) {
+        UpdateChannelDialog(
+            selectedChannel = uiState.updateChannel,
+            isTv = false,
+            onChannelSelected = { channel ->
+                viewModel.setUpdateChannel(context, channel)
+                showUpdateChannelDialog = false
+            },
+            onDismiss = { showUpdateChannelDialog = false }
         )
     }
 

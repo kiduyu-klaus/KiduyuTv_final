@@ -59,6 +59,7 @@ object UpdateUtil {
     
     // GitHub API endpoints
     private const val GITHUB_RELEASES_API_URL = "https://api.github.com/repos/kiduyu-klaus/KiduyuTv_final/releases"
+    private const val GITHUB_LATEST_RELEASE_URL = "https://api.github.com/repos/kiduyu-klaus/KiduyuTv_final/releases/latest"
     
     // GitHub raw URL for version file (fallback)
     private const val VERSION_URL = "https://raw.githubusercontent.com/kiduyu-klaus/KiduyuTv_final/refs/heads/main/VERSION"
@@ -84,6 +85,47 @@ object UpdateUtil {
         .build()
 
     /**
+     * Newest release for the requested channel. Stable reads `/releases/latest`,
+     * which GitHub already limits to full releases; beta reads the release list
+     * so pre-releases take part. Drafts are never published, so they are skipped.
+     */
+    private suspend fun fetchChannelRelease(includePrereleases: Boolean): JSONObject? =
+        withContext(Dispatchers.IO) {
+            try {
+                val url = if (includePrereleases) {
+                    "$GITHUB_RELEASES_API_URL?per_page=20"
+                } else {
+                    GITHUB_LATEST_RELEASE_URL
+                }
+                val request = Request.Builder()
+                    .url(url)
+                    .header("Accept", "application/vnd.github+json")
+                    .header("User-Agent", "KiduyuTV-Android")
+                    .build()
+
+                httpClient.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        Log.w(TAG, "GitHub API request failed with code: ${response.code}")
+                        return@withContext null
+                    }
+
+                    val body = response.body?.string() ?: return@withContext null
+                    if (includePrereleases) {
+                        val releases = JSONArray(body)
+                        (0 until releases.length())
+                            .map { releases.getJSONObject(it) }
+                            .firstOrNull { !it.optBoolean("draft", false) }
+                    } else {
+                        JSONObject(body).takeUnless { it.optBoolean("prerelease", false) }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error fetching GitHub release", e)
+                null
+            }
+        }
+
+    /**
      * Fetches the latest public release details and every commit listed in it.
      *
      * The release workflow writes the body as one bullet per commit: the short
@@ -92,20 +134,11 @@ object UpdateUtil {
      * `releases/{id}/commits` endpoint on GitHub, which is why an earlier version
      * of this request always came back empty.
      */
-    suspend fun fetchLatestReleaseMetadata(): GitHubReleaseMetadata? = withContext(Dispatchers.IO) {
+    suspend fun fetchLatestReleaseMetadata(
+        includePrereleases: Boolean = false
+    ): GitHubReleaseMetadata? = withContext(Dispatchers.IO) {
         try {
-            val releaseRequest = Request.Builder()
-                .url("https://api.github.com/repos/kiduyu-klaus/KiduyuTv_final/releases/latest")
-                .header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "KiduyuTV-Android")
-                .build()
-
-            val release = httpClient.newCall(releaseRequest).execute().use { response ->
-                if (!response.isSuccessful) return@withContext null
-                JSONObject(response.body?.string() ?: return@withContext null)
-            }
-            if (release.optBoolean("prerelease", false)) return@withContext null
-
+            val release = fetchChannelRelease(includePrereleases) ?: return@withContext null
             val (prose, commits) = parseReleaseBody(release.optString("body", ""))
 
             GitHubReleaseMetadata(
@@ -164,33 +197,14 @@ object UpdateUtil {
      * Fetches the latest release version from GitHub Releases API using OkHttpClient.
      * Returns the tag_name from the latest release (e.g., "1.1.76" from "v1.1.76").
      */
-    suspend fun fetchLatestGitHubReleaseVersion(): String? = withContext(Dispatchers.IO) {
-        val githubVersion = try {
-            val request = Request.Builder()
-                .url("https://api.github.com/repos/kiduyu-klaus/KiduyuTv_final/releases/latest")
-                .header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "KiduyuTV-Android")
-                .build()
-
-            httpClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    Log.w(TAG, "GitHub API request failed with code: ${response.code}")
-                    return@withContext null
-                }
-
-                val jsonString = response.body?.string() ?: return@withContext null
-                val release = JSONObject(jsonString)
-                if (release.optBoolean("prerelease", false)) return@withContext null
-
-                release.optString("tag_name", null)
-                    ?.removePrefix("v")
-                    ?.trim()
-                    ?.takeIf { it.isNotBlank() }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error fetching GitHub release version", e)
-            null
-        }
+    suspend fun fetchLatestGitHubReleaseVersion(
+        includePrereleases: Boolean = false
+    ): String? = withContext(Dispatchers.IO) {
+        val githubVersion = fetchChannelRelease(includePrereleases)
+            ?.optString("tag_name", null)
+            ?.removePrefix("v")
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
 
         githubVersion ?: fetchLatestTransportRelease()?.optString("tagName", null)
             ?.removePrefix("v")
@@ -530,7 +544,10 @@ object UpdateUtil {
      * - TV: KiduyuTV-tv-release-X.X.X-buildYYY-arm64-v8a.apk
      * - Phone: KiduyuTV-phone-release-X.X.X-buildYYY-arm64-v8a.apk
      */
-    suspend fun fetchBestApkInfo(context: Context): ApkInfo? = withContext(Dispatchers.IO) {
+    suspend fun fetchBestApkInfo(
+        context: Context,
+        includePrereleases: Boolean = false
+    ): ApkInfo? = withContext(Dispatchers.IO) {
         try {
             val appType = getInstalledAppType(context)
             val supportedAbis = getSupportedReleaseAbis()
@@ -562,8 +579,8 @@ object UpdateUtil {
                 for (i in 0 until releases.length()) {
                     val release = releases.getJSONObject(i)
                     
-                    // Skip prereleases
-                    if (release.optBoolean("prerelease", false)) continue
+                    // Pre-releases only reach the beta channel.
+                    if (!includePrereleases && release.optBoolean("prerelease", false)) continue
 
                     val assets = release.getJSONArray("assets")
                     var bestApkInfoForRelease: ApkInfo? = null
@@ -646,9 +663,12 @@ object UpdateUtil {
     /**
      * Fallback lookup for devices whose generated flavor or ABI list cannot be
      * matched by [fetchBestApkInfo]. It uses the runtime device type and the
-     * latest non-prerelease release, then selects a matching asset URL.
+     * latest release for the channel, then selects a matching asset URL.
      */
-    suspend fun fetchLatestReleaseApkInfoFallback(context: Context): ApkInfo? = withContext(Dispatchers.IO) {
+    suspend fun fetchLatestReleaseApkInfoFallback(
+        context: Context,
+        includePrereleases: Boolean = false
+    ): ApkInfo? = withContext(Dispatchers.IO) {
         try {
             val deviceType = getDeviceType(context)
             val supportedAbis = Build.SUPPORTED_ABIS
@@ -666,54 +686,40 @@ object UpdateUtil {
                 return@withContext null
             }
 
-            val request = Request.Builder()
-                .url("https://api.github.com/repos/kiduyu-klaus/KiduyuTv_final/releases/latest")
-                .header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "KiduyuTV-Android")
-                .build()
+            val release = fetchChannelRelease(includePrereleases) ?: return@withContext null
+            val releaseVersion = release.optString("tag_name", "").removePrefix("v").trim()
+            val assets = release.optJSONArray("assets") ?: return@withContext null
 
-            httpClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    Log.w(TAG, "Fallback GitHub release request failed with code: ${response.code}")
-                    return@withContext null
+            for (abi in supportedAbis) {
+                for (index in 0 until assets.length()) {
+                    val asset = assets.optJSONObject(index) ?: continue
+                    val name = asset.optString("name", "")
+                    val lowerName = name.lowercase(Locale.ROOT)
+                    if (!lowerName.endsWith(".apk") ||
+                        lowerName.contains("debug") ||
+                        !lowerName.contains("release") ||
+                        !lowerName.contains("kiduyutv-$deviceType-") ||
+                        !lowerName.endsWith("-$abi.apk")
+                    ) continue
+
+                    val url = asset.optString("browser_download_url", "").takeIf { it.isNotBlank() }
+                        ?: continue
+                    val result = ApkInfo(
+                        url = url,
+                        fileName = name,
+                        // The GitHub release tag is authoritative. APK filenames
+                        // can lag behind the tag when assets are replaced.
+                        version = releaseVersion.ifBlank { extractVersionFromApkName(name).orEmpty() },
+                        buildNumber = extractBuildNumber(name),
+                        sizeBytes = asset.optLong("size", -1L)
+                    )
+                    Log.i(TAG, "Fallback selected GitHub APK: ${result.fileName} for $deviceType/$abi")
+                    return@withContext result
                 }
-
-                val release = JSONObject(response.body?.string() ?: return@withContext null)
-                if (release.optBoolean("prerelease", false)) return@withContext null
-                val releaseVersion = release.optString("tag_name", "").removePrefix("v").trim()
-                val assets = release.optJSONArray("assets") ?: return@withContext null
-
-                for (abi in supportedAbis) {
-                    for (index in 0 until assets.length()) {
-                        val asset = assets.optJSONObject(index) ?: continue
-                        val name = asset.optString("name", "")
-                        val lowerName = name.lowercase(Locale.ROOT)
-                        if (!lowerName.endsWith(".apk") ||
-                            lowerName.contains("debug") ||
-                            !lowerName.contains("release") ||
-                            !lowerName.contains("kiduyutv-$deviceType-") ||
-                            !lowerName.endsWith("-$abi.apk")
-                        ) continue
-
-                        val url = asset.optString("browser_download_url", "").takeIf { it.isNotBlank() }
-                            ?: continue
-                        val result = ApkInfo(
-                            url = url,
-                            fileName = name,
-                            // The GitHub release tag is authoritative. APK filenames
-                            // can lag behind the tag when assets are replaced.
-                            version = releaseVersion.ifBlank { extractVersionFromApkName(name).orEmpty() },
-                            buildNumber = extractBuildNumber(name),
-                            sizeBytes = asset.optLong("size", -1L)
-                        )
-                        Log.i(TAG, "Fallback selected GitHub APK: ${result.fileName} for $deviceType/$abi")
-                        return@withContext result
-                    }
-                }
-
-                Log.w(TAG, "No fallback GitHub APK matched $deviceType/${supportedAbis.joinToString()}")
-                null
             }
+
+            Log.w(TAG, "No fallback GitHub APK matched $deviceType/${supportedAbis.joinToString()}")
+            null
         } catch (e: Exception) {
             Log.e(TAG, "Error fetching fallback GitHub APK", e)
             null
@@ -724,15 +730,17 @@ object UpdateUtil {
      * Legacy method for backward compatibility.
      * Fetches the best APK URL from GitHub releases based on device type.
      */
-    suspend fun fetchBestApkUrl(context: Context): String? {
-        return fetchBestApkInfo(context)?.url
+    suspend fun fetchBestApkUrl(context: Context, includePrereleases: Boolean = false): String? {
+        return fetchBestApkInfo(context, includePrereleases)?.url
     }
 
     /**
      * Legacy method for backward compatibility.
      * Fetches the latest APK URL without device-specific filtering.
      */
-    suspend fun fetchLatestApkUrl(): String? = withContext(Dispatchers.IO) {
+    suspend fun fetchLatestApkUrl(
+        includePrereleases: Boolean = false
+    ): String? = withContext(Dispatchers.IO) {
         try {
             val request = Request.Builder()
                 .url(GITHUB_RELEASES_API_URL)
@@ -751,7 +759,7 @@ object UpdateUtil {
 
                 for (i in 0 until releases.length()) {
                     val release = releases.getJSONObject(i)
-                    if (release.optBoolean("prerelease", false)) continue
+                    if (!includePrereleases && release.optBoolean("prerelease", false)) continue
 
                     val assets = release.getJSONArray("assets")
                     for (j in 0 until assets.length()) {

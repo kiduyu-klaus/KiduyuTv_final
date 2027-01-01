@@ -42,6 +42,16 @@ class SettingsManager(context: Context) {
         return preferences.getString(KEY_DEFAULT_PROVIDER, AUTO) ?: AUTO
     }
 
+    /** Stores the release channel update checks read from: [CHANNEL_STABLE] or [CHANNEL_BETA]. */
+    fun saveUpdateChannel(channel: String) {
+        preferences.edit().putString(KEY_UPDATE_CHANNEL, channel).apply()
+    }
+
+    /** Returns the saved release channel, defaulting to [CHANNEL_STABLE]. */
+    fun getUpdateChannel(): String {
+        return preferences.getString(KEY_UPDATE_CHANNEL, CHANNEL_STABLE) ?: CHANNEL_STABLE
+    }
+
     fun saveDefaultDirectStreamProvider(provider: String) {
         preferences.edit().putString(KEY_DEFAULT_DIRECT_STREAM_PROVIDER, provider).apply()
     }
@@ -216,8 +226,15 @@ class SettingsManager(context: Context) {
     }
 
     companion object {
+        /** Release channel: only full releases reach update checks. */
+        const val CHANNEL_STABLE = "stable"
+
+        /** Release channel: pre-releases are offered too. */
+        const val CHANNEL_BETA = "beta"
+
         private const val PREFS_NAME = "app_settings"
         private const val KEY_DEFAULT_PROVIDER = "default_provider"
+        private const val KEY_UPDATE_CHANNEL = "update_channel"
         private const val KEY_DEFAULT_DIRECT_STREAM_PROVIDER = "default_direct_stream_provider"
         private const val KEY_DIRECT_STREAM_PLAYER = "direct_stream_player"
         private const val KEY_DIRECT_STREAM_OPEN_CYCLE = "direct_stream_open_cycle"

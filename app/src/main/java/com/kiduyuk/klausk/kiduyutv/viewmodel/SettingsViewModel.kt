@@ -113,7 +113,8 @@ class SettingsViewModel : ViewModel() {
                     defaultProvider = settingsManager.getDefaultProvider(),
                     defaultDirectStreamProvider = settingsManager.getDefaultDirectStreamProvider(),
                     directStreamPlayer = settingsManager.getDirectStreamPlayer(),
-                    directStreamEndpoint = settingsManager.getDirectStreamEndpoint()
+                    directStreamEndpoint = settingsManager.getDirectStreamEndpoint(),
+                    updateChannel = settingsManager.getUpdateChannel()
                 )
             }
 
@@ -134,7 +135,8 @@ class SettingsViewModel : ViewModel() {
      */
     private suspend fun loadLatestRelease() {
         _uiState.update { it.copy(isReleaseLoading = true) }
-        val metadata = UpdateUtil.fetchLatestReleaseMetadata()
+        val includePrereleases = _uiState.value.updateChannel == SettingsManager.CHANNEL_BETA
+        val metadata = UpdateUtil.fetchLatestReleaseMetadata(includePrereleases)
         _uiState.update { state ->
             if (metadata == null) {
                 state.copy(isReleaseLoading = false)
@@ -162,6 +164,27 @@ class SettingsViewModel : ViewModel() {
                 metadata.commits.forEach { appendLine("• ${it.message}") }
             }
         }
+
+    /**
+     * Switches the release channel. The previous channel's verdict no longer
+     * applies, so it is cleared and the release notes are fetched again.
+     */
+    fun setUpdateChannel(context: Context, channel: String) {
+        if (channel != SettingsManager.CHANNEL_BETA && channel != SettingsManager.CHANNEL_STABLE) return
+        SettingsManager(context).saveUpdateChannel(channel)
+        _uiState.update {
+            it.copy(
+                updateChannel = channel,
+                updateCheckResult = null,
+                updateAvailable = false,
+                latestVersion = null,
+                releaseMetadata = null,
+                releaseTitle = null,
+                releaseNotes = null
+            )
+        }
+        refreshWhatsNew()
+    }
 
     /** Persist the provider used for direct-stream extraction. */
     fun setDefaultDirectStreamProvider(context: Context, provider: String) {
@@ -659,7 +682,9 @@ class SettingsViewModel : ViewModel() {
             try {
                 // Read the published GitHub latest-release tag directly.
                 // Do not use Firebase or the legacy VERSION file for update checks.
-                val remoteVersion = UpdateUtil.fetchLatestGitHubReleaseVersion()
+                val includePrereleases =
+                    _uiState.value.updateChannel == SettingsManager.CHANNEL_BETA
+                val remoteVersion = UpdateUtil.fetchLatestGitHubReleaseVersion(includePrereleases)
 
                 val localVersionName = BuildConfig.VERSION_NAME
                 Log.i("SettingsViewModel", "Remote version: $remoteVersion, Local version: $localVersionName")
@@ -710,8 +735,10 @@ class SettingsViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 // Get device-specific APK info (same as SplashActivity)
-                val apkInfo = UpdateUtil.fetchBestApkInfo(context)
-                    ?: UpdateUtil.fetchLatestReleaseApkInfoFallback(context)
+                val includePrereleases =
+                    _uiState.value.updateChannel == SettingsManager.CHANNEL_BETA
+                val apkInfo = UpdateUtil.fetchBestApkInfo(context, includePrereleases)
+                    ?: UpdateUtil.fetchLatestReleaseApkInfoFallback(context, includePrereleases)
                     ?: UpdateUtil.fetchLatestTransportApkInfo(context)
                 if (apkInfo != null) {
                     // Check for existing cached APK before downloading (same as SplashActivity)
@@ -819,7 +846,8 @@ data class SettingsUiState(
     val directStreamPlayer: String = com.kiduyuk.klausk.kiduyutv.util.SettingsManager.PLAYER_EXOPLAYER,
     // Direct-stream backend preference
     val directStreamEndpoint: String = "",
-    // Update check states
+    // Update channel and check states
+    val updateChannel: String = com.kiduyuk.klausk.kiduyutv.util.SettingsManager.CHANNEL_STABLE,
     val isCheckingForUpdates: Boolean = false,
     val updateCheckResult: String? = null,
     val updateAvailable: Boolean = false,
