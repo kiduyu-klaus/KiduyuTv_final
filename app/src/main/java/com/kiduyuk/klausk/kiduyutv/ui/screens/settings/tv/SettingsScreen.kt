@@ -1193,8 +1193,8 @@ private fun AppVersionContent(
     onShowReleaseDetails: () -> Unit,
     onCheckForUpdatesClick: () -> Unit,
     onDownloadUpdateClick: () -> Unit,
-    updateChannel: String,
-    onUpdateChannelClick: () -> Unit,
+    updateChannel: String = SettingsManager.CHANNEL_STABLE,
+    onUpdateChannelClick: () -> Unit = {},
     onLicensesClick: () -> Unit = {}
 ) {
     Column(
