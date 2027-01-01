@@ -730,4 +730,36 @@
     <string name="language_arabic">Arabic</string>
     <string name="language_zulu">Zulu</string>
     <string name="language_indonesian">Indonesian</string>
+
+    <!-- Licenses & Attribution -->
+    <string name="licenses_title">Licenses &amp; Attribution</string>
+    <string name="licenses_back">Back</string>
+    <string name="licenses_open_link">Open link</string>
+    <string name="licenses_section_app_license">App License</string>
+    <string name="licenses_section_data_services">Data &amp; Services</string>
+    <string name="licenses_section_playback">Playback License</string>
+    <string name="licenses_entry_title">Licenses &amp; attribution</string>
+    <string name="licenses_entry_subtitle">App license, data sources and open-source notices</string>
+    <string name="licenses_app_license_body">Source code and license terms are available in the project repository. KiduyuTV is proprietary software: all rights reserved, with no license granted for reuse, modification or redistribution without prior written permission.</string>
+    <string name="licenses_tmdb_body">KiduyuTV uses the TMDB API for movie and TV metadata, artwork, trailers, cast, collections and recommendations. IMDb and TVDB identifiers are read from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <string name="licenses_trakt_body">KiduyuTV connects to Trakt for account authentication, watched history, progress sync, library data, ratings, lists and comments. KiduyuTV is not affiliated with or endorsed by Trakt.</string>
+    <string name="licenses_opensubtitles_body">KiduyuTV uses the OpenSubtitles API to search for and download subtitles for the title you are watching. Signing in to OpenSubtitles is optional.</string>
+    <string name="licenses_subdl_body">KiduyuTV uses the SubDL API as a second subtitle source when OpenSubtitles has no matching release.</string>
+    <string name="licenses_firebase_body">Firebase provides optional account sign-in, the synced channel and profile database, and anonymous usage analytics.</string>
+    <string name="licenses_github_body">Update checks and release downloads use the GitHub API. Community playlist indexes are fetched from GitHub repositories.</string>
+    <string name="licenses_world_iptv_body">Live TV country playlists come from the community world_ip_tv repository. KiduyuTV does not operate or verify those streams.</string>
+    <string name="licenses_country_flags_title">Country flags</string>
+    <string name="licenses_country_flags_body">Country flag images are the country-flags set by Hampus Borgos, delivered through jsDelivr and used under the MIT license.</string>
+    <string name="licenses_easylist_body">The built-in ad and tracker blocker uses the EasyList, EasyPrivacy and Fanboy Annoyance filter lists, maintained by their respective communities.</string>
+    <string name="licenses_stream_sources_title">Third-party stream sources</string>
+    <string name="licenses_stream_sources_body">Playback links are resolved from third-party stream providers and embedded players that you select. KiduyuTV does not host, store or control that content, and each provider applies its own terms.</string>
+    <string name="licenses_unity_ads_body">Unity Ads serves banner, interstitial and rewarded ads. It may collect device and advertising identifiers to select and measure ads.</string>
+    <string name="licenses_admob_body">Google AdMob serves banner, app-open, interstitial and rewarded ads. Google’s advertising policies govern the data it collects.</string>
+    <string name="licenses_startio_body">Start.io serves fallback banner and interstitial ads when the primary networks have no inventory.</string>
+    <string name="licenses_inmobi_body">InMobi serves fallback banner, interstitial and rewarded ads.</string>
+    <string name="licenses_wortise_body">Wortise ships as an advertising network but is inactive in the current app configuration.</string>
+    <string name="licenses_media3_body">Playback uses AndroidX Media3 ExoPlayer, licensed under the Apache License, Version 2.0.</string>
+    <string name="licenses_compose_body">The interface is built with Jetpack Compose and AndroidX libraries, licensed under the Apache License, Version 2.0.</string>
+    <string name="licenses_kotlin_body">Written in Kotlin, licensed under the Apache License, Version 2.0.</string>
+    <string name="licenses_networking_body">Networking uses OkHttp, Retrofit and Gson; image loading uses Coil. All are licensed under the Apache License, Version 2.0.</string>
 </resources>

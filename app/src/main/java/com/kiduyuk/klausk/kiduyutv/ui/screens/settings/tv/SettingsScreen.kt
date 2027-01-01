@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
@@ -156,11 +157,13 @@ private fun String.displayDirectStreamCategory(): String = when (lowercase()) {
  *
  * @param onBackClick Callback when the back button is clicked.
  * @param onNavigateToTraktProfile Callback to navigate to Trakt profile screen.
+ * @param onNavigateToLicenses Callback to navigate to the licences and attribution screen.
  */
 @Composable
 fun SettingsScreen( 
     onBackClick: () -> Unit,
     onNavigateToTraktProfile: () -> Unit = {},
+    onNavigateToLicenses: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(),
     logcatViewModel: LogcatViewModel = viewModel()
 ) {
@@ -508,7 +511,8 @@ fun SettingsScreen(
                         onRefreshWhatsNewClick = { viewModel.refreshWhatsNew() },
                         onShowReleaseDetails = { showReleaseDetails = true },
                         onCheckForUpdatesClick = { viewModel.checkForUpdates(context) },
-                        onDownloadUpdateClick = { viewModel.downloadAndInstallUpdate(context) }
+                        onDownloadUpdateClick = { viewModel.downloadAndInstallUpdate(context) },
+                        onLicensesClick = onNavigateToLicenses
                     )
                 }
 
@@ -1068,7 +1072,8 @@ private fun AppVersionContent(
     onRefreshWhatsNewClick: () -> Unit,
     onShowReleaseDetails: () -> Unit,
     onCheckForUpdatesClick: () -> Unit,
-    onDownloadUpdateClick: () -> Unit
+    onDownloadUpdateClick: () -> Unit,
+    onLicensesClick: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -1394,6 +1399,63 @@ private fun AppVersionContent(
                         )
                     }
                 }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Licences and attributions, reachable from the updates section.
+        val licensesInteractionSource = remember { MutableInteractionSource() }
+        val licensesFocused by licensesInteractionSource.collectIsFocusedAsState()
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(if (licensesFocused) PrimaryRed.copy(alpha = 0.18f) else CardDark)
+                .border(
+                    width = if (licensesFocused) 2.dp else 0.dp,
+                    color = if (licensesFocused) PrimaryRed else Color.Transparent,
+                    shape = RoundedCornerShape(16.dp)
+                )
+                .clickable(
+                    interactionSource = licensesInteractionSource,
+                    indication = null,
+                    onClick = onLicensesClick
+                )
+                .focusable(interactionSource = licensesInteractionSource)
+                .padding(24.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Gavel,
+                    contentDescription = null,
+                    tint = if (licensesFocused) Color.White else PrimaryRed,
+                    modifier = Modifier.size(24.dp)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.licenses_entry_title),
+                        color = TextPrimary,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = stringResource(R.string.licenses_entry_subtitle),
+                        color = TextSecondary,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = TextTertiary,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
 

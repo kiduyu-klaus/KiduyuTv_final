@@ -47,6 +47,7 @@ import com.kiduyuk.klausk.kiduyutv.ui.screens.home.tv.LiveTvScreen
 import com.kiduyuk.klausk.kiduyutv.ui.screens.home.tv.MoviesScreen
 import com.kiduyuk.klausk.kiduyutv.ui.screens.home.tv.MyListScreen
 import com.kiduyuk.klausk.kiduyutv.ui.screens.home.tv.TvShowsScreen
+import com.kiduyuk.klausk.kiduyutv.ui.screens.licenses.LicensesScreen
 import com.kiduyuk.klausk.kiduyutv.ui.screens.search.tv.SearchScreen
 import com.kiduyuk.klausk.kiduyutv.ui.screens.settings.tv.SettingsScreen
 import com.kiduyuk.klausk.kiduyutv.ui.screens.settings.tv.TraktProfileScreen
@@ -554,7 +555,15 @@ fun NavGraph(
                 onBackClick = {
                     if (!navController.popBackStack()) onRootBack()
                 },
-                onNavigateToTraktProfile = { navController.navigate(Screen.TraktProfile.route) }
+                onNavigateToTraktProfile = { navController.navigate(Screen.TraktProfile.route) },
+                onNavigateToLicenses = { navController.navigate(Screen.Licenses.route) }
+            )
+        }
+
+        composable(Screen.Licenses.route) {
+            LicensesScreen(
+                onBackClick = { navController.popBackStack() },
+                isTv = true
             )
         }
 

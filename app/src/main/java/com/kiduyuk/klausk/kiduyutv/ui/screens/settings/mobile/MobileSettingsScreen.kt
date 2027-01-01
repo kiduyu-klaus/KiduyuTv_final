@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
@@ -187,6 +188,7 @@ fun MobileSettingsScreen(
     onBackClick: () -> Unit,
     onMyListClick: () -> Unit = {},
     onNavigateToTraktProfile: () -> Unit = {},
+    onNavigateToLicenses: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -1063,6 +1065,12 @@ fun MobileSettingsScreen(
                         progress = if (uiState.isDownloadingUpdate) uiState.downloadProgress / 100f else null
                     )
                 }
+                SettingsItem(
+                    icon = Icons.Default.Gavel,
+                    title = context.getString(R.string.licenses_entry_title),
+                    subtitle = context.getString(R.string.licenses_entry_subtitle),
+                    onClick = onNavigateToLicenses
+                )
             }
 
             Spacer(modifier = Modifier.height(32.dp))
