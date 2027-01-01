@@ -955,34 +955,41 @@ class MobileDirectStreamActivity : ComponentActivity() {
             String.format(Locale.ROOT, "%.1f s", milliseconds / 1000.0)
         }
 
+    /**
+     * Providers in the order the sheet shows them: fastest fastload average
+     * first, catalog order behind the ones with no timing. The "next server"
+     * button walks this same list, so it always means the row below the current
+     * one rather than an invisible catalog position.
+     */
+    private fun orderedProviderNames(): List<String> {
+        val loadTimes = screenState.serverLoadAverages
+        return providerNames.sortedBy { loadTimes[it.lowercase(Locale.ROOT)] ?: Long.MAX_VALUE }
+    }
+
     /** Rows for the server sheet: name, what this session saw, and how fast it answers. */
     private fun serverOptions(): List<PlayerServerOption> {
         val currentName = providerNames.getOrNull(providerIndex)
         val loadTimes = screenState.serverLoadAverages
-        // Fastest first. Providers the backend has no timing for keep their
-        // catalog order behind the ranked ones instead of jumping to the top.
-        return providerNames
-            .sortedBy { loadTimes[it.lowercase(Locale.ROOT)] ?: Long.MAX_VALUE }
-            .map { name ->
-                val isCurrent = activeStream != null &&
-                    currentName != null &&
-                    name.equals(currentName, ignoreCase = true)
-                val hadNoStreams = providersWithoutStreams.any { it.equals(name, ignoreCase = true) }
-                PlayerServerOption(
-                    name = name,
-                    label = displayServerName(name),
-                    detail = when {
-                        isCurrent -> "Playing now"
-                        failedProviders.any { it.equals(name, ignoreCase = true) } -> "Failed to play"
-                        hadNoStreams -> "No streams last time"
-                        else -> "Ready to load"
-                    },
-                    loadTime = loadTimes[name.lowercase(Locale.ROOT)]
-                        ?.let { "loads in ${formatLoadTime(it)}" }
-                        .orEmpty(),
-                    isCurrent = isCurrent
-                )
-            }
+        return orderedProviderNames().map { name ->
+            val isCurrent = activeStream != null &&
+                currentName != null &&
+                name.equals(currentName, ignoreCase = true)
+            val hadNoStreams = providersWithoutStreams.any { it.equals(name, ignoreCase = true) }
+            PlayerServerOption(
+                name = name,
+                label = displayServerName(name),
+                detail = when {
+                    isCurrent -> "Playing now"
+                    failedProviders.any { it.equals(name, ignoreCase = true) } -> "Failed to play"
+                    hadNoStreams -> "No streams last time"
+                    else -> "Ready to load"
+                },
+                loadTime = loadTimes[name.lowercase(Locale.ROOT)]
+                    ?.let { "loads in ${formatLoadTime(it)}" }
+                    .orEmpty(),
+                isCurrent = isCurrent
+            )
+        }
     }
 
     /**
@@ -1439,37 +1446,24 @@ class MobileDirectStreamActivity : ComponentActivity() {
 
     private fun showNoStreamsDialog() {
         if (isFinishing || isDestroyed || noStreamsDialog?.isShowing == true) return
-        val tryAllProviders = provider.key.isNotBlank()
         val providerMessage = providersWithoutStreams
             .takeIf { it.isNotEmpty() }
             ?.joinToString(", ")
             ?.let { getString(R.string.no_streams_provider_list, it) }
         val message = listOfNotNull(
-            getString(R.string.no_streams_dialog_message),
+            getString(R.string.no_streams_dialog_message_next_server),
             providerMessage
         ).joinToString("\n\n")
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.no_streams_dialog_title)
             .setMessage(message)
             .setCancelable(false)
-            .setPositiveButton(
-                if (tryAllProviders) {
-                    R.string.no_streams_try_all_providers
-                } else {
-                    R.string.no_streams_retry
-                }
-            ) { currentDialog, _ ->
+            .setPositiveButton(R.string.no_streams_next_server) { currentDialog, _ ->
                 currentDialog.dismiss()
-                if (tryAllProviders) provider = StreamCatalog.default
-                // The viewer asked for a fresh walk, so the servers this session
-                // already ruled out have to be back in the running.
-                failedProviders.clear()
-                providersWithoutStreams = emptyList()
-                loadStreams()
+                tryNextServer()
             }
-            .setNegativeButton(R.string.no_streams_exit) { currentDialog, _ ->
+            .setNegativeButton(R.string.close) { currentDialog, _ ->
                 currentDialog.dismiss()
-                finish()
             }
             .create()
         dialog.setOnShowListener {
@@ -1480,6 +1474,41 @@ class MobileDirectStreamActivity : ComponentActivity() {
         }
         noStreamsDialog = dialog
         dialog.show()
+    }
+
+    /**
+     * "Next server" in the no-streams dialog: try the row below the current one
+     * in the server sheet. Rows this session already ruled out are skipped, and
+     * the search wraps to the top once the bottom is exhausted, so a walk that
+     * began halfway down still offers the servers above it.
+     */
+    private fun tryNextServer() {
+        val next = nextServerInSheetOrder()
+        val index = next?.let { name ->
+            providerNames.indexOfFirst { it.equals(name, ignoreCase = true) }.takeIf { it >= 0 }
+        }
+        if (next == null || index == null) {
+            Log.w("MobileDirectStream", "No untried server left after #${providerIndex + 1}")
+            Toast.makeText(
+                this,
+                getString(R.string.mobiledirectstream_activity_every_other_server_has_failed_too),
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+        Log.i("MobileDirectStream", "Next server from the no-streams dialog: $next")
+        loadStreams(index)
+    }
+
+    /** First server this session has not ruled out, starting below the current one. */
+    private fun nextServerInSheetOrder(): String? {
+        val ordered = orderedProviderNames()
+        if (ordered.isEmpty()) return null
+        val current = providerNames.getOrNull(providerIndex)
+        val start = ordered.indexOfFirst { it.equals(current, ignoreCase = true) }
+        val below = if (start >= 0) ordered.drop(start + 1) else ordered
+        val above = if (start >= 0) ordered.take(start) else emptyList()
+        return (below + above).firstOrNull { !isProviderRuledOut(it) }
     }
 
     private fun showPlaybackErrorDialog(errorMessage: String) {
