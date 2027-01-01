@@ -208,7 +208,7 @@ internal fun SeasonEpisodesSheet(
             ) {
                 Box(
                     modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
+                        .align(Alignment.TopCenter)
                         .padding(top = 14.dp)
                         .width(40.dp)
                         .height(5.dp)
