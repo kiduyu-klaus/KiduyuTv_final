@@ -26,6 +26,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,14 +89,12 @@ internal enum class MobileGlyph(val path: String, val filled: Boolean = false) {
     Live("M3 7h18v13H3zM8 3l4 4 4-4M10 11l5 3-5 3z"),
     Tv("M3 4h18v13H3zM8 21h8"),
     List("M4 6h12M4 11h12M4 16h7M16 14l5 3-5 3z"),
-    Gear("M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"),
     Back("M19 12H5M12 19l-7-7 7-7"),
     Plus("M12 5v14M5 12h14"),
     Check("M5 13l4 4L19 7"),
     Play("M7 4l13 8-13 8z", filled = true),
     InfoDisc("M12 2a10 10 0 100 20 10 10 0 000-20z", filled = true),
-    InfoMark("M12 11v6M12 7v.01"),
-    Search("M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4")
+    InfoMark("M12 11v6M12 7v.01")
 }
 
 @Composable
@@ -205,10 +206,10 @@ internal fun MobileScreenHeader(
                 modifier = Modifier.weight(1f)
             )
             if (onSearch != null) {
-                MobileRoundButton(MobileGlyph.Search, onSearch)
+                MobileRoundButton(Icons.Outlined.Search, onSearch)
             }
             if (onSettings != null) {
-                MobileRoundButton(MobileGlyph.Gear, onSettings)
+                MobileRoundButton(Icons.Outlined.Settings, onSettings)
             }
         }
     }
@@ -279,6 +280,32 @@ internal fun MobileRoundButton(
         contentAlignment = Alignment.Center
     ) {
         MobileGlyphIcon(glyph, tint)
+    }
+}
+
+/** Same button carrying a Material icon, for the actions Material draws better. */
+@Composable
+internal fun MobileRoundButton(
+    icon: ImageVector,
+    onClick: () -> Unit,
+    tint: Color = MobileColors.Text,
+    background: Color = MobileColors.Surface1,
+    iconSize: Dp = 22.dp
+) {
+    Box(
+        modifier = Modifier
+            .size(42.dp)
+            .clip(CircleShape)
+            .background(background)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(iconSize)
+        )
     }
 }
 

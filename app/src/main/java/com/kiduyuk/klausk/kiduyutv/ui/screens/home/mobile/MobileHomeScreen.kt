@@ -32,6 +32,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -783,8 +788,8 @@ private fun MobileHomeHeader(
                 maxLines = 1,
                 modifier = Modifier.weight(1f)
             )
-            HeaderRoundButton(MobileGlyph.Search, solid, onSearchClick)
-            HeaderRoundButton(MobileGlyph.Gear, solid, onSettingsClick)
+            HeaderRoundButton(Icons.Outlined.Search, solid, onSearchClick)
+            HeaderRoundButton(Icons.Outlined.Settings, solid, onSettingsClick)
         }
 
         Row(
@@ -829,7 +834,7 @@ private fun MobileHomeHeader(
 }
 
 @Composable
-private fun HeaderRoundButton(glyph: MobileGlyph, solid: Boolean, onClick: () -> Unit) {
+private fun HeaderRoundButton(icon: ImageVector, solid: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(44.dp)
@@ -838,10 +843,11 @@ private fun HeaderRoundButton(glyph: MobileGlyph, solid: Boolean, onClick: () ->
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        MobileGlyphIcon(
-            glyph = glyph,
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
             tint = if (solid) MobileColors.Text else Color.White,
-            size = 20.dp
+            modifier = Modifier.size(22.dp)
         )
     }
 }
