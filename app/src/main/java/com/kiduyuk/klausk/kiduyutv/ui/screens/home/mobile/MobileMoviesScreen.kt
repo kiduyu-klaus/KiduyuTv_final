@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateTopPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -266,14 +270,18 @@ fun MobileMoviesScreen(
             }
         }
 
-        MobileScreenHeader(
-            title = stringResource(R.string.movies),
-            onSettings = { onNavigate(Screen.Settings.route) },
-            background = headerBackground,
+        Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .statusBarsPadding()
-        )
+                .fillMaxWidth()
+                .background(headerBackground)
+        ) {
+            MobileScreenHeader(
+                title = stringResource(R.string.movies),
+                onSettings = { onNavigate(Screen.Settings.route) },
+                modifier = Modifier.statusBarsPadding()
+            )
+        }
     }
 }
 
@@ -295,10 +303,12 @@ private fun MoviesHero(
     onPlay: () -> Unit,
     onInfo: () -> Unit
 ) {
+    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(420.dp)
+            .height(420.dp + topInset)
     ) {
         val artwork = backdropUrl(movie?.backdropPath) ?: posterUrl(movie?.posterPath)
         if (artwork != null) {

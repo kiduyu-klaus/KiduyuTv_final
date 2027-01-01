@@ -142,6 +142,10 @@ tag, updates the changelog and deploys Pages. Version comes from `VERSION`.
   pill (`posterGradient` / `shotGradient`), never a flat grey box.
 - Grids are three columns everywhere, tablets included: `mobileGridColumns`
   is intentionally constant.
+- Heroes sit under the status bar: the movies hero and the detail backdrop
+  add `WindowInsets.statusBars` height themselves and the header is a
+  transparent overlay until the list scrolls (mock-up behaviour), so
+  never add `statusBarsPadding()` to the image box, only to its content.
 - Search: the bar is part of the Movies / See all / Genres headers and submits
   to `Screen.MobileSearch.createRoute(query)`. The existing search screen does
   the work; only the entry point moved out of the header icon.
