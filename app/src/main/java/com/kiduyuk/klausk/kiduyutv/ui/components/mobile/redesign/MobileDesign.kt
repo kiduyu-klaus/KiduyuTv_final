@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -168,32 +169,34 @@ internal fun MobileScreenHeader(
     background: Color = Color.Transparent,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(background)
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        if (onBack != null) {
-            MobileRoundButton(MobileGlyph.Back, onBack)
-        }
-        Text(
-            text = title,
-            color = MobileColors.Text,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.4).sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        if (onSearch != null) {
-            MobileRoundButton(MobileGlyph.Search, onSearch)
-        }
-        if (onSettings != null) {
-            MobileRoundButton(MobileGlyph.Gear, onSettings)
+    Column(modifier = modifier.fillMaxWidth().background(background)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (onBack != null) {
+                MobileRoundButton(MobileGlyph.Back, onBack)
+            }
+            Text(
+                text = title,
+                color = MobileColors.Text,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.4).sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            if (onSearch != null) {
+                MobileRoundButton(MobileGlyph.Search, onSearch)
+            }
+            if (onSettings != null) {
+                MobileRoundButton(MobileGlyph.Gear, onSettings)
+            }
         }
     }
 }
@@ -208,6 +211,7 @@ internal fun MobileSubHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .statusBarsPadding()
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)

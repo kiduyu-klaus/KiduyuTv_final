@@ -269,18 +269,12 @@ fun MobileMoviesScreen(
             }
         }
 
-        Column(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .background(headerBackground)
-        ) {
-            MobileScreenHeader(
-                title = stringResource(R.string.movies),
-                onSettings = { onNavigate(Screen.Settings.route) },
-                modifier = Modifier.statusBarsPadding()
-            )
-        }
+        MobileScreenHeader(
+            title = stringResource(R.string.movies),
+            onSettings = { onNavigate(Screen.Settings.route) },
+            background = headerBackground,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
     }
 }
 
