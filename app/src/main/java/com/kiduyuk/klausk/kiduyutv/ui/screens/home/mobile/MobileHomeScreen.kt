@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -42,7 +41,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,7 +68,6 @@ import com.kiduyuk.klausk.kiduyutv.data.repository.MyListManager
 import com.kiduyuk.klausk.kiduyutv.ui.components.FeedBannerAd
 import com.kiduyuk.klausk.kiduyutv.ui.components.HeroCarouselItem
 import com.kiduyuk.klausk.kiduyutv.ui.components.buildHeroCarouselItems
-import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileCollectionTile
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileColors
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileGlyph
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.redesign.MobileGlyphIcon
@@ -91,7 +88,6 @@ import com.kiduyuk.klausk.kiduyutv.viewmodel.HomeViewModel
 import com.kiduyuk.klausk.kiduyutv.viewmodel.MyListItem
 import com.kiduyuk.klausk.kiduyutv.viewmodel.NetworkItem
 import com.kiduyuk.klausk.kiduyutv.viewmodel.StreamLinksViewModel
-import kotlinx.coroutines.launch
 
 @Composable
 fun MobileHomeScreen(
@@ -158,7 +154,6 @@ fun MobileHomeScreen(
     }
 
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
     var chip by remember { mutableStateOf(HomeChip.ForYou) }
     val headerSolid by remember {
         derivedStateOf {
@@ -366,19 +361,6 @@ fun MobileHomeScreen(
 
                         is HomeSection.TopTen -> item(key = "top10") {
                             MobileTopTenRow(items = section.items, onItemClick = onItemClick)
-                        }
-
-                        is HomeSection.Collections -> item(key = "collections") {
-                            MobileCollectionsGrid(
-                                onExplore = { railTitle ->
-                                    val target = sections.indexOfFirst {
-                                        it is HomeSection.Rail && it.rail.title == railTitle
-                                    }
-                                    if (target >= 0) {
-                                        scope.launch { listState.animateScrollToItem(target + 1) }
-                                    }
-                                }
-                            )
                         }
                     }
                 }
@@ -714,11 +696,6 @@ private sealed interface HomeSection {
     data class TopTen(val items: List<Any>) : HomeSection {
         override fun visibleFor(chip: HomeChip): Boolean = chip == HomeChip.ForYou
     }
-
-    data object Collections : HomeSection {
-        override fun visibleFor(chip: HomeChip): Boolean =
-            chip == HomeChip.ForYou || chip == HomeChip.Collections
-    }
 }
 
 /** The curated rows, in the order the mock-up stacks them. */
@@ -739,7 +716,6 @@ private fun homeSections(state: HomeUiState): List<HomeSection> = buildList {
     add(HomeSection.Rail(HomeRailSpec("Trending TV Shows", "trending_tv", setOf(HomeGroup.TV), state.trendingTvShows)))
     add(HomeSection.Rail(HomeRailSpec("Popular Networks", "networks", emptySet(), state.popularNetworks)))
     add(HomeSection.Rail(HomeRailSpec("Production Companies", "companies", emptySet(), state.popularCompanies)))
-    add(HomeSection.Collections)
     add(HomeSection.Rail(HomeRailSpec("Popular Movies", "trending_movies", setOf(HomeGroup.MOVIES), state.trendingMovies)))
     add(HomeSection.Ad("ad-two"))
     add(HomeSection.Rail(HomeRailSpec("Movies Trending This Week", "latest_movies", setOf(HomeGroup.MOVIES), state.trendingMoviesThisWeek)))
@@ -890,45 +866,6 @@ private fun MobileTopTenRow(items: List<Any>, onItemClick: (Any) -> Unit) {
         }
     }
 }
-
-/** Two-column grid of collection shortcuts; each one jumps to its row. */
-@Composable
-private fun MobileCollectionsGrid(onExplore: (String) -> Unit) {
-    Column(modifier = Modifier.padding(top = 6.dp)) {
-        MobileRailHeader(title = "Collections")
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            HOME_COLLECTIONS.chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { (label, railTitle) ->
-                        MobileCollectionTile(
-                            name = label,
-                            onClick = { onExplore(railTitle) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    if (pair.size == 1) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-    }
-}
-
-private val HOME_COLLECTIONS = listOf(
-    "Marvel Cinematic Universe" to "Marvel Cinematic Universe",
-    "Harry Potter" to "Harry Potter Collection",
-    "James Bond" to "James Bond Collection",
-    "Pirates of the Caribbean" to "Pirates of the Caribbean",
-    "Time Travel Movies" to "Time Travel Movies",
-    "Time Travel TV Shows" to "Time Travel TV Shows",
-    "Doctor Who Specials" to "Doctor Who Specials"
-)
 
 private fun Any.rating(): Double = when (this) {
     is Movie -> voteAverage

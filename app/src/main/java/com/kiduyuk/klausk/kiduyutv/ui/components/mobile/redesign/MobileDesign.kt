@@ -614,37 +614,6 @@ internal fun MobileRankedCard(
     }
 }
 
-/** Collection tile of the two-column grid: tinted slab with the name and a link line. */
-@Composable
-internal fun MobileCollectionTile(
-    name: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .height(92.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(posterGradient(name))
-            .clickable(onClick = onClick)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.Bottom
-    ) {
-        Text(
-            text = name,
-            color = MobileColors.Text,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = "Explore →",
-            color = Color(0xFFDDDDDD),
-            fontSize = 12.sp
-        )
-    }
-}
 
 /** Rail cell of the home rows: 118dp wide, poster plus optional caption. */
 @Composable
