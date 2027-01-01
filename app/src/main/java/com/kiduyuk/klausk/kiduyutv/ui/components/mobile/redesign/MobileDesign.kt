@@ -73,6 +73,7 @@ internal object MobileColors {
     val Gold = Color(0xFFFFBD31)
     val RatingPill = Color(0xB3000000)
     val NavIndicator = Color(0x2BE50914)
+    val Tint = Color(0xFF5C1A1E)
     val GlassLight = Color(0x4DFFFFFF)
     val GlassDark = Color(0x55000000)
     val PlayMark = Color(0xFF333333)
