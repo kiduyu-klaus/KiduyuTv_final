@@ -110,6 +110,7 @@ import com.kiduyuk.klausk.kiduyutv.BuildConfig
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.data.model.StreamProviderManager
 import com.kiduyuk.klausk.kiduyutv.data.repository.MyListManager
+import com.kiduyuk.klausk.kiduyutv.ui.components.ReleaseDetailsDialog
 import com.kiduyuk.klausk.kiduyutv.ui.components.StartAppNativeAdView
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.findActivity
 import com.kiduyuk.klausk.kiduyutv.ui.components.mobile.rememberPhoneInterstitialBackClick
@@ -1035,14 +1036,16 @@ fun MobileSettingsScreen(
 
             // ── Updates Section ────────────────────────────────────────────────
             SettingsGroup(title = context.getString(R.string.mobilesettings_screen_updates)) {
-                if (uiState.releaseTitle != null) {
-                    SettingsItem(
-                        icon = Icons.Default.NewReleases,
-                        title = context.getString(R.string.mobilesettings_screen_what_s_new),
-                        subtitle = uiState.releaseTitle!!,
-                        onClick = { showWhatsNewDialog = true }
-                    )
-                }
+                SettingsItem(
+                    icon = Icons.Default.NewReleases,
+                    title = context.getString(R.string.mobilesettings_screen_what_s_new),
+                    subtitle = uiState.releaseTitle
+                        ?: context.getString(R.string.release_details_view),
+                    onClick = {
+                        showWhatsNewDialog = true
+                        if (uiState.releaseMetadata == null) viewModel.refreshWhatsNew()
+                    }
+                )
                 SettingsItem(
                     icon = Icons.Default.Update,
                     title = context.getString(R.string.mobilesettings_screen_check_for_updates),
@@ -1469,43 +1472,15 @@ fun MobileSettingsScreen(
 
     // ── What's New Dialog ──────────────────────────────────────────────────────
     if (showWhatsNewDialog) {
-        AlertDialog(
-            onDismissRequest = { showWhatsNewDialog = false },
-            containerColor = CardDark,
-            title = {
-                Text(
-                    text = uiState.releaseTitle ?: "What's New",
-                    color = TextPrimary,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 380.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    if (uiState.releaseNotes != null) {
-                        Text(
-                            text = uiState.releaseNotes!!,
-                            color = TextSecondary,
-                            fontSize = 14.sp,
-                            lineHeight = 22.sp
-                        )
-                    } else {
-                        Text(
-                            text = context.getString(R.string.mobilesettings_screen_loading_release_notes),
-                            color = TextSecondary,
-                            fontSize = 14.sp
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showWhatsNewDialog = false }) {
-                    Text(context.getString(R.string.track_close), color = PrimaryRed)
-                }
+        ReleaseDetailsDialog(
+            metadata = uiState.releaseMetadata,
+            installedVersion = BuildConfig.VERSION_NAME,
+            isLoading = uiState.isReleaseLoading,
+            isTv = false,
+            onDismiss = { showWhatsNewDialog = false },
+            onRetry = { viewModel.refreshWhatsNew() },
+            onOpenCommit = { url ->
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
             }
         )
     }

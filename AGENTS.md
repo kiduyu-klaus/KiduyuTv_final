@@ -43,6 +43,20 @@ tag, updates the changelog and deploys Pages. Version comes from `VERSION`.
 - `ui/player/webview/PlayerActivity` is the legacy WebView player; it hands
   captured streams to the native player through `EXTRA_SNIFFED_*` extras.
 
+## Release details
+
+- `UpdateUtil.fetchLatestReleaseMetadata()` is the single source for what the
+  app says about a release: title, tag, author, time, prose notes and the
+  commit list parsed out of the release body. The release workflow writes one
+  bullet per commit and no prose, so `notes` is usually empty and `commits`
+  carries the content.
+- `SplashActivity` turns that into the "update available" prompt;
+  `ui/components/ReleaseDetailsDialog` shows the same details from Settings
+  ("What's new" on phone, the App Version card on TV). Both read
+  `SettingsViewModel.releaseMetadata`, which is refreshed on screen open and on
+  demand. There is no download action in the settings dialog: the Updates
+  section owns that.
+
 ## String resources
 
 - Every user-facing string lives in `app/src/main/res/values/strings.xml`; do

@@ -109,6 +109,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.kiduyuk.klausk.kiduyutv.BuildConfig
 import com.kiduyuk.klausk.kiduyutv.R
 import com.kiduyuk.klausk.kiduyutv.data.model.StreamProviderManager
+import com.kiduyuk.klausk.kiduyutv.ui.components.ReleaseDetailsDialog
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.StreamCatalog
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.playback.StreamProviderChoice
 import com.kiduyuk.klausk.kiduyutv.ui.screens.trakt.TraktAuthActivity
@@ -195,6 +196,21 @@ fun SettingsScreen(
     }
 
     var showPhoneLoginDialog by remember { mutableStateOf(false) }
+    var showReleaseDetails by remember { mutableStateOf(false) }
+
+    if (showReleaseDetails) {
+        ReleaseDetailsDialog(
+            metadata = uiState.releaseMetadata,
+            installedVersion = BuildConfig.VERSION_NAME,
+            isLoading = uiState.isReleaseLoading,
+            isTv = true,
+            onDismiss = { showReleaseDetails = false },
+            onRetry = { viewModel.refreshWhatsNew() },
+            onOpenCommit = { url ->
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
+            }
+        )
+    }
 
     if (showPhoneLoginDialog) {
         PhoneLoginCodeDialog(
@@ -481,6 +497,7 @@ fun SettingsScreen(
                         currentVersion = BuildConfig.VERSION_NAME,
                         releaseTitle = uiState.releaseTitle,
                         releaseNotes = uiState.releaseNotes,
+                        isReleaseLoading = uiState.isReleaseLoading,
                         // Update check states
                         isCheckingForUpdates = uiState.isCheckingForUpdates,
                         updateCheckResult = uiState.updateCheckResult,
@@ -488,6 +505,7 @@ fun SettingsScreen(
                         isDownloadingUpdate = uiState.isDownloadingUpdate,
                         downloadProgress = uiState.downloadProgress,
                         onRefreshWhatsNewClick = { viewModel.refreshWhatsNew() },
+                        onShowReleaseDetails = { showReleaseDetails = true },
                         onCheckForUpdatesClick = { viewModel.checkForUpdates(context) },
                         onDownloadUpdateClick = { viewModel.downloadAndInstallUpdate(context) }
                     )
@@ -1040,12 +1058,14 @@ private fun AppVersionContent(
     currentVersion: String,
     releaseTitle: String?,
     releaseNotes: AnnotatedString?,
+    isReleaseLoading: Boolean,
     isCheckingForUpdates: Boolean,
     updateCheckResult: String?,
     updateAvailable: Boolean,
     isDownloadingUpdate: Boolean,
     downloadProgress: Int,
     onRefreshWhatsNewClick: () -> Unit,
+    onShowReleaseDetails: () -> Unit,
     onCheckForUpdatesClick: () -> Unit,
     onDownloadUpdateClick: () -> Unit
 ) {
@@ -1113,35 +1133,89 @@ private fun AppVersionContent(
                         }
                     }
 
-                    if (!releaseTitle.isNullOrBlank()) {
+                    // The whole block opens the full release details, the way the
+                    // splash screen announces an update.
+                    val detailsInteraction = remember { MutableInteractionSource() }
+                    val detailsFocused by detailsInteraction.collectIsFocusedAsState()
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (detailsFocused) PrimaryRed.copy(alpha = 0.18f) else Color.Transparent
+                            )
+                            .border(
+                                width = if (detailsFocused) 2.dp else 1.dp,
+                                color = if (detailsFocused) {
+                                    PrimaryRed
+                                } else {
+                                    TextTertiary.copy(alpha = 0.25f)
+                                },
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            .clickable(
+                                interactionSource = detailsInteraction,
+                                indication = null,
+                                onClick = onShowReleaseDetails
+                            )
+                            .focusable(interactionSource = detailsInteraction)
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         Text(
-                            text = releaseTitle,
+                            text = releaseTitle
+                                ?: stringResource(R.string.mobilesettings_screen_what_s_new),
                             color = TextPrimary,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Medium
                         )
-                    }
 
-                    if (releaseNotes != null) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 320.dp)
-                                .verticalScroll(rememberScrollState())
-                        ) {
-                            Text(
-                                text = releaseNotes,
+                        when {
+                            releaseNotes != null -> Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 240.dp)
+                                    .verticalScroll(rememberScrollState())
+                            ) {
+                                Text(
+                                    text = releaseNotes,
+                                    color = TextSecondary,
+                                    fontSize = 14.sp,
+                                    lineHeight = 22.sp
+                                )
+                            }
+
+                            isReleaseLoading -> Text(
+                                text = stringResource(R.string.mobilesettings_screen_loading_release_notes),
                                 color = TextSecondary,
-                                fontSize = 14.sp,
-                                lineHeight = 22.sp
+                                fontSize = 14.sp
+                            )
+
+                            else -> Text(
+                                text = stringResource(R.string.release_details_error),
+                                color = TextSecondary,
+                                fontSize = 14.sp
                             )
                         }
-                    } else {
-                        Text(
-                            text = stringResource(R.string.mobilesettings_screen_loading_release_notes),
-                            color = TextSecondary,
-                            fontSize = 14.sp
-                        )
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.release_details_view),
+                                color = PrimaryRed,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Icon(
+                                imageVector = Icons.Default.ChevronRight,
+                                contentDescription = null,
+                                tint = PrimaryRed,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -4466,12 +4540,14 @@ private fun PreviewAppVersion() {
                 currentVersion = "1.4.2",
                 releaseTitle = "Version 1.4.2",
                 releaseNotes = AnnotatedString("Fixed some minor bugs and improved performance."),
+                isReleaseLoading = false,
                 isCheckingForUpdates = false,
                 updateCheckResult = null,
                 updateAvailable = false,
                 isDownloadingUpdate = false,
                 downloadProgress = 0,
                 onRefreshWhatsNewClick = {},
+                onShowReleaseDetails = {},
                 onCheckForUpdatesClick = {},
                 onDownloadUpdateClick = {}
             )
@@ -4499,12 +4575,14 @@ private fun PreviewAppVersionUpdateAvailable() {
                 currentVersion = "1.4.2",
                 releaseTitle = "Version 1.5.0",
                 releaseNotes = AnnotatedString("Fixed some minor bugs and improved performance."),
+                isReleaseLoading = false,
                 isCheckingForUpdates = false,
                 updateCheckResult = "Update available: v1.5.0 (current: v1.4.2)",
                 updateAvailable = true,
                 isDownloadingUpdate = false,
                 downloadProgress = 0,
                 onRefreshWhatsNewClick = {},
+                onShowReleaseDetails = {},
                 onCheckForUpdatesClick = {},
                 onDownloadUpdateClick = {}
             )
@@ -4532,12 +4610,14 @@ private fun PreviewAppVersionChecking() {
                 currentVersion = "1.4.2",
                 releaseTitle = "Version 1.4.2",
                 releaseNotes = AnnotatedString("Fixed some minor bugs and improved performance."),
+                isReleaseLoading = false,
                 isCheckingForUpdates = true,
                 updateCheckResult = null,
                 updateAvailable = false,
                 isDownloadingUpdate = false,
                 downloadProgress = 0,
                 onRefreshWhatsNewClick = {},
+                onShowReleaseDetails = {},
                 onCheckForUpdatesClick = {},
                 onDownloadUpdateClick = {}
             )
@@ -4565,12 +4645,14 @@ private fun PreviewAppVersionDownloading() {
                 currentVersion = "1.4.2",
                 releaseTitle = "Version 1.5.0",
                 releaseNotes = AnnotatedString("Fixed some minor bugs and improved performance."),
+                isReleaseLoading = false,
                 isCheckingForUpdates = false,
                 updateCheckResult = "Update available: v1.5.0 (current: v1.4.2)",
                 updateAvailable = true,
                 isDownloadingUpdate = true,
                 downloadProgress = 45,
                 onRefreshWhatsNewClick = {},
+                onShowReleaseDetails = {},
                 onCheckForUpdatesClick = {},
                 onDownloadUpdateClick = {}
             )

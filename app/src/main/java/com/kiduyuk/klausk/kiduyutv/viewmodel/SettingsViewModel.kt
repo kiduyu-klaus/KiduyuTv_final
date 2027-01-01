@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kiduyuk.klausk.kiduyutv.BuildConfig
@@ -16,6 +17,7 @@ import com.kiduyuk.klausk.kiduyutv.data.repository.MyListManager
 import com.kiduyuk.klausk.kiduyutv.util.AuthManager
 import com.kiduyuk.klausk.kiduyutv.util.FirebaseManager
 import com.kiduyuk.klausk.kiduyutv.util.FirebaseSyncManager
+import com.kiduyuk.klausk.kiduyutv.util.GitHubReleaseMetadata
 import com.kiduyuk.klausk.kiduyutv.util.LiveTvCacheManager
 import com.kiduyuk.klausk.kiduyutv.util.QuitDialog
 import com.kiduyuk.klausk.kiduyutv.util.ScrapedChannelsCache
@@ -121,21 +123,45 @@ class SettingsViewModel : ViewModel() {
             }
             _uiState.update { it.copy(cacheSize = formatSize(size)) }
 
-            // Fetch latest release title
-            // Fetch release title
-            val title = UpdateUtil.fetchLatestReleaseTitle()
+            loadLatestRelease()
+        }
+    }
 
-            // Fetch formatted release notes
-            val notes = UpdateUtil.fetchLatestReleaseAnnotated()
-
-            _uiState.update {
-                it.copy(
-                    releaseTitle = title,
-                    releaseNotes = notes
+    /**
+     * Fetches the newest release once and keeps the whole thing, because the
+     * "What's new" dialog shows the tag, author, time and commits alongside the
+     * notes that the settings cards preview.
+     */
+    private suspend fun loadLatestRelease() {
+        _uiState.update { it.copy(isReleaseLoading = true) }
+        val metadata = UpdateUtil.fetchLatestReleaseMetadata()
+        _uiState.update { state ->
+            if (metadata == null) {
+                state.copy(isReleaseLoading = false)
+            } else {
+                state.copy(
+                    releaseMetadata = metadata,
+                    releaseTitle = metadata.title.takeIf { it.isNotBlank() } ?: state.releaseTitle,
+                    releaseNotes = releaseNotesFrom(metadata),
+                    isReleaseLoading = false
                 )
             }
         }
     }
+
+    /**
+     * The release workflow writes one bullet per commit, so the prose is often
+     * empty; listing the commit subjects keeps the cards from showing a blank
+     * body until the full dialog is opened.
+     */
+    private fun releaseNotesFrom(metadata: GitHubReleaseMetadata): AnnotatedString =
+        if (metadata.notes.isNotBlank()) {
+            UpdateUtil.buildReleaseAnnotatedString(metadata.notes)
+        } else {
+            buildAnnotatedString {
+                metadata.commits.forEach { appendLine("• ${it.message}") }
+            }
+        }
 
     /** Persist the provider used for direct-stream extraction. */
     fun setDefaultDirectStreamProvider(context: Context, provider: String) {
@@ -310,17 +336,8 @@ class SettingsViewModel : ViewModel() {
      * Refresh latest release title and notes used by "What's new?".
      */
     fun refreshWhatsNew() {
-        viewModelScope.launch {
-            val title = UpdateUtil.fetchLatestReleaseTitle()
-            val notes = UpdateUtil.fetchLatestReleaseAnnotated()
-
-            _uiState.update {
-                it.copy(
-                    releaseTitle = title,
-                    releaseNotes = notes
-                )
-            }
-        }
+        if (_uiState.value.isReleaseLoading) return
+        viewModelScope.launch { loadLatestRelease() }
     }
 
     /**
@@ -811,6 +828,8 @@ data class SettingsUiState(
     val downloadProgress: Int = 0,
     val releaseTitle: String? = null,
     val releaseNotes: AnnotatedString? = null,
+    val releaseMetadata: GitHubReleaseMetadata? = null,
+    val isReleaseLoading: Boolean = false,
     // Firebase manual sync states
     val isFirebaseSyncing: Boolean = false,
     val firebaseSyncProgress: Int = 0,

@@ -466,6 +466,11 @@
     <string name="mobilesettings_screen_later">Later</string>
     <string name="mobilesettings_screen_done">Done</string>
     <string name="mobilesettings_screen_loading_release_notes">Loading release notes...</string>
+    <string name="release_details_error">Could not load the latest release.</string>
+    <string name="release_details_installed">Installed: %1$s</string>
+    <string name="release_details_no_notes">No release notes were provided.</string>
+    <string name="release_details_unknown">unknown</string>
+    <string name="release_details_view">View release details</string>
     <string name="mobilesettings_screen_account_deleted_successfully">Account deleted successfully</string>
     <string name="mobilesettings_screen_delete">Delete</string>
     <string name="mobilesettings_screen_try_again">Try again</string>
