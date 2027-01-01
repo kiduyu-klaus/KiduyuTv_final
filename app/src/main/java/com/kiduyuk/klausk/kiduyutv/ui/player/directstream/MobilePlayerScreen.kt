@@ -99,9 +99,8 @@ private val PlayerTimeGrey = Color(0xFFAAAAAA)
 internal data class PlayerServerOption(
     val name: String,
     val label: String,
+    /** The small grey line: `"Fast & reliable • ready in 721 ms"`. */
     val detail: String,
-    /** `"loads in 721 ms"` from the backend fastload average, empty when unknown. */
-    val loadTime: String = "",
     val isCurrent: Boolean
 )
 

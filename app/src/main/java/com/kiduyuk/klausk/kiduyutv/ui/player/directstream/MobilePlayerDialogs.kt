@@ -825,7 +825,9 @@ private fun languageLabel(format: Format, fallback: String): String {
 
 /**
  * Server picker from the mock: a sheet anchored near the top with a drag handle
- * and one numbered row per enabled provider for this media category.
+ * and one numbered row per enabled provider for this media category. Metrics
+ * follow `server-dialog.html` at 3x: 36dp top, 22dp corners, 65dp rows, a 34dp
+ * badge and a 12.7sp description line.
  */
 @Composable
 internal fun ServerDialog(
@@ -833,6 +835,10 @@ internal fun ServerDialog(
     onSelect: (PlayerServerOption) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    // The mock caps the list at 500dp and shrinks it to the viewport on short
+    // screens, so the sheet never runs past the bottom edge.
+    val listCap = (screenHeight - 143.dp).coerceIn(200.dp, 500.dp)
     Box(modifier = Modifier.fillMaxSize()) {
         DialogScrim(onDismiss = onDismiss)
         Column(
@@ -861,7 +867,7 @@ internal fun ServerDialog(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 268.dp)
+                    .heightIn(max = listCap)
             ) {
                 itemsIndexed(options, key = { _, option -> option.name }) { index, option ->
                     ServerRow(
@@ -877,16 +883,16 @@ internal fun ServerDialog(
 
 @Composable
 private fun ServerRow(number: Int, option: PlayerServerOption, onClick: () -> Unit) {
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 65.dp)
             .clickable(onClick = onClick)
-            .padding(start = 20.dp, end = 20.dp, top = 13.dp, bottom = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = 20.dp)
                 .size(34.dp)
                 .clip(CircleShape)
                 .background(if (option.isCurrent) DialogAccentRed else ServerBadgeSurface),
@@ -895,16 +901,26 @@ private fun ServerRow(number: Int, option: PlayerServerOption, onClick: () -> Un
             Text(
                 text = number.toString(),
                 color = Color.White,
-                fontSize = 14.sp,
+                fontSize = 13.7.sp,
                 fontWeight = FontWeight.Bold
             )
         }
-        Spacer(Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .fillMaxWidth()
+                .padding(
+                    start = 68.3.dp,
+                    end = if (option.isCurrent) 43.3.dp else 13.3.dp,
+                    top = 12.7.dp,
+                    bottom = 11.7.dp
+                )
+        ) {
             Text(
                 text = option.label,
                 color = Color.White,
-                fontSize = 16.sp,
+                fontSize = 16.3.sp,
+                lineHeight = 22.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -912,28 +928,22 @@ private fun ServerRow(number: Int, option: PlayerServerOption, onClick: () -> Un
             Text(
                 text = option.detail,
                 color = ServerDetailColor,
-                fontSize = 12.5.sp,
-                lineHeight = 15.sp,
+                fontSize = 12.7.sp,
+                lineHeight = 16.7.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        if (option.loadTime.isNotBlank()) {
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text = option.loadTime,
-                color = ServerDetailColor,
-                fontSize = 11.5.sp,
-                maxLines = 1
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 1.3.dp)
             )
         }
         if (option.isCurrent) {
-            Spacer(Modifier.width(8.dp))
             Icon(
                 imageVector = Icons.Default.Check,
                 contentDescription = stringResource(R.string.streamselection_dialog_playing),
                 tint = DialogAccentRed,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 11.7.dp)
+                    .size(20.dp)
             )
         }
     }

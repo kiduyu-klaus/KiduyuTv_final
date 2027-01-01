@@ -928,15 +928,15 @@ class MobileDirectStreamActivity : ComponentActivity() {
      * leaves the list in the order the catalog advertised.
      */
     private fun loadServerLoadTimes() {
-        if (screenState.serverLoadAverages.isNotEmpty() || fastloadJob?.isActive == true) return
+        if (screenState.serverLoadTimes.isNotEmpty() || fastloadJob?.isActive == true) return
         val category = fastloadCategory()
         fastloadJob = lifecycleScope.launch {
-            val averages = withContext(Dispatchers.IO) {
-                runCatching { ProvidersApi.fastloadAverages(category, endpoint) }
-                    .getOrDefault(emptyMap<String, Long>())
+            val timings = withContext(Dispatchers.IO) {
+                runCatching { ProvidersApi.fastloadTimings(category, endpoint) }
+                    .getOrDefault(emptyMap<String, ProvidersApi.FastloadTiming>())
             }
-            if (isFinishing || isDestroyed || averages.isEmpty()) return@launch
-            screenState = screenState.copy(serverLoadAverages = averages)
+            if (isFinishing || isDestroyed || timings.isEmpty()) return@launch
+            screenState = screenState.copy(serverLoadTimes = timings)
         }
     }
 
@@ -962,31 +962,58 @@ class MobileDirectStreamActivity : ComponentActivity() {
      * one rather than an invisible catalog position.
      */
     private fun orderedProviderNames(): List<String> {
-        val loadTimes = screenState.serverLoadAverages
-        return providerNames.sortedBy { loadTimes[it.lowercase(Locale.ROOT)] ?: Long.MAX_VALUE }
+        val loadTimes = screenState.serverLoadTimes
+        return providerNames.sortedBy {
+            loadTimes[it.lowercase(Locale.ROOT)]?.averageMs ?: Long.MAX_VALUE
+        }
     }
 
-    /** Rows for the server sheet: name, what this session saw, and how fast it answers. */
+    /**
+     * The small grey line under a server, written the way the sheet mock does it:
+     * what the sampler measured, then what the row is about to do.
+     * `"Fast & reliable • ready in 721 ms"`.
+     */
+    private fun serverDescription(name: String, isCurrent: Boolean): String {
+        val timing = screenState.serverLoadTimes[name.lowercase(Locale.ROOT)]
+        val speed = when {
+            timing == null -> null
+            timing.averageMs < 1_000 -> getString(R.string.server_sheet_speed_fast)
+            timing.averageMs < 3_000 -> getString(R.string.server_sheet_speed_quick)
+            timing.averageMs < 8_000 -> getString(R.string.server_sheet_speed_steady)
+            else -> getString(R.string.server_sheet_speed_slow)
+        }
+        val reliability = when {
+            timing == null || timing.checksTotal < 2 -> null
+            timing.isConsistent -> getString(R.string.server_sheet_reliability_reliable)
+            else -> getString(R.string.server_sheet_reliability_flaky)
+        }
+        val readiness = when {
+            isCurrent -> getString(R.string.server_sheet_state_playing)
+            failedProviders.any { it.equals(name, ignoreCase = true) } ->
+                getString(R.string.server_sheet_state_failed)
+            providersWithoutStreams.any { it.equals(name, ignoreCase = true) } ->
+                getString(R.string.server_sheet_state_no_streams)
+            timing != null ->
+                getString(R.string.server_sheet_state_ready_in, formatLoadTime(timing.averageMs))
+            else -> getString(R.string.server_sheet_state_ready)
+        }
+        return listOfNotNull(
+            listOfNotNull(speed, reliability).takeIf { it.isNotEmpty() }?.joinToString(" & "),
+            readiness
+        ).joinToString(" • ")
+    }
+
+    /** Rows for the server sheet: name, and the measured description line. */
     private fun serverOptions(): List<PlayerServerOption> {
         val currentName = providerNames.getOrNull(providerIndex)
-        val loadTimes = screenState.serverLoadAverages
         return orderedProviderNames().map { name ->
             val isCurrent = activeStream != null &&
                 currentName != null &&
                 name.equals(currentName, ignoreCase = true)
-            val hadNoStreams = providersWithoutStreams.any { it.equals(name, ignoreCase = true) }
             PlayerServerOption(
                 name = name,
                 label = displayServerName(name),
-                detail = when {
-                    isCurrent -> "Playing now"
-                    failedProviders.any { it.equals(name, ignoreCase = true) } -> "Failed to play"
-                    hadNoStreams -> "No streams last time"
-                    else -> "Ready to load"
-                },
-                loadTime = loadTimes[name.lowercase(Locale.ROOT)]
-                    ?.let { "loads in ${formatLoadTime(it)}" }
-                    .orEmpty(),
+                detail = serverDescription(name, isCurrent),
                 isCurrent = isCurrent
             )
         }
@@ -2017,7 +2044,7 @@ class MobileDirectStreamActivity : ComponentActivity() {
         val isBrightnessDialogVisible: Boolean = false,
         val isCastDialogVisible: Boolean = false,
         val isServerDialogVisible: Boolean = false,
-        /** Fastload average per lowercased provider name, in milliseconds. */
-        val serverLoadAverages: Map<String, Long> = emptyMap()
+        /** Fastload timing per lowercased provider name. */
+        val serverLoadTimes: Map<String, ProvidersApi.FastloadTiming> = emptyMap()
     )
 }

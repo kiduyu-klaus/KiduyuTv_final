@@ -294,9 +294,18 @@ object ProvidersApi {
             .build()
     }
 
+    /** One provider's fastload numbers: mean load time and how its checks held. */
+    data class FastloadTiming(
+        val averageMs: Long,
+        val checksPassed: Int,
+        val checksTotal: Int
+    ) {
+        val isConsistent: Boolean get() = checksTotal > 0 && checksPassed >= checksTotal
+    }
+
     /**
-     * Average provider load time in milliseconds for one fastload category
-     * (`movies`, `tv` or `anime`), keyed by lowercased provider name.
+     * Fastload timings for one category (`movies`, `tv` or `anime`), keyed by
+     * lowercased provider name.
      *
      * The backend returns every category in a single payload and ignores a
      * category filter, so the rows are filtered here. Any failure returns an
@@ -304,15 +313,15 @@ object ProvidersApi {
      *
      * Call from Dispatchers.IO.
      */
-    fun fastloadAverages(category: String, endpoint: String? = null): Map<String, Long> {
+    fun fastloadTimings(category: String, endpoint: String? = null): Map<String, FastloadTiming> {
         val baseUrl = resolveBaseUrl(endpoint)
         val fallbackPath = if (isCloudflareStreamWorker(baseUrl)) "fastload/results" else FASTLOAD_PATH
         val candidates = listOf(FASTLOAD_RESULTS_URL, "$baseUrl/$fallbackPath").distinct()
         for (url in candidates) {
-            val averages = readFastload(url, category)
-            if (averages.isNotEmpty()) {
-                Log.i(TAG, "Fastload category=$category timedProviders=${averages.size} from $url")
-                return averages
+            val timings = readFastload(url, category)
+            if (timings.isNotEmpty()) {
+                Log.i(TAG, "Fastload category=$category timedProviders=${timings.size} from $url")
+                return timings
             }
         }
         Log.w(TAG, "Fastload timings unavailable for category=$category")
@@ -320,14 +329,14 @@ object ProvidersApi {
     }
 
     /** One fastload GET. An empty result tells the caller to try the next host. */
-    private fun readFastload(url: String, category: String): Map<String, Long> {
+    private fun readFastload(url: String, category: String): Map<String, FastloadTiming> {
         val request = Request.Builder()
             .url(url)
             .get()
             .header("Accept", "application/json")
             .header("User-Agent", "KiduyuTVLite/1.0 (Android)")
             .build()
-        val averages = mutableMapOf<String, Long>()
+        val timings = mutableMapOf<String, FastloadTiming>()
         runCatching {
             fastloadClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
@@ -342,13 +351,16 @@ object ProvidersApi {
                     val name = row.optString("provider").trim()
                     val average = row.optDouble("average", -1.0)
                     if (name.isEmpty() || average <= 0.0) continue
-                    averages[name.lowercase(Locale.ROOT)] = average.toLong()
+                    val passed = row.optInt("successfulChecks", 0)
+                    val total = row.optJSONArray("sampleTimes")?.length() ?: passed
+                    timings[name.lowercase(Locale.ROOT)] =
+                        FastloadTiming(average.toLong(), passed, maxOf(total, passed))
                 }
             }
         }.onFailure { error ->
             Log.w(TAG, "Fastload request failed at $url", error)
         }
-        return averages
+        return timings
     }
 
     fun streams(
