@@ -58,6 +58,23 @@ tag, updates the changelog and deploys Pages. Version comes from `VERSION`.
   they would otherwise reserve the bottom inset a second time and leave a gap
   above the banner.
 
+## Settings on phone and tablet
+
+- `ui/screens/settings/redesign/` owns the phone/tablet settings UI:
+  `SettingsFlow` (page stack + sheets + side effects), `SettingsPages` (one
+  composable per page and the `SettingsPageHost`/`SettingsScreenState` handed to
+  them), `SettingsComponents` (rows, cards, sheets, pickers),
+  `SettingsDesign` (colours, tints, `SetIcon` vector set), `SettingsSheets`,
+  `SettingsLicensesPage`, `TraktLoginScreen`, `TraktProfilePage`.
+- `MobileSettingsScreen` and `MobileTraktProfileScreen` are thin wrappers so the
+  navigation graph keeps its call sites. Licences opens as its own route on
+  phone; the TV settings screen still uses `ui/screens/licenses/LicensesScreen`.
+- `TraktAuthActivity` renders Compose on every form factor: `TraktAuthTvScreen`
+  on TV, `TraktLoginScreen` (activation code + WebView) elsewhere. Both read the
+  device-code flow state held by the activity.
+- Pages scroll inside a `weight(1f)` column under a shared `SettingsHeader`;
+  do not put `fillMaxSize()` content in that column or the page overflows.
+
 ## Release details
 
 - `UpdateUtil.fetchLatestReleaseMetadata()` is the single source for what the

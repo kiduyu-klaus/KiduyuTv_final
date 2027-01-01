@@ -1,18 +1,14 @@
 package com.kiduyuk.klausk.kiduyutv.ui.screens.trakt
 
 import android.app.UiModeManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
-import android.view.View
 import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.widget.Button
-import android.widget.ImageButton
-import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
@@ -25,6 +21,8 @@ import androidx.lifecycle.lifecycleScope
 import coil.compose.AsyncImage
 import com.kiduyuk.klausk.kiduyutv.util.AppLocale
 import com.kiduyuk.klausk.kiduyutv.R
+import com.kiduyuk.klausk.kiduyutv.ui.screens.settings.redesign.TraktLoginScreen
+import com.kiduyuk.klausk.kiduyutv.ui.screens.settings.redesign.TraktLoginUiState
 import com.kiduyuk.klausk.kiduyutv.util.TraktAuthManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -46,25 +44,17 @@ import kotlin.time.Duration.Companion.milliseconds
  * The user enters a code shown on the TV at trakt.tv/activate on another device.
  *
  * Layout selection:
- * - TV  ([Configuration.UI_MODE_TYPE_TELEVISION]) → Jetpack Compose via [TraktAuthTvScreen]
- * - Phone / tablet                                → `activity_trakt_auth_phone.xml`
+ * - TV  ([Configuration.UI_MODE_TYPE_TELEVISION]) → [TraktAuthTvScreen]
+ * - Phone / tablet                                → [TraktLoginScreen]
  */
 class TraktAuthActivity : AppCompatActivity() {
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocale.wrap(newBase))
     }
 
-    // ── Phone-only XML view references ───────────────────────────────────────
-    private var loadingContainer: LinearLayout? = null
-    private var errorContainer: LinearLayout? = null
-    private var codeContainer: View? = null
-    private var webView: WebView? = null
-    private var tvLoadingMessage: TextView? = null
-    private var tvErrorMessage: TextView? = null
-    private var tvVerificationUrl: TextView? = null
-    private var btnBack: ImageButton? = null
-    private var btnRetry: Button? = null
-    private var btnCopyCode: TextView? = null
+    // ── Phone Compose state ──────────────────────────────────────────────────
+    private var phoneUiState: TraktLoginUiState by mutableStateOf(TraktLoginUiState.Starting)
+    private var phoneWebView: WebView? = null
 
     // ── TV Compose state ─────────────────────────────────────────────────────
     private var tvUiState: TraktAuthTvUiState by mutableStateOf(
@@ -108,8 +98,8 @@ class TraktAuthActivity : AppCompatActivity() {
             this,
             object : androidx.activity.OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    if (!isTvDevice && webView?.canGoBack() == true) {
-                        webView?.goBack()
+                    if (!isTvDevice && phoneWebView?.canGoBack() == true) {
+                        phoneWebView?.goBack()
                     } else {
                         cancelAndFinish()
                     }
@@ -151,36 +141,27 @@ class TraktAuthActivity : AppCompatActivity() {
     // ── Phone init ───────────────────────────────────────────────────────────
 
     private fun initPhone() {
-        setContentView(R.layout.activity_trakt_auth_phone)
-
-        loadingContainer = findViewById(R.id.loadingContainer)
-        errorContainer = findViewById(R.id.errorContainer)
-        codeContainer = findViewById(R.id.codeContainer)
-        webView = findViewById(R.id.webView)
-        tvLoadingMessage = findViewById(R.id.tvLoadingMessage)
-        tvErrorMessage = findViewById(R.id.tvErrorMessage)
-        tvVerificationUrl = findViewById(R.id.tvVerificationUrl)
-        btnBack = findViewById(R.id.btnBack)
-        btnRetry = findViewById(R.id.btnRetry)
-        btnCopyCode = findViewById(R.id.btnCopyCode)
-
-        webView?.apply {
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            webViewClient = WebViewClient()
+        setContent {
+            TraktLoginScreen(
+                uiState = phoneUiState,
+                onBack = ::cancelAndFinish,
+                onRetry = ::startDeviceCodeFlow,
+                onCopyCode = { code -> copyActivationCode(code) },
+                onWebViewCreated = { phoneWebView = it }
+            )
         }
+    }
 
-        btnBack?.setOnClickListener { cancelAndFinish() }
-        btnRetry?.setOnClickListener { startDeviceCodeFlow() }
-
-        btnCopyCode?.setOnClickListener {
-            if (userCode.isNotBlank()) {
-                val service = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                val clip = android.content.ClipData.newPlainText(getString(R.string.traktauth_activity_trakt_code), userCode)
-                service.setPrimaryClip(clip)
-                Toast.makeText(this, getString(R.string.traktauth_activity_code_copied_to_clipboard), Toast.LENGTH_SHORT).show()
-            }
-        }
+    private fun copyActivationCode(code: String) {
+        val service = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        service?.setPrimaryClip(
+            ClipData.newPlainText(getString(R.string.traktauth_activity_trakt_code), code)
+        )
+        Toast.makeText(
+            this,
+            getString(R.string.traktauth_activity_code_copied_to_clipboard),
+            Toast.LENGTH_SHORT
+        ).show()
     }
 
     // ── Device Code Flow ─────────────────────────────────────────────────────
@@ -198,7 +179,7 @@ class TraktAuthActivity : AppCompatActivity() {
         if (isTvDevice) {
             tvUiState = TraktAuthTvUiState.Loading("Connecting to Trakt.tv…")
         } else {
-            showPhoneLoading("Connecting to Trakt.tv…")
+            phoneUiState = TraktLoginUiState.Starting
         }
 
         lifecycleScope.launch {
@@ -219,9 +200,7 @@ class TraktAuthActivity : AppCompatActivity() {
                         )
                         startPolling(interval)
                     } else {
-                        phoneShowCodeContainer()
-                        tvVerificationUrl?.text = userCode
-                        webView?.loadUrl("https://trakt.tv/activate")
+                        phoneUiState = TraktLoginUiState.Waiting(userCode)
                         startPolling(interval)
                     }
                 } else {
@@ -286,7 +265,7 @@ class TraktAuthActivity : AppCompatActivity() {
                         if (isTvDevice) {
                             tvUiState = TraktAuthTvUiState.Authorized("Authorized! Completing sign in…")
                         } else {
-                            showPhoneLoading("Authorized! Completing sign in…")
+                            phoneUiState = TraktLoginUiState.Waiting(userCode, authorizing = true)
                         }
                         // Exchange device code tokens for OAuth tokens
                         exchangeDeviceCodeForTokens(result.json)
@@ -392,28 +371,12 @@ class TraktAuthActivity : AppCompatActivity() {
 
     // ── UI state helpers ─────────────────────────────────────────────────────
 
-    private fun showPhoneLoading(message: String) {
-        loadingContainer?.visibility = View.VISIBLE
-        codeContainer?.visibility = View.GONE
-        errorContainer?.visibility = View.GONE
-        tvLoadingMessage?.text = message
-    }
-
-    private fun phoneShowCodeContainer() {
-        loadingContainer?.visibility = View.GONE
-        codeContainer?.visibility = View.VISIBLE
-        errorContainer?.visibility = View.GONE
-    }
-
     private fun showError(message: String) {
         pollingJob?.cancel()
         if (isTvDevice) {
             tvUiState = TraktAuthTvUiState.Error(message)
         } else {
-            loadingContainer?.visibility = View.GONE
-            codeContainer?.visibility = View.GONE
-            errorContainer?.visibility = View.VISIBLE
-            tvErrorMessage?.text = message
+            phoneUiState = TraktLoginUiState.Failed(message)
         }
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }

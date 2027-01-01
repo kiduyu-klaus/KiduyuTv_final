@@ -772,4 +772,222 @@
     <string name="licenses_compose_body">The interface is built with Jetpack Compose and AndroidX libraries, licensed under the Apache License, Version 2.0.</string>
     <string name="licenses_kotlin_body">Written in Kotlin, licensed under the Apache License, Version 2.0.</string>
     <string name="licenses_networking_body">Networking uses OkHttp, Retrofit and Gson; image loading uses Coil. All are licensed under the Apache License, Version 2.0.</string>
+
+    <!-- Pages -->
+    <string name="settings2_title">Settings</string>
+    <string name="settings2_page_account">Account</string>
+    <string name="settings2_page_playback">Playback</string>
+    <string name="settings2_page_livetv">Live TV</string>
+    <string name="settings2_page_storage">Storage &amp; data</string>
+    <string name="settings2_page_updates">Updates &amp; about</string>
+    <string name="settings2_page_licenses">Licenses</string>
+
+    <!-- Search -->
+    <string name="settings2_search_placeholder">Search settings</string>
+    <string name="settings2_search_empty">No settings match.</string>
+
+    <!-- Section labels -->
+    <string name="settings2_label_watching">Watching</string>
+    <string name="settings2_label_app">App</string>
+    <string name="settings2_label_support">Support KiduyuTV</string>
+    <string name="settings2_label_connected">Connected services</string>
+    <string name="settings2_label_trakt">Trakt.tv</string>
+    <string name="settings2_label_danger">Danger zone</string>
+    <string name="settings2_label_direct_stream">Direct stream</string>
+    <string name="settings2_label_sources">Sources</string>
+    <string name="settings2_label_while_watching">While watching</string>
+    <string name="settings2_label_permanent">Permanent actions</string>
+    <string name="settings2_label_updates">Updates</string>
+    <string name="settings2_label_about">About</string>
+    <string name="settings2_label_data_services">Data &amp; services</string>
+    <string name="settings2_label_ads">Advertising</string>
+    <string name="settings2_label_playback_license">Playback license</string>
+
+    <!-- Home -->
+    <string name="settings2_synced_items">✓ Synced · %1$d items</string>
+    <string name="settings2_ready_to_sync">Ready to sync</string>
+    <string name="settings2_not_signed_in">Not signed in</string>
+    <string name="settings2_stats_my_list">My List</string>
+    <string name="settings2_stats_channels">Channels</string>
+    <string name="settings2_stats_trakt">Trakt.tv</string>
+    <string name="settings2_on">On</string>
+    <string name="settings2_off">Off</string>
+    <string name="settings2_version_value">v%1$s</string>
+    <string name="settings2_update_available">Update available</string>
+    <string name="settings2_update">Update</string>
+    <string name="settings2_downloading_progress">Downloading… %1$d%%</string>
+    <string name="settings2_quick_tv_title">Sign in on TV</string>
+    <string name="settings2_quick_tv_subtitle">Enter the 6-character code</string>
+    <string name="settings2_quick_telegram_title">Telegram</string>
+    <string name="settings2_quick_telegram_subtitle">News and releases</string>
+    <string name="settings2_row_playback">Playback</string>
+    <string name="settings2_row_playback_subtitle">Player, providers, skipping</string>
+    <string name="settings2_row_livetv">Live TV</string>
+    <string name="settings2_row_livetv_subtitle">Playlists and channel filters</string>
+    <string name="settings2_row_language">Language</string>
+    <string name="settings2_row_storage">Storage &amp; data</string>
+    <string name="settings2_row_storage_subtitle">Cache %1$s</string>
+    <string name="settings2_row_updates">Updates &amp; about</string>
+    <string name="settings2_row_updates_subtitle">%1$s channel · v%2$s</string>
+    <string name="settings2_row_support">Contact support</string>
+    <string name="settings2_row_support_subtitle">Chat with us on Telegram</string>
+    <string name="settings2_row_disable_ads">Disable ads</string>
+    <string name="settings2_ads_locked">Ads are on by default; this setting is locked for this account</string>
+    <string name="settings2_ads_off">Ads are off on this device</string>
+    <string name="settings2_ads_on">Ads are on</string>
+    <string name="settings2_row_watch_ad">Watch a short ad</string>
+    <string name="settings2_row_watch_ad_subtitle">Optional, helps fund the app</string>
+    <string name="settings2_row_privacy">Privacy options</string>
+    <string name="settings2_row_privacy_subtitle">Review or update your ad privacy choices</string>
+
+    <!-- Account -->
+    <string name="settings2_sign_in_google">Sign in with Google</string>
+    <string name="settings2_sign_in_google_subtitle">Sync your list, history and channels</string>
+    <string name="settings2_sign_in_failed">Sign-in failed (code %1$d)</string>
+    <string name="settings2_sign_in_failed_generic">Sign-in failed. Please try again.</string>
+    <string name="settings2_row_firebase">Sync with Firebase</string>
+    <string name="settings2_row_firebase_subtitle">Push local data, then run a full sync</string>
+    <string name="settings2_sync_now">Sync now</string>
+    <string name="settings2_sync_complete">Sync complete</string>
+    <string name="settings2_sync_complete_items">Sync complete · %1$d items</string>
+    <string name="settings2_row_tv_login">Authorize Android TV</string>
+    <string name="settings2_row_tv_login_subtitle">Use this account on your TV</string>
+    <string name="settings2_trakt_tv">Trakt.tv</string>
+    <string name="settings2_trakt_connected">Connected to Trakt.tv</string>
+    <string name="settings2_trakt_connected_as">Connected as %1$s</string>
+    <string name="settings2_row_connect_trakt">Connect Trakt.tv</string>
+    <string name="settings2_row_connect_trakt_subtitle">History, ratings and lists</string>
+    <string name="settings2_row_view_profile">View profile</string>
+    <string name="settings2_row_view_profile_subtitle">See your Trakt profile details</string>
+    <string name="settings2_row_sign_out">Sign out</string>
+    <string name="settings2_row_delete">Delete account</string>
+    <string name="settings2_row_delete_subtitle">Permanently remove your account</string>
+    <string name="settings2_trakt_disconnect_title">Disconnect Trakt.tv?</string>
+    <string name="settings2_trakt_disconnect_message">Are you sure you want to disconnect your Trakt.tv account?</string>
+    <string name="settings2_trakt_disconnect_action">Disconnect</string>
+    <string name="settings2_trakt_disconnected">Trakt disconnected</string>
+    <string name="settings2_sign_out_title">Sign out?</string>
+    <string name="settings2_sign_out_message">You can sign back in at any time.</string>
+    <string name="settings2_signed_out">Signed out</string>
+    <string name="settings2_delete_title">Delete account?</string>
+    <string name="settings2_delete_message">This permanently removes your account and all associated data. This cannot be undone.</string>
+
+    <!-- Playback -->
+    <string name="settings2_row_direct_stream">Direct Stream</string>
+    <string name="settings2_row_direct_stream_subtitle">Play in the built-in native player</string>
+    <string name="settings2_row_player">Player</string>
+    <string name="settings2_player_mobile">Mobile player</string>
+    <string name="settings2_player_normal">Normal player</string>
+    <string name="settings2_row_sniffer">Web Sniffer</string>
+    <string name="settings2_row_sniffer_subtitle">Capture web streams for native playback</string>
+    <string name="settings2_row_server">Server</string>
+    <string name="settings2_row_server_help_on">Loads providers and direct streams</string>
+    <string name="settings2_row_server_help_off">Turn on Direct Stream to change</string>
+    <string name="settings2_row_direct_provider">Direct provider</string>
+    <string name="settings2_row_web_provider">Web provider</string>
+    <string name="settings2_provider_ask">Ask each time</string>
+    <string name="settings2_provider_ask_subtitle">Show the provider list on Play</string>
+    <string name="settings2_row_auto_skip">Auto-skip segments</string>
+    <string name="settings2_row_auto_skip_subtitle">Skips marked segments</string>
+
+    <!-- Live TV -->
+    <string name="settings2_row_refresh_playlists">Refresh country playlists</string>
+    <string name="settings2_row_refresh_playlists_subtitle">Download the latest IPTV lists</string>
+    <string name="settings2_row_refresh_playlists_progress">Updating playlists used by Live TV… %1$d%%</string>
+    <string name="settings2_row_hide18">Hide 18+ channels</string>
+    <string name="settings2_row_hide18_subtitle">Hides channels with “18+” in the title</string>
+    <string name="settings2_row_favourites">Favourite channels</string>
+    <string name="settings2_row_favourites_subtitle">%1$d saved on this device only</string>
+
+    <!-- Storage & data -->
+    <string name="settings2_row_clear_cache">Clear cache</string>
+    <string name="settings2_row_clear_cache_subtitle">%1$s · frees space</string>
+    <string name="settings2_clear">Clear</string>
+    <string name="settings2_row_clear_history">Clear watch history</string>
+    <string name="settings2_row_clear_history_subtitle">Everything you have watched</string>
+    <string name="settings2_row_clear_list">Clear My List</string>
+    <string name="settings2_row_clear_list_subtitle">%1$d saved titles</string>
+    <string name="settings2_row_clear_favourites">Clear channel favourites</string>
+    <string name="settings2_row_clear_favourites_subtitle">%1$d channels on this device</string>
+    <string name="settings2_row_ad_inspector">Ad inspector</string>
+    <string name="settings2_row_ad_inspector_subtitle">Open Google Mobile Ads debugging tools</string>
+    <string name="settings2_clear_cache_title">Clear cache?</string>
+    <string name="settings2_clear_cache_message">Frees %1$s. The app may load more slowly the first time.</string>
+    <string name="settings2_clear_history_title">Clear watch history?</string>
+    <string name="settings2_clear_history_message">Your entire watch history will be removed. This cannot be undone.</string>
+    <string name="settings2_clear_history_action">Clear history</string>
+    <string name="settings2_clear_list_title">Clear My List?</string>
+    <string name="settings2_clear_list_message">All %1$d saved titles will be removed. This cannot be undone.</string>
+    <string name="settings2_clear_list_action">Clear My List</string>
+    <string name="settings2_clear_favourites_title">Clear channel favourites?</string>
+    <string name="settings2_clear_favourites_message">%1$d channels saved on this device will be removed.</string>
+    <string name="settings2_clear_favourites_action">Clear favourites</string>
+
+    <!-- Updates & about -->
+    <string name="settings2_row_check_updates">Check for updates</string>
+    <string name="settings2_row_check_updates_subtitle">Installed: %1$s</string>
+    <string name="settings2_row_whats_new">What\'s new</string>
+    <string name="settings2_row_whats_new_subtitle">View the latest release notes</string>
+    <string name="settings2_row_channel">Update channel</string>
+    <string name="settings2_row_about">About KiduyuTV</string>
+    <string name="settings2_about_toast">KiduyuTV %1$s</string>
+    <string name="settings2_row_website">Visit website</string>
+    <string name="settings2_website">sflatransport.com</string>
+    <string name="settings2_row_licenses">Licenses &amp; attribution</string>
+    <string name="settings2_row_licenses_subtitle">Data sources and open-source notices</string>
+    <string name="settings2_whats_new_loading">Loading release notes…</string>
+    <string name="settings2_whats_new_empty">No release notes for this version yet.</string>
+    <string name="settings2_got_it">Got it</string>
+
+    <!-- Sheets -->
+    <string name="settings2_saved">Saved</string>
+    <string name="settings2_done">Done</string>
+    <string name="settings2_later">Later</string>
+    <string name="settings2_try_again">Try again</string>
+    <string name="settings2_restart_title">Restart KiduyuTV?</string>
+    <string name="settings2_restart_note">Your ads preference has been saved. Restart the app now to apply the change to ad initialization.</string>
+    <string name="settings2_restart_action">Restart now</string>
+    <string name="settings2_tv_sign_in_title">Sign in on TV</string>
+    <string name="settings2_tv_sign_in_note">Enter the 6-character code shown on your Android TV.</string>
+    <string name="settings2_tv_sign_in_action">Authorize TV</string>
+    <string name="settings2_picker_search">Search %1$d providers</string>
+    <string name="settings2_picker_empty">No providers match.</string>
+    <string name="settings2_picker_player_title">Direct stream player</string>
+    <string name="settings2_picker_player_help">Which player opens direct streams on this device.</string>
+    <string name="settings2_picker_server_title">Server</string>
+    <string name="settings2_picker_server_help">Backend used to load provider categories and direct streams.</string>
+    <string name="settings2_picker_direct_provider_title">Direct provider</string>
+    <string name="settings2_picker_direct_provider_help">A default is used only when it matches the title type.</string>
+    <string name="settings2_picker_web_provider_title">Web provider</string>
+    <string name="settings2_picker_web_provider_help">Opens automatically when you tap Play.</string>
+    <string name="settings2_picker_language_title">App language</string>
+    <string name="settings2_ad_loading_title">Ad loading</string>
+    <string name="settings2_ad_loading">Loading a Unity rewarded ad…</string>
+    <string name="settings2_ad_loading_fallback">Unity rewarded ad unavailable. Loading a Unity interstitial…</string>
+    <string name="settings2_ad_failed_title">Ad failed</string>
+    <string name="settings2_trakt_login_title">Login Trakt</string>
+    <string name="settings2_trakt_activation_code">Activation code</string>
+    <string name="settings2_trakt_code_placeholder">------</string>
+    <string name="settings2_trakt_copy">Copy</string>
+    <string name="settings2_trakt_login_starting">Connecting to Trakt.tv…</string>
+    <string name="settings2_trakt_tab_collection">Collection</string>
+    <string name="settings2_trakt_tab_watchlist">Watchlist</string>
+    <string name="settings2_trakt_tab_recommended">Recommended</string>
+    <string name="settings2_trakt_tab_stats">Stats</string>
+    <string name="settings2_trakt_profile_loading">Loading Trakt profile…</string>
+    <string name="settings2_trakt_loading_items">Loading your Trakt library…</string>
+    <string name="settings2_trakt_not_authenticated">Not signed in to Trakt.tv</string>
+    <string name="settings2_trakt_profile_error">Trakt.tv returned an error (%1$d)</string>
+    <string name="settings2_trakt_stats_error">Trakt.tv stats are unavailable (%1$d)</string>
+    <string name="settings2_trakt_profile_offline">Could not reach Trakt.tv. Check your connection and try again.</string>
+    <string name="settings2_trakt_stat_movies">Movies watched</string>
+    <string name="settings2_trakt_stat_shows">Shows watched</string>
+    <string name="settings2_trakt_stat_episodes">Episodes watched</string>
+    <string name="settings2_trakt_stat_ratings">Ratings</string>
+    <string name="settings2_trakt_stat_followers">Followers</string>
+    <string name="settings2_trakt_stat_plays_time">%1$d plays · %2$s</string>
+    <string name="settings2_trakt_stat_collected">%1$d collected</string>
+    <string name="settings2_trakt_stat_ratings_detail">Movies %1$d · Shows %2$d</string>
+    <string name="settings2_trakt_stat_network">Following %1$d · Friends %2$d</string>
+    <string name="settings2_ad_failed_note">The Unity rewarded and interstitial ads could not be loaded or shown. Please try again.</string>
 </resources>

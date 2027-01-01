@@ -52,7 +52,7 @@ import com.kiduyuk.klausk.kiduyutv.ui.screens.home.mobile.MobileMoviesScreen
 import com.kiduyuk.klausk.kiduyutv.ui.screens.home.mobile.MobileMyListScreen
 import com.kiduyuk.klausk.kiduyutv.ui.screens.home.mobile.MobileTvShowsScreen
 import com.kiduyuk.klausk.kiduyutv.ui.screens.home.mobile.SeeAllScreen
-import com.kiduyuk.klausk.kiduyutv.ui.screens.licenses.LicensesScreen
+import com.kiduyuk.klausk.kiduyutv.ui.screens.settings.redesign.SettingsLicensesPage
 import com.kiduyuk.klausk.kiduyutv.ui.screens.search.mobile.MobileSearchScreen
 import com.kiduyuk.klausk.kiduyutv.ui.screens.settings.mobile.MobileSettingsScreen
 import com.kiduyuk.klausk.kiduyutv.ui.screens.settings.mobile.MobileTraktProfileScreen
@@ -158,12 +158,13 @@ fun MobileNavGraph(
                 },
                 onMyListClick = { navController.navigate(Screen.MyList.route) },
                 onNavigateToTraktProfile = { navController.navigate(Screen.TraktProfile.route) },
-                onNavigateToLicenses = { navController.navigate(Screen.Licenses.route) }
+                onNavigateToLicenses = { navController.navigate(Screen.Licenses.route) },
+                onNavigateToLiveTv = { navController.navigate(Screen.LiveTv.route) }
             )
         }
 
         composable(Screen.Licenses.route) {
-            LicensesScreen(onBackClick = { navController.popBackStack() })
+            SettingsLicensesPage(onBackClick = { navController.popBackStack() })
         }
 
         composable(Screen.TraktProfile.route) {
