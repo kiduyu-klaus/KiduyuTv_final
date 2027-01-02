@@ -111,10 +111,7 @@ object UpdateUtil {
 
                     val body = response.body?.string() ?: return@withContext null
                     if (includePrereleases) {
-                        val releases = JSONArray(body)
-                        (0 until releases.length())
-                            .map { releases.getJSONObject(it) }
-                            .firstOrNull { !it.optBoolean("draft", false) }
+                        sortByVersionNewestFirst(JSONArray(body)).firstOrNull()
                     } else {
                         JSONObject(body).takeUnless { it.optBoolean("prerelease", false) }
                     }
@@ -124,6 +121,30 @@ object UpdateUtil {
                 null
             }
         }
+
+    /**
+     * Published releases from newest to oldest by version.
+     *
+     * GitHub returns releases in creation order, and a tag such as `beta.10`
+     * sorts below `beta.9` as plain text, so list position says nothing about
+     * which release is newer. Drafts never publish and are dropped.
+     */
+    private fun sortByVersionNewestFirst(releases: JSONArray): List<JSONObject> =
+        (0 until releases.length())
+            .mapNotNull { releases.optJSONObject(it) }
+            .filter { !it.optBoolean("draft", false) }
+            .filter { it.optString("tag_name").isNotBlank() }
+            .sortedWith(
+                Comparator { a, b ->
+                    val aTag = a.optString("tag_name")
+                    val bTag = b.optString("tag_name")
+                    when {
+                        isNewerVersion(aTag, bTag) -> -1
+                        isNewerVersion(bTag, aTag) -> 1
+                        else -> 0
+                    }
+                }
+            )
 
     /**
      * Fetches the latest public release details and every commit listed in it.
@@ -590,12 +611,10 @@ object UpdateUtil {
                 }
 
                 val jsonString = response.body?.string() ?: return@withContext null
-                val releases = JSONArray(jsonString)
+                val releases = sortByVersionNewestFirst(JSONArray(jsonString))
 
-                // Iterate through releases to find the best APK
-                for (i in 0 until releases.length()) {
-                    val release = releases.getJSONObject(i)
-                    
+                // Newest first, so the first release with a matching APK wins
+                for (release in releases) {
                     // Pre-releases only reach the beta channel.
                     if (!includePrereleases && release.optBoolean("prerelease", false)) continue
 
@@ -657,7 +676,6 @@ object UpdateUtil {
                     }
 
                     // If we found a valid APK in this release, we're done
-                    // (releases are ordered by date, so first match is likely the best)
                     if (bestApkInfoForRelease != null) {
                         Log.i(
                             TAG,

@@ -780,10 +780,11 @@ class SettingsViewModel : ViewModel() {
                         _uiState.update { it.copy(updateCheckResult = "Download failed. Please try again.") }
                     }
                 } else {
-                    // Fallback: open releases page in browser
+                    // Fallback: open the releases list, which also shows the
+                    // pre-releases that releases/latest hides
                     Log.w("SettingsViewModel", "No APK found for device, opening releases page")
                     _uiState.update { it.copy(isDownloadingUpdate = false) }
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/kiduyu-klaus/KiduyuTv_final/releases/latest"))
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/kiduyu-klaus/KiduyuTv_final/releases"))
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     context.startActivity(intent)
                 }
