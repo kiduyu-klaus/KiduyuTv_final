@@ -625,6 +625,12 @@ object ProvidersApi {
      * Cinejoy wraps the actual Nebula HLS URL in the playlist endpoint's
      * `url` query parameter. Nebula expects only a browser User-Agent and a
      * Cinejoy playlist Referer.
+     *
+     * A playlist URL that also carries a `height` selector is not a duplicate
+     * of the bare master: the endpoint filters the master down to that one
+     * rendition. Those rows keep the playlist URL, so the picker can offer
+     * each quality the provider listed. Only the plain URL, which serves the
+     * same playlist as the CDN master, is unwrapped.
      */
     private fun normalizeCinejoyStream(
         provider: String,
@@ -641,7 +647,9 @@ object ProvidersApi {
         val isNebulaStream = host.equals(NEBULA_HOST, ignoreCase = true)
         if (!isCinejoyPlaylist && !isNebulaStream) return null
 
-        val resolvedUrl = if (isCinejoyPlaylist) {
+        val renditionSelector = if (isCinejoyPlaylist) uri.getQueryParameter("height") else null
+        val unwrapToCdn = isCinejoyPlaylist && renditionSelector.isNullOrBlank()
+        val resolvedUrl = if (unwrapToCdn) {
             uri.getQueryParameter("url")
                 ?.trim()
                 ?.takeIf { it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true) }
