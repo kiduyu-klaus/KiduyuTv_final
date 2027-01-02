@@ -6,6 +6,7 @@ import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.api.ProvidersApiHttpEx
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.StreamItem
 import com.kiduyuk.klausk.kiduyutv.ui.player.directstream.model.StreamResponse
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -24,6 +25,11 @@ import kotlinx.coroutines.withContext
 class StreamResolver {
 
     private val tag = "KiduyuLiteProvider"
+
+    /** Short label for a provider failure, used in the retry log lines. */
+    private fun describeFailure(error: Throwable): String =
+        if (error is ProvidersApiHttpException) "HTTP ${error.statusCode}"
+        else error.message?.takeIf { it.isNotBlank() } ?: "request error"
 
     private companion object {
         /**
@@ -75,8 +81,8 @@ class StreamResolver {
 
     /**
      * Fetches streams from a single provider, using the same two-attempt rule as
-     * [load]: a provider that answers with no streams, or with HTTP 500, is tried
-     * once more before it counts as empty.
+     * [load]: a provider that answers with no streams, or fails with any request
+     * error, is tried once more before it counts as empty.
      *
      * The phone player calls this once per provider and only moves on when the
      * current provider answers, so exactly one provider request is ever in
@@ -89,7 +95,7 @@ class StreamResolver {
         season: Int? = null,
         episode: Int? = null,
         endpoint: String? = null,
-        onRetry: () -> Unit = {}
+        onRetry: suspend () -> Unit = {}
     ): List<StreamItem> = withContext(Dispatchers.IO) {
         var response: StreamResponse? = null
         var failure: Throwable? = null
@@ -97,8 +103,8 @@ class StreamResolver {
         repeat(2) { attempt ->
             if (response?.streams?.isNotEmpty() == true) return@repeat
 
-            runCatching {
-                ProvidersApi.streams(
+            try {
+                val result = ProvidersApi.streams(
                     type = route.streamType,
                     tmdbId = tmdbId,
                     season = season,
@@ -106,18 +112,20 @@ class StreamResolver {
                     provider = providerName,
                     endpoint = endpoint
                 )
-            }.onSuccess { result ->
                 response = result
                 if (result.streams.isEmpty() && attempt == 0) {
                     Log.w(tag, "Provider $providerName returned no streams; retrying stream fetch")
                     onRetry()
                 }
-            }.onFailure { error ->
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
                 failure = error
-                val shouldRetry = error is ProvidersApiHttpException &&
-                    error.statusCode == 500 && attempt == 0
-                if (shouldRetry) {
-                    Log.w(tag, "Provider $providerName returned HTTP 500; retrying stream fetch")
+                if (attempt == 0) {
+                    Log.w(
+                        tag,
+                        "Provider $providerName failed with ${describeFailure(error)}; retrying stream fetch"
+                    )
                     onRetry()
                 }
             }
@@ -228,8 +236,8 @@ class StreamResolver {
                         repeat(2) { attempt ->
                             if (response?.streams?.isNotEmpty() == true) return@repeat
 
-                            runCatching {
-                                ProvidersApi.streams(
+                            try {
+                                val result = ProvidersApi.streams(
                                     type = requestType,
                                     tmdbId = tmdbId,
                                     season = season,
@@ -237,7 +245,6 @@ class StreamResolver {
                                     provider = providerName,
                                     endpoint = endpoint
                                 )
-                            }.onSuccess { result ->
                                 response = result
                                 if (result.streams.isEmpty() && attempt == 0) {
                                     Log.w(
@@ -246,14 +253,15 @@ class StreamResolver {
                                     )
                                     onProviderRetry(index + 1, totalProviders, providerName)
                                 }
-                            }.onFailure { error ->
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
                                 failure = error
-                                val shouldRetry = error is ProvidersApiHttpException &&
-                                    error.statusCode == 500 && attempt == 0
-                                if (shouldRetry) {
+                                if (attempt == 0) {
                                     Log.w(
                                         tag,
-                                        "Provider $providerName returned HTTP 500; retrying stream fetch"
+                                        "Provider $providerName failed with " +
+                                            "${describeFailure(error)}; retrying stream fetch"
                                     )
                                     onProviderRetry(index + 1, totalProviders, providerName)
                                 }

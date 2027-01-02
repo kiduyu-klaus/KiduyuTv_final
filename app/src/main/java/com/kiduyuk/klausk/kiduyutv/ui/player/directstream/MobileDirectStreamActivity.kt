@@ -739,7 +739,16 @@ class MobileDirectStreamActivity : ComponentActivity() {
             tmdbId = tmdbId,
             season = season,
             episode = episode,
-            endpoint = endpoint
+            endpoint = endpoint,
+            onRetry = {
+                withContext(Dispatchers.Main) {
+                    if (!isFinishing && !isDestroyed) {
+                        screenState = screenState.copy(
+                            loadingMessage = "Retrying ${displayServerName(providerName)}…"
+                        )
+                    }
+                }
+            }
         )
     } catch (cancelled: CancellationException) {
         throw cancelled

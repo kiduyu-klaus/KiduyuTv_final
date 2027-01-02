@@ -84,6 +84,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -2162,25 +2163,40 @@ class DirectStreamActivity : AppCompatActivity() {
         showStatus(getString(R.string.directstream_activity_refreshing_vidlink_stream), retry = false)
         lifecycleScope.launch {
             val refreshed = withContext(Dispatchers.IO) {
-                runCatching {
-                    ProvidersApi.streams(
-                        type = currentMediaType,
-                        tmdbId = currentTmdbId,
-                        season = currentSeason,
-                        episode = currentEpisode,
-                        provider = stream.provider,
-                        endpoint = directStreamEndpoint
-                    ).streams.firstOrNull { candidate ->
-                        candidate.provider.equals("vidlink", ignoreCase = true) &&
-                            candidate.quality.equals(stream.quality, ignoreCase = true)
+                var match: StreamItem? = null
+                repeat(2) { attempt ->
+                    if (match != null) return@repeat
+                    match = try {
+                        ProvidersApi.streams(
+                            type = currentMediaType,
+                            tmdbId = currentTmdbId,
+                            season = currentSeason,
+                            episode = currentEpisode,
+                            provider = stream.provider,
+                            endpoint = directStreamEndpoint
+                        ).streams.firstOrNull { candidate ->
+                            candidate.provider.equals("vidlink", ignoreCase = true) &&
+                                candidate.quality.equals(stream.quality, ignoreCase = true)
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Log.w(
+                            PROVIDER_TAG,
+                            "Could not refresh Vidlink ${stream.quality} stream before playback " +
+                                "(attempt ${attempt + 1})",
+                            error
+                        )
+                        null
                     }
-                }.onFailure { error ->
-                    Log.w(
-                        PROVIDER_TAG,
-                        "Could not refresh Vidlink ${stream.quality} stream before playback",
-                        error
-                    )
-                }.getOrNull()
+                    if (match == null && attempt == 0) {
+                        Log.i(
+                            PROVIDER_TAG,
+                            "Vidlink ${stream.quality} refresh came back empty; retrying"
+                        )
+                    }
+                }
+                match
             }
             if (refreshed == null) {
                 showStatus(getString(R.string.playback_link_unavailable), retry = true)
@@ -2519,6 +2535,7 @@ class DirectStreamActivity : AppCompatActivity() {
                     validateStreamsInBackground(items)
                 }
             }.onFailure { error ->
+                if (error is CancellationException) return@onFailure
                 hideProviderFetchProgress()
                 hideStreamFetchCount()
                 hideProvidersWithoutStreams()
