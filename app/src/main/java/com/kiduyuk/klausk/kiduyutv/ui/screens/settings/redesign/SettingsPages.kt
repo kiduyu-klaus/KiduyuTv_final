@@ -525,11 +525,12 @@ internal fun SettingsPlaybackPage(
             },
             topDivider = false
         )
+        // The choice also decides which player the web sniffer hands a captured
+        // stream to, so it stays selectable with direct streams switched off.
         SettingsRow(
             icon = SetIcon.Tv,
             title = stringResource(R.string.settings2_row_player),
             value = playerLabel,
-            enabled = directStreamEnabled,
             onClick = { host.showSheet(SettingsSheet.Picker(PickerKind.Player)) }
         )
         SettingsRow(
@@ -540,8 +541,7 @@ internal fun SettingsPlaybackPage(
             onSwitchChange = {
                 webSnifferEnabled = it
                 settings.setWebSnifferEnabled(it)
-            },
-            enabled = directStreamEnabled
+            }
         )
     }
 

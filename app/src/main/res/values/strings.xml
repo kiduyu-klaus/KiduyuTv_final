@@ -1001,7 +1001,7 @@
     <string name="settings2_picker_search">Search %1$d providers</string>
     <string name="settings2_picker_empty">No providers match.</string>
     <string name="settings2_picker_player_title">Direct stream player</string>
-    <string name="settings2_picker_player_help">Which player opens direct streams on this device.</string>
+    <string name="settings2_picker_player_help">Which player opens direct streams and captured web streams on this device.</string>
     <string name="settings2_picker_server_title">Server</string>
     <string name="settings2_picker_server_help">Backend used to load provider categories and direct streams.</string>
     <string name="settings2_picker_direct_provider_title">Direct provider</string>
