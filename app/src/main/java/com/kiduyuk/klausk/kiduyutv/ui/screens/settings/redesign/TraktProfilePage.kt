@@ -125,7 +125,8 @@ fun TraktProfilePage(
         stringResource(R.string.settings2_trakt_tab_collection),
         stringResource(R.string.settings2_trakt_tab_watchlist),
         stringResource(R.string.settings2_trakt_tab_recommended),
-        stringResource(R.string.settings2_trakt_tab_stats)
+        stringResource(R.string.settings2_trakt_tab_stats),
+        stringResource(R.string.settings2_trakt_tab_lists)
     )
     var selectedTab by rememberSaveable { mutableStateOf(0) }
 
@@ -212,7 +213,8 @@ fun TraktProfilePage(
                     onSelect = { label ->
                         selectedTab = tabs.indexOf(label).coerceAtLeast(0)
                     },
-                    modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)
+                    modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
+                    wrap = true
                 )
             }
 
