@@ -393,6 +393,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.prepare_release.outputs.tag }}
+          # Tag the commit this run built. Without this GitHub tags the default
+          # branch head, so the tag tree would not match the APKs in the release.
+          target_commitish: ${{ github.sha }}
           name: "${{ needs.prepare_release.outputs.title }} — ${{ needs.prepare_release.outputs.tag }}"
           body_path: release-notes.md
 
